@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1272" viewBox="0 0 1680 1272">
+<rect width="1680" height="1272" fill="#ffffff"/>
+<text x="36" y="34" font-family="Segoe UI" font-size="22" font-weight="700" fill="#111">Buyer use cases — fragment for the group use-case diagram</text>
+<text x="36" y="56" font-family="Segoe UI" font-size="13" fill="#333">Solid lines: the Buyer initiates the use case. Dashed arrows: &lt;&lt;extend&gt;&gt;, pointing at the base use case. Log In is a precondition of the later use cases, not an include.</text>
+<rect x="250" y="84" width="730" height="1146" rx="8" fill="#fcfcfd" stroke="#1f2933" stroke-width="1.8"/>
+<text x="615" y="106" text-anchor="middle" font-family="Segoe UI" font-size="15" font-weight="700" fill="#111">HKUST Marketplace</text>
+<circle cx="120" cy="579.0" r="16" fill="#fff" stroke="#1f2933" stroke-width="2"/>
+<line x1="120" y1="595.0" x2="120" y2="641.0" stroke="#1f2933" stroke-width="2"/>
+<line x1="96" y1="615.0" x2="144" y2="615.0" stroke="#1f2933" stroke-width="2"/>
+<line x1="120" y1="641.0" x2="100" y2="679.0" stroke="#1f2933" stroke-width="2"/>
+<line x1="120" y1="641.0" x2="140" y2="679.0" stroke="#1f2933" stroke-width="2"/>
+<text x="120" y="703.0" text-anchor="middle" font-family="Segoe UI" font-size="16" font-weight="700">Buyer</text>
+<polyline points="144.0,615.0 342.0,168.0" fill="none" stroke="#1f2933" stroke-width="1.05" stroke-linejoin="round"/>
+<polyline points="144.0,615.0 342.0,246.0" fill="none" stroke="#1f2933" stroke-width="1.05" stroke-linejoin="round"/>
+<polyline points="144.0,615.0 342.0,324.0" fill="none" stroke="#1f2933" stroke-width="1.05" stroke-linejoin="round"/>
+<polyline points="144.0,615.0 342.0,402.0" fill="none" stroke="#1f2933" stroke-width="1.05" stroke-linejoin="round"/>
+<polyline points="144.0,615.0 342.0,480.0" fill="none" stroke="#1f2933" stroke-width="1.05" stroke-linejoin="round"/>
+<polyline points="144.0,615.0 342.0,558.0" fill="none" stroke="#1f2933" stroke-width="1.05" stroke-linejoin="round"/>
+<polyline points="144.0,615.0 342.0,636.0" fill="none" stroke="#1f2933" stroke-width="1.05" stroke-linejoin="round"/>
+<polyline points="144.0,615.0 342.0,714.0" fill="none" stroke="#1f2933" stroke-width="1.05" stroke-linejoin="round"/>
+<polyline points="144.0,615.0 342.0,792.0" fill="none" stroke="#1f2933" stroke-width="1.05" stroke-linejoin="round"/>
+<polyline points="144.0,615.0 342.0,870.0" fill="none" stroke="#1f2933" stroke-width="1.05" stroke-linejoin="round"/>
+<polyline points="144.0,615.0 342.0,948.0" fill="none" stroke="#1f2933" stroke-width="1.05" stroke-linejoin="round"/>
+<polyline points="144.0,615.0 342.0,1026.0" fill="none" stroke="#1f2933" stroke-width="1.05" stroke-linejoin="round"/>
+<polyline points="144.0,615.0 342.0,1104.0" fill="none" stroke="#1f2933" stroke-width="1.05" stroke-linejoin="round"/>
+<polyline points="144.0,615.0 342.0,1182.0" fill="none" stroke="#1f2933" stroke-width="1.05" stroke-linejoin="round"/>
+<ellipse cx="470" cy="168" rx="128" ry="30" fill="#ffffff" stroke="#1f2933" stroke-width="1.7"/>
+<text x="470" y="166" text-anchor="middle" font-family="Segoe UI" font-size="15" font-weight="700" fill="#111">Register as Buyer</text>
+<text x="470" y="184" text-anchor="middle" font-family="Segoe UI" font-size="12" fill="#52606d">UC-B1</text>
+<ellipse cx="470" cy="246" rx="128" ry="30" fill="#ffffff" stroke="#1f2933" stroke-width="1.7"/>
+<text x="470" y="244" text-anchor="middle" font-family="Segoe UI" font-size="15" font-weight="700" fill="#111">Log In</text>
+<text x="470" y="262" text-anchor="middle" font-family="Segoe UI" font-size="12" fill="#52606d">UC-B2</text>
+<ellipse cx="470" cy="324" rx="128" ry="30" fill="#ffffff" stroke="#1f2933" stroke-width="1.7"/>
+<text x="470" y="322" text-anchor="middle" font-family="Segoe UI" font-size="15" font-weight="700" fill="#111">Browse Marketplace</text>
+<text x="470" y="340" text-anchor="middle" font-family="Segoe UI" font-size="12" fill="#52606d">UC-B3</text>
+<ellipse cx="470" cy="402" rx="128" ry="30" fill="#ffffff" stroke="#1f2933" stroke-width="1.7"/>
+<text x="470" y="400" text-anchor="middle" font-family="Segoe UI" font-size="15" font-weight="700" fill="#111">View Listing Details</text>
+<text x="470" y="418" text-anchor="middle" font-family="Segoe UI" font-size="12" fill="#52606d">UC-B4</text>
+<ellipse cx="470" cy="480" rx="128" ry="30" fill="#ffffff" stroke="#1f2933" stroke-width="1.7"/>
+<text x="470" y="478" text-anchor="middle" font-family="Segoe UI" font-size="15" font-weight="700" fill="#111">Make an Offer</text>
+<text x="470" y="496" text-anchor="middle" font-family="Segoe UI" font-size="12" fill="#52606d">UC-B5</text>
+<ellipse cx="470" cy="558" rx="128" ry="30" fill="#ffffff" stroke="#1f2933" stroke-width="1.7"/>
+<text x="470" y="556" text-anchor="middle" font-family="Segoe UI" font-size="15" font-weight="700" fill="#111">Request to Borrow</text>
+<text x="470" y="574" text-anchor="middle" font-family="Segoe UI" font-size="12" fill="#52606d">UC-B6</text>
+<ellipse cx="470" cy="636" rx="128" ry="30" fill="#ffffff" stroke="#1f2933" stroke-width="1.7"/>
+<text x="470" y="634" text-anchor="middle" font-family="Segoe UI" font-size="15" font-weight="700" fill="#111">Claim a Giveaway</text>
+<text x="470" y="652" text-anchor="middle" font-family="Segoe UI" font-size="12" fill="#52606d">UC-B7</text>
+<ellipse cx="470" cy="714" rx="128" ry="30" fill="#ffffff" stroke="#1f2933" stroke-width="1.7"/>
+<text x="470" y="712" text-anchor="middle" font-family="Segoe UI" font-size="15" font-weight="700" fill="#111">Chat with Seller</text>
+<text x="470" y="730" text-anchor="middle" font-family="Segoe UI" font-size="12" fill="#52606d">UC-B8</text>
+<ellipse cx="470" cy="792" rx="128" ry="30" fill="#ffffff" stroke="#1f2933" stroke-width="1.7"/>
+<text x="470" y="790" text-anchor="middle" font-family="Segoe UI" font-size="15" font-weight="700" fill="#111">Manage My Deals</text>
+<text x="470" y="808" text-anchor="middle" font-family="Segoe UI" font-size="12" fill="#52606d">UC-B9</text>
+<ellipse cx="470" cy="870" rx="128" ry="30" fill="#ffffff" stroke="#1f2933" stroke-width="1.7"/>
+<text x="470" y="868" text-anchor="middle" font-family="Segoe UI" font-size="15" font-weight="700" fill="#111">Update Profile</text>
+<text x="470" y="886" text-anchor="middle" font-family="Segoe UI" font-size="12" fill="#52606d">UC-B10</text>
+<ellipse cx="470" cy="948" rx="128" ry="30" fill="#ffffff" stroke="#1f2933" stroke-width="1.7"/>
+<text x="470" y="946" text-anchor="middle" font-family="Segoe UI" font-size="15" font-weight="700" fill="#111">View Notifications</text>
+<text x="470" y="964" text-anchor="middle" font-family="Segoe UI" font-size="12" fill="#52606d">UC-B11</text>
+<ellipse cx="470" cy="1026" rx="128" ry="30" fill="#ffffff" stroke="#1f2933" stroke-width="1.7"/>
+<text x="470" y="1024" text-anchor="middle" font-family="Segoe UI" font-size="15" font-weight="700" fill="#111">View Deal History</text>
+<text x="470" y="1042" text-anchor="middle" font-family="Segoe UI" font-size="12" fill="#52606d">UC-B12</text>
+<ellipse cx="470" cy="1104" rx="128" ry="30" fill="#ffffff" stroke="#1f2933" stroke-width="1.7"/>
+<text x="470" y="1102" text-anchor="middle" font-family="Segoe UI" font-size="15" font-weight="700" fill="#111">Rate a Seller</text>
+<text x="470" y="1120" text-anchor="middle" font-family="Segoe UI" font-size="12" fill="#52606d">UC-B13</text>
+<ellipse cx="470" cy="1182" rx="128" ry="30" fill="#ffffff" stroke="#1f2933" stroke-width="1.7"/>
+<text x="470" y="1180" text-anchor="middle" font-family="Segoe UI" font-size="15" font-weight="700" fill="#111">Report a Listing</text>
+<text x="470" y="1198" text-anchor="middle" font-family="Segoe UI" font-size="12" fill="#52606d">UC-B14</text>
+<polyline points="598.0,402.0 634.0,402.0 634.0,324.0 598.0,324.0" fill="none" stroke="#1f2933" stroke-width="1.25" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<polygon points="598.0,324.0 609.0,317.2 609.0,330.8" fill="#ffffff" stroke="#1f2933" stroke-width="1.3"/>
+<polyline points="598.0,480.0 648.0,480.0 648.0,402.0 598.0,402.0" fill="none" stroke="#1f2933" stroke-width="1.25" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<polygon points="598.0,402.0 609.0,395.2 609.0,408.8" fill="#ffffff" stroke="#1f2933" stroke-width="1.3"/>
+<polyline points="598.0,558.0 662.0,558.0 662.0,402.0 598.0,402.0" fill="none" stroke="#1f2933" stroke-width="1.25" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<polygon points="598.0,402.0 609.0,395.2 609.0,408.8" fill="#ffffff" stroke="#1f2933" stroke-width="1.3"/>
+<polyline points="598.0,636.0 676.0,636.0 676.0,402.0 598.0,402.0" fill="none" stroke="#1f2933" stroke-width="1.25" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<polygon points="598.0,402.0 609.0,395.2 609.0,408.8" fill="#ffffff" stroke="#1f2933" stroke-width="1.3"/>
+<polyline points="598.0,714.0 690.0,714.0 690.0,402.0 598.0,402.0" fill="none" stroke="#1f2933" stroke-width="1.25" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<polygon points="598.0,402.0 609.0,395.2 609.0,408.8" fill="#ffffff" stroke="#1f2933" stroke-width="1.3"/>
+<polyline points="598.0,1182.0 634.0,1182.0 634.0,402.0 598.0,402.0" fill="none" stroke="#1f2933" stroke-width="1.25" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<polygon points="598.0,402.0 609.0,395.2 609.0,408.8" fill="#ffffff" stroke="#1f2933" stroke-width="1.3"/>
+<polyline points="598.0,402.0 648.0,402.0 648.0,792.0 598.0,792.0" fill="none" stroke="#1f2933" stroke-width="1.25" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<polygon points="598.0,792.0 609.0,785.2 609.0,798.8" fill="#ffffff" stroke="#1f2933" stroke-width="1.3"/>
+<polyline points="598.0,714.0 662.0,714.0 662.0,792.0 598.0,792.0" fill="none" stroke="#1f2933" stroke-width="1.25" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<polygon points="598.0,792.0 609.0,785.2 609.0,798.8" fill="#ffffff" stroke="#1f2933" stroke-width="1.3"/>
+<polyline points="598.0,1104.0 676.0,1104.0 676.0,792.0 598.0,792.0" fill="none" stroke="#1f2933" stroke-width="1.25" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<polygon points="598.0,792.0 609.0,785.2 609.0,798.8" fill="#ffffff" stroke="#1f2933" stroke-width="1.3"/>
+<polyline points="598.0,1104.0 690.0,1104.0 690.0,1026.0 598.0,1026.0" fill="none" stroke="#1f2933" stroke-width="1.25" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<polygon points="598.0,1026.0 609.0,1019.2 609.0,1032.8" fill="#ffffff" stroke="#1f2933" stroke-width="1.3"/>
+<text x="1020" y="110" font-family="Segoe UI" font-size="15" font-weight="700" fill="#111">&lt;&lt;extend&gt;&gt; conditions</text>
+<text x="1020" y="132" font-family="Segoe UI" font-size="12" font-weight="700" fill="#111">Extending use case</text>
+<text x="1230" y="132" font-family="Segoe UI" font-size="12" font-weight="700" fill="#111">Base use case</text>
+<text x="1410" y="132" font-family="Segoe UI" font-size="12" font-weight="700" fill="#111">When</text>
+<line x1="1020" y1="138" x2="1640" y2="138" stroke="#1f2933" stroke-width="1"/>
+<text x="1020" y="156" font-family="Segoe UI" font-size="12" fill="#1b1b1b">View Listing Details</text>
+<text x="1230" y="156" font-family="Segoe UI" font-size="12" fill="#1b1b1b">Browse Marketplace</text>
+<text x="1410" y="156" font-family="Segoe UI" font-size="12" fill="#1b1b1b">buyer selects a listing</text>
+<text x="1020" y="178" font-family="Segoe UI" font-size="12" fill="#1b1b1b">Make an Offer</text>
+<text x="1230" y="178" font-family="Segoe UI" font-size="12" fill="#1b1b1b">View Listing Details</text>
+<text x="1410" y="178" font-family="Segoe UI" font-size="12" fill="#1b1b1b">type = Sell and Live</text>
+<text x="1020" y="200" font-family="Segoe UI" font-size="12" fill="#1b1b1b">Request to Borrow</text>
+<text x="1230" y="200" font-family="Segoe UI" font-size="12" fill="#1b1b1b">View Listing Details</text>
+<text x="1410" y="200" font-family="Segoe UI" font-size="12" fill="#1b1b1b">type = Lend and Live</text>
+<text x="1020" y="222" font-family="Segoe UI" font-size="12" fill="#1b1b1b">Claim a Giveaway</text>
+<text x="1230" y="222" font-family="Segoe UI" font-size="12" fill="#1b1b1b">View Listing Details</text>
+<text x="1410" y="222" font-family="Segoe UI" font-size="12" fill="#1b1b1b">type = Giveaway and Live</text>
+<text x="1020" y="244" font-family="Segoe UI" font-size="12" fill="#1b1b1b">Chat with Seller</text>
+<text x="1230" y="244" font-family="Segoe UI" font-size="12" fill="#1b1b1b">View Listing Details</text>
+<text x="1410" y="244" font-family="Segoe UI" font-size="12" fill="#1b1b1b">opens chat from the listing</text>
+<text x="1020" y="266" font-family="Segoe UI" font-size="12" fill="#1b1b1b">Report a Listing</text>
+<text x="1230" y="266" font-family="Segoe UI" font-size="12" fill="#1b1b1b">View Listing Details</text>
+<text x="1410" y="266" font-family="Segoe UI" font-size="12" fill="#1b1b1b">reports the listing</text>
+<text x="1020" y="288" font-family="Segoe UI" font-size="12" fill="#1b1b1b">View Listing Details</text>
+<text x="1230" y="288" font-family="Segoe UI" font-size="12" fill="#1b1b1b">Manage My Deals</text>
+<text x="1410" y="288" font-family="Segoe UI" font-size="12" fill="#1b1b1b">reopens a deal</text>
+<text x="1020" y="310" font-family="Segoe UI" font-size="12" fill="#1b1b1b">Chat with Seller</text>
+<text x="1230" y="310" font-family="Segoe UI" font-size="12" fill="#1b1b1b">Manage My Deals</text>
+<text x="1410" y="310" font-family="Segoe UI" font-size="12" fill="#1b1b1b">opens chat from My Deals</text>
+<text x="1020" y="332" font-family="Segoe UI" font-size="12" fill="#1b1b1b">Rate a Seller</text>
+<text x="1230" y="332" font-family="Segoe UI" font-size="12" fill="#1b1b1b">Manage My Deals</text>
+<text x="1410" y="332" font-family="Segoe UI" font-size="12" fill="#1b1b1b">prompt after the deal ends</text>
+<text x="1020" y="354" font-family="Segoe UI" font-size="12" fill="#1b1b1b">Rate a Seller</text>
+<text x="1230" y="354" font-family="Segoe UI" font-size="12" fill="#1b1b1b">View Deal History</text>
+<text x="1410" y="354" font-family="Segoe UI" font-size="12" fill="#1b1b1b">rates from history</text>
+<text x="1020" y="394" font-family="Segoe UI" font-size="12" fill="#333">Search, filter, and sort are steps inside</text>
+<text x="1020" y="412" font-family="Segoe UI" font-size="12" fill="#333">Browse Marketplace, not separate use cases.</text>
+<text x="1020" y="434" font-family="Segoe UI" font-size="12" fill="#333">Seller and Admin use cases are added by</text>
+<text x="1020" y="452" font-family="Segoe UI" font-size="12" fill="#333">the other members on this same diagram.</text>
+</svg>
