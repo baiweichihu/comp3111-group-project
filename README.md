@@ -37,11 +37,14 @@ comp3111-group-project/
     ├── Jingren/                  ← Jingren's work
     │   ├── buyer-use-case-specifications.md
     │   ├── class-diagram.svg / .png
-    │   └── build_diagrams.py     ← generates the class diagram SVG
+    │   ├── build_diagrams.py     ← generates the class diagram SVG
+    │   └── build_pdf.py          ← builds Jingren's PDF
     └── Linfeng/                  ← Linfeng's work
+        ├── admin-use-case-specifications.md  ← the five admin specifications
         ├── use-case-list.md
         ├── diagram-rules.md      ← how the use-case diagram is drawn
-        └── use-case-diagram.drawio
+        ├── use-case-diagram.drawio
+        └── use-case-diagram.png  ← exported use-case diagram
 ```
 
 A `activity1/Waikin/` folder is expected to appear for the seller specifications.
@@ -63,15 +66,16 @@ Read [`activity1/CONVENTIONS.md`](activity1/CONVENTIONS.md). It is short and it 
 
 To open it, download [draw.io](https://www.drawio.com/) or use <https://app.diagrams.net/> and choose **File → Open**. Editing is done on page 1; the three fragments exist so each member can read their own part without the other 9 ovals getting in the way.
 
-Export for the PDF: **File → Export as → SVG** (or PNG at 300 dpi). Keep the exported SVG in `activity1/Linfeng/` next to the `.drawio` file.
+Export for the PDF: **File → Export as → PNG** at 300 dpi (or SVG). Keep the export in `activity1/Linfeng/` next to the `.drawio` file; the committed one is `use-case-diagram.png`.
 
 ## Regenerating Jingren's class diagram
 
 ```powershell
 cd activity1/Jingren
 python build_diagrams.py     # writes class-diagram.svg and its .png preview
+python build_pdf.py          # writes Jingren_Activity1.pdf from the markdown + SVG figures
 ```
 
-The script resolves its paths from its own location, so it works from any working directory. It needs `pillow` and `pymupdf`.
+Both scripts resolve their paths from their own location, so they work from any working directory. They need `pillow` and `pymupdf`. `build_pdf.py` output is a local build artefact and is not committed.
 
 The submission is a single PDF for the whole team, built from the three members' markdown files, so this repository keeps no per-member PDF.
