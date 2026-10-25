@@ -29,25 +29,31 @@ Never `git push origin main`, never force-push any branch, and do not merge your
 
 ```
 comp3111-group-project/
-├── README.md                     ← this file
+├── README.md                            ← this file
 └── activity1/
-    ├── CONVENTIONS.md            ← writing rules for all members
-    ├── activity1-requirements.txt        ← task sheet
-    ├── UseCaseDetailedSpecification.pdf  ← ASU Style 1 / Style 2 template
-    ├── Jingren/                  ← Jingren's work
+    ├── CONVENTIONS.md                   ← writing rules for all members
+    ├── activity1-requirements.txt       ← task sheet
+    ├── UseCaseDetailedSpecification.pdf ← ASU Style 1 / Style 2 template
+    ├── Jingren/                         ← Jingren's work
     │   ├── buyer-use-case-specifications.md
-    │   ├── class-diagram.svg / .png
-    │   ├── build_diagrams.py     ← generates the class diagram SVG
-    │   └── build_pdf.py          ← builds Jingren's PDF
-    └── Linfeng/                  ← Linfeng's work
-        ├── admin-use-case-specifications.md  ← the five admin specifications
-        ├── use-case-list.md
-        ├── diagram-rules.md      ← how the use-case diagram is drawn
-        ├── use-case-diagram.drawio
-        └── use-case-diagram.png  ← exported use-case diagram
+    │   ├── class-diagram.svg / .png     ← the team class diagram
+    │   ├── build_diagrams.py            ← generates the class diagram SVG
+    │   └── build_pdf.py                 ← builds Jingren's PDF (local artefact)
+    ├── Linfeng/                         ← Linfeng's work
+    │   ├── admin-use-case-specifications.md  ← the five admin specifications
+    │   ├── use-case-list.md
+    │   ├── diagram-rules.md             ← how the use-case diagram is drawn
+    │   ├── use-case-diagram.drawio
+    │   ├── use-case-diagram.png         ← exported use-case diagram
+    │   ├── build_submission_pdf.py      ← merges the three parts into the LaTeX submission
+    │   ├── Activity1_Final_Submission.tex  ← generated LaTeX source
+    │   └── Activity1_Final_Submission.pdf  ← the team submission (62 pages)
+    └── ricky/                           ← Wai Kin's work
+        ├── seller-use-case-specifications.md
+        └── Activity1_Final_Submission.pdf ← earlier HTML-to-PDF assembly (superseded)
 ```
 
-A `activity1/Waikin/` folder is expected to appear for the seller specifications.
+Folder names are the member's own handle: `Jingren` = Jingren, `Linfeng` = Linfeng, `ricky` = Wai Kin.
 
 ## Before writing anything
 
@@ -78,4 +84,13 @@ python build_pdf.py          # writes Jingren_Activity1.pdf from the markdown + 
 
 Both scripts resolve their paths from their own location, so they work from any working directory. They need `pillow` and `pymupdf`. `build_pdf.py` output is a local build artefact and is not committed.
 
-The submission is a single PDF for the whole team, built from the three members' markdown files, so this repository keeps no per-member PDF.
+## Building the submission PDF
+
+```powershell
+cd activity1/Linfeng
+python build_submission_pdf.py       # writes the .tex and compiles it twice with xelatex
+```
+
+The script reads the three members' markdown files, lifts the front matter they repeat (style, business rules, status model) into one shared part, renumbers the cross references and runs `xelatex`. It needs `pillow`, `numpy` and a TeX Live installation with `xelatex`; the diagrams are trimmed of their white margins into `_build/` first, so `_build/` must exist next to the `.tex` when it is compiled by hand.
+
+The graded artefact is `activity1/Linfeng/Activity1_Final_Submission.pdf`, and it is rebuilt from the markdown rather than edited by hand. `activity1/ricky/Activity1_Final_Submission.pdf` is the earlier HTML-to-PDF assembly and is superseded. Team names, student IDs and e-mail addresses on the cover come from `group-info.txt` at the repository root.
