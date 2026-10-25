@@ -49,7 +49,7 @@ def md_to_html(md):
             or s.startswith("|")
             or s.startswith("- ")
             or s.startswith("[[FIGURE:")
-            or re.match(r"\d+\.\s", s)
+            or re.match(r"\d+(\.\d+)*\.\s", s)
             or (s.startswith("{") and s.endswith("}"))
         )
 
@@ -115,10 +115,10 @@ def md_to_html(md):
             buf.append("</ul>")
             parts.append(("html", "".join(buf)))
             continue
-        if re.match(r"\d+\.\s", stripped):
+        if re.match(r"\d+(\.\d+)*\.\s", stripped):
             # Keep the written numbers. An HTML ordered list would restart
             # at 1 after each extension point.
-            while i < n and re.match(r"\s*\d+\.\s", lines[i]):
+            while i < n and re.match(r"\s*\d+(\.\d+)*\.\s", lines[i]):
                 parts.append(("html", f"<p class=\"step\">{inline(lines[i].strip())}</p>"))
                 i += 1
                 if i < n and lines[i].startswith("    - "):
@@ -165,8 +165,8 @@ def append_figure(dst, svg_name):
     pdf = pymupdf.open("pdf", src.convert_to_pdf())
     src.close()
     rect = pdf[0].rect
-    # SVG page units match the drawing. Scale so 15px labels stay near 10pt.
-    scale = 0.72 if "use-case" in svg_name else 0.60
+    # SVG page units match the drawing. Scale so 13px labels stay near 8pt.
+    scale = 0.60
     width = rect.width * scale
     height = rect.height * scale
     page = dst.new_page(width=width + 36, height=height + 36)
