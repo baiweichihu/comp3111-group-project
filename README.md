@@ -40,6 +40,7 @@ comp3111-group-project/
     │   ├── build_diagrams.py     ← generates the class diagram SVG
     │   └── build_pdf.py          ← builds Jingren's PDF
     └── Linfeng/                  ← Linfeng's work
+        ├── admin-use-case-specifications.md  ← the five admin specifications
         ├── use-case-list.md
         ├── diagram-rules.md      ← how the use-case diagram is drawn
         ├── use-case-diagram.drawio

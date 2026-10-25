@@ -110,6 +110,8 @@ A seller counter sets Countered. The buyer accepts that counter (the offer becom
 
 A seller counter leaves the listing Live, because a counter is not an acceptance. The listing moves to Reserved only when the offer or the borrow request is accepted (Section 3.1). Only a giveaway claim reserves the listing at the moment it is stored (BR-10), and claims cannot be countered.
 
+When an administrator removes a listing (Section 3.1), every Pending or Countered offer on it becomes Declined. This is the only transition into Declined that neither the buyer nor the seller performs.
+
 ### 3.3 Deal status and history outcome
 
 | Situation | Deal status | History type | Outcome |
@@ -823,8 +825,8 @@ The supplied skeleton stores one `User` with a role field, and it stores several
 | ChatThread | The one thread for a buyer and a listing (BR-11). |
 | Message | One stored chat line. `sender` is exactly one User. |
 | Notification | One timestamped, categorized notice for one user. |
-| Review | One 1-to-5 rating and a written comment for one finished deal. |
-| ListingReport | One open report from one buyer about one listing (BR-13, UC-B1 A4). |
+| Review | One 1-to-5 rating and a written comment for one finished deal. `/hidden` marks a review that an administrator hid, with the reason and the administrator. |
+| ListingReport | One report from one buyer about one listing, with its status (BR-13, UC-B1 A4, UC-A3). |
 
 ### 6.2 Relationships
 
@@ -868,7 +870,10 @@ These are the predefined lists. The group can rename a value, but the attributes
 | OfferStatus | Pending, Countered, Accepted, Declined, Withdrawn |
 | DealType | Bought, Borrowed, Received |
 | DealStatus | InProgress, Completed, Returned, Cancelled |
-| NotificationCategory | Offer, Chat, Reminder, Listing, Rating, Account, System |
+| NotificationCategory | Offer, Chat, Reminder, Listing, Rating, Account, System, Submission, Moderation |
+| ListingReportStatus | Open, Dismissed, Actioned |
+
+`Submission` and `Moderation` reach an administrator only, and `Dismissed` and `Actioned` are set only by the administrator (UC-A3).
 
 ### 6.4 Constraints drawn from the rules
 
