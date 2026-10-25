@@ -14,18 +14,16 @@
 
 This file is Jingren's part of the group submission.
 
-- Buyer use case specifications, and the buyer fragment of the use case diagram: Jingren
+- Buyer use case specifications: Jingren
 - Domain class diagram for the whole system: Jingren
-- Admin use cases, and the single combined use case diagram: Linfeng
+- Admin use cases, and the team use case diagram: Linfeng
 - Seller use cases, and a consistency check of both diagrams: Wai Kin
+
+The team use case diagram is `activity1/Linfeng/use-case-diagram.drawio`. It has 10 use cases, and 6 of them take part for the Buyer: `UC-C1 Manage Account`, `UC-C2 View Notifications`, `UC-C3 Chat`, `UC-C4 Rate Seller`, `UC-C5 Fulfil Deal`, and `UC-B1 Acquire Item`. This file specifies exactly those 6, under the same identifiers. The other 4 — `UC-S1 Provide Item` and `UC-A1`, `UC-A2`, `UC-A3` — are specified by the other two members.
 
 Seller and admin behaviour is included in the class diagram so the three parts name the same concepts. The steps of those use cases are written by the other members.
 
 The one-paragraph project brief mentions favourites and following sellers. The detailed task list (Task 1.1 to Task 1.10) does not. Those two ideas are out of scope.
-
-**Figure 1.** Buyer use cases. Dashed arrows are `<<extend>>` and point at the base use case. Log In is a precondition, not an `<<include>>`, because the buyer logs in once per session.
-
-[[FIGURE:buyer-use-case-diagram.svg]]
 
 ## 1. Style used by the whole group
 
@@ -33,7 +31,11 @@ Style 1 from the course handout. A specification has a basic flow and alternativ
 
 Every specification in this project also has Actor, Preconditions, and Postconditions, so the three members describe use cases the same way. Alternative flows are marked **variant** (a normal choice or a different success path) or **exception** (a rejection or a failure).
 
-Search, filter, and sort are steps of Browse Marketplace. They are not separate use cases.
+Search, filter, and sort are steps of Acquire Item. They are not separate use cases.
+
+The six buyer use cases are business goals, not screens. Registering, signing in, editing the profile, and signing out are four activities of `Manage Account`. Browsing, viewing the details, and making the offer, the borrow request, or the claim are the steps of `Acquire Item`, which ends as soon as the request is stored. Answering a counter, withdrawing, confirming the handover, returning the item, and reading the deal history are the steps of `Fulfil Deal`, which starts from that stored request. They all use the Activity pattern of the course handout (`While the actor has an activity to perform` / `If the CREATE activity is selected`). That is why there is no `<<extend>>` and no `<<include>>` between them: the variants live inside one flow, not between two ovals.
+
+The line between `Acquire Item` and `Fulfil Deal` follows the rule in `../CONVENTIONS.md` R3. `Acquire Item` has its own trigger (the buyer wants an item) and its own end state (a `Pending` offer, request, or claim exists). `Fulfil Deal` has a different trigger (the two sides now have to agree and hand over) and a different end state (the deal reaches a terminal status). Neither one is a step of the other, and neither can be finished by the other. A sub-task that is simply performed by some buyers and not by others — borrow instead of buy, withdraw instead of return — is a branch, not a separate oval.
 
 ## 2. Business rules
 
@@ -106,6 +108,8 @@ Pending, Countered, Accepted, Declined, Withdrawn.
 
 A seller counter sets Countered. The buyer accepts that counter (the offer becomes Accepted and a deal is created) or declines it. The buyer can withdraw a Pending or Countered offer.
 
+A seller counter leaves the listing Live, because a counter is not an acceptance. The listing moves to Reserved only when the offer or the borrow request is accepted (Section 3.1). Only a giveaway claim reserves the listing at the moment it is stored (BR-10), and claims cannot be countered.
+
 ### 3.3 Deal status and history outcome
 
 | Situation | Deal status | History type | Outcome |
@@ -122,734 +126,190 @@ Declined or withdrawn offers never become deals and do not appear in Deal Histor
 
 ## 4. Use case index
 
-| ID | Use case | Task |
-|---|---|---|
-| UC-B1 | Register as Buyer | 1.1 |
-| UC-B2 | Log In | 1.2 |
-| UC-B3 | Browse Marketplace | 1.3 |
-| UC-B4 | View Listing Details | 1.4, BR-7 |
-| UC-B5 | Make an Offer | 1.5 Sell |
-| UC-B6 | Request to Borrow | 1.5 Lend, BR-8 |
-| UC-B7 | Claim a Giveaway | 1.5 Giveaway, BR-10 |
-| UC-B8 | Chat with Seller | 1.5 chat, BR-11 |
-| UC-B9 | Manage My Deals | 1.6 |
-| UC-B10 | Update Profile | 1.7, BR-16 |
-| UC-B11 | View Notifications | 1.8 |
-| UC-B12 | View Deal History | 1.9 |
-| UC-B13 | Rate a Seller | 1.10, BR-12 |
-| UC-B14 | Report a Listing | 1.4 report, BR-13 |
+| ID | Use case in this file | Ovals | Task |
+|---|---|---|---|
+| UC-C1 | Manage Account (Buyer) | 1 | 1.1, 1.2, 1.6 |
+| UC-C2 | View Notifications (Buyer) | 1 | 1.7 |
+| UC-C3 | Chat (Buyer) | 1 | Project Brief |
+| UC-C4 | Rate Seller (Buyer) | 1 | 1.9 |
+| UC-C5 | Fulfil Deal (Buyer) | 1 | 1.5, 1.8 |
+| UC-B1 | Acquire Item | 1 | 1.3, 1.4 |
 
-`<<extend>>` relationships for the combined diagram:
+Six use cases, six ovals, one Buyer actor. What used to be one screen each — registering, logging in, editing the profile, browsing, viewing the details, making an offer, requesting a borrow, claiming a giveaway, answering a counter, returning an item, managing the deals, reading the history, reporting a listing — is now a step or an alternative flow inside one of these six.
 
-| Extending use case | Base use case | Condition |
-|---|---|---|
-| UC-B4 View Listing Details | UC-B3 Browse Marketplace | The buyer selects a listing |
-| UC-B4 View Listing Details | UC-B9 Manage My Deals | The buyer reopens a deal |
-| UC-B5 Make an Offer | UC-B4 View Listing Details | Type is Sell and status is Live |
-| UC-B6 Request to Borrow | UC-B4 View Listing Details | Type is Lend and status is Live |
-| UC-B7 Claim a Giveaway | UC-B4 View Listing Details | Type is Giveaway and status is Live |
-| UC-B8 Chat with Seller | UC-B4 View Listing Details | The buyer opens chat |
-| UC-B8 Chat with Seller | UC-B9 Manage My Deals | The buyer opens chat from a deal |
-| UC-B14 Report a Listing | UC-B4 View Listing Details | The buyer reports the listing |
-| UC-B13 Rate a Seller | UC-B9 Manage My Deals | The system prompts after the deal ends |
-| UC-B13 Rate a Seller | UC-B12 View Deal History | The buyer rates from history |
+Tasks covered:
+
+| Task | Use case | Task | Use case |
+|---|---|---|---|
+| 1.1 Buyer registration | UC-C1 | 1.6 Buyer profile | UC-C1 |
+| 1.2 Buyer login | UC-C1 | 1.7 Buyer notifications | UC-C2 |
+| 1.3 Browse marketplace | UC-B1 | 1.8 Deal history | UC-C5 |
+| 1.4 Offer, borrow, or claim | UC-B1 | 1.9 Rate sellers | UC-C4 |
+| 1.5 My deals | UC-C5 | Chat (Brief) | UC-C3 |
+
+Favourites and following sellers (Brief, no numbered task) are out of scope. The auto-return of an expired borrow and the due reminders are system steps inside UC-C5 and UC-C2, not a use case.
+
+Shared use cases. `UC-C1` and `UC-C2` are played by all three actors. `UC-C3`, `UC-C4`, and `UC-C5` are played by the Buyer and the Seller. On the team diagram each shared use case is one oval with a line from every actor that takes part. This file writes the Buyer view only; the Seller view is in Wai Kin's part and the Admin view in Linfeng's part.
+
+**No relationships between the buyer use cases.** 0 `<<extend>>`, 0 `<<include>>`, 0 generalization, matching the team diagram and `../CONVENTIONS.md` R1. Every variant that would otherwise need an `<<extend>>` is a branch of the basic flow or an alternative flow inside the same use case.
 
 ## 5. Detailed specifications
 
-### UC-B1 Register as Buyer
+### UC-C1 Manage Account (Buyer)
 
-**Use Case:** Register as Buyer
+**Use Case:** Manage Account (Buyer)
 
 **Brief Description**
 
-This use case describes how a student or staff member creates a buyer account.
+This use case describes how a person creates a buyer account, opens a buyer session with that account, changes the profile of the account, and closes the session. These four activities form one use case because they all act on one account record and they all depend on the same rules BR-1 to BR-5 and BR-15 to BR-17.
 
 **Use-case Diagram**
 
-Buyer — Register as Buyer. See Figure 1.
+`Buyer -----> ( Manage Account )`
 
-**Actor:** Buyer (visitor, not yet logged in)
+**Actor:** Buyer. The person is a visitor before REGISTER or SIGN IN succeeds and a signed-in buyer afterwards. The use case is shared with the Seller and the Admin; on the team diagram the same oval has a line from each of the three actors.
 
 **Preconditions**
 
-The registration screen can be opened from the welcome screen.
+The welcome screen of the buyer portal can be opened.
+
+For SIGN IN, the person has a buyer account. For EDIT PROFILE and SIGN OUT, a buyer session is already open.
 
 **Postconditions**
 
-On success, a buyer account exists, the password is stored only as a hash, and the visitor is told that registration succeeded. On failure, no account is created.
+After REGISTER, a buyer account exists, the password is stored only as a hash (BR-4), and the visitor is told that the account was created.
+
+After SIGN IN, a buyer session is open and the buyer portal is shown. After SIGN OUT, the session is closed and the welcome screen is shown.
+
+After EDIT PROFILE, the changed fields are stored and a new password is stored only as a hash.
+
+On failure or on cancel, the stored account is unchanged, no session is opened, and no session is closed.
 
 **Basic Flow**
 
-1. The use case begins when the visitor chooses to register as a buyer.
-2. The system displays the registration form.
+1. The use case begins when a person chooses to enter the buyer portal.
+2. The system shows the welcome screen with the activities SIGN IN and REGISTER. When a buyer session is already open, the system shows the buyer portal instead and adds the activities EDIT PROFILE and SIGN OUT.
+{Select Activity}
+3. While the person has an activity to perform
+3.1. If the REGISTER activity is selected
+3.1.1. The system displays the registration form.
 {Enter Registration Details}
-3. The visitor enters a username, full name, password, and confirm password, and may enter a residence hall or the value Off-campus.
+3.1.2. The visitor enters a username, full name, password, and confirm password, and may enter a residence hall or the value Off-campus.
 {Submit Registration}
-4. The visitor submits the form.
-5. The system checks BR-2, BR-3, BR-1, and that the two passwords match.
-6. The system creates the buyer account and stores the password as a hash (BR-4).
-7. The system tells the visitor that the buyer account has been created.
-8. The use case ends.
-
-**Alternative Flows**
-
-**A1: Empty Full Name** (exception)
-
-At {Submit Registration} if the full name does not meet BR-3,
-
-1. The system tells the visitor that the full name cannot be empty.
-2. The flow of events is resumed at {Enter Registration Details}.
-
-**A2: Passwords Do Not Match** (exception)
-
-At {Submit Registration} if the password and the confirmation differ,
-
-1. The system tells the visitor that the passwords do not match.
-2. The flow of events is resumed at {Enter Registration Details}. The password fields are cleared.
-
-**A3: Weak Password** (exception)
-
-At {Submit Registration} if the password does not meet BR-1,
-
-1. The system tells the visitor which password rules failed.
-2. The flow of events is resumed at {Enter Registration Details}.
-
-**A4: Username Rejected** (exception)
-
-At {Submit Registration} if the username fails BR-2 or already belongs to a buyer, seller, or admin,
-
-1. The system tells the visitor that the username cannot be used.
-2. The flow of events is resumed at {Enter Registration Details}.
-
-**A5: Cancel** (variant)
-
-At any point before {Submit Registration},
-
-1. The visitor cancels registration.
-2. The use case ends. No account is created.
-
-### UC-B2 Log In
-
-**Use Case:** Log In
-
-**Brief Description**
-
-This use case describes how a registered buyer opens a buyer session.
-
-**Use-case Diagram**
-
-Buyer — Log In. See Figure 1.
-
-**Actor:** Buyer
-
-**Preconditions**
-
-The person has a buyer account.
-
-**Postconditions**
-
-On success, a buyer session is open and the buyer portal is shown. On failure, no buyer session is opened.
-
-**Basic Flow**
-
-1. The use case begins when the buyer chooses to log in on the buyer portal.
-2. The system displays the login form.
+3.1.3. The visitor submits the form.
+3.1.4. The system checks BR-2, BR-3, BR-1, and that the two passwords match.
+3.1.5. The system creates the buyer account and stores the password as a hash (BR-4).
+3.1.6. The system tells the visitor that the buyer account has been created. The flow of events continues at step 3.
+3.2. If the SIGN IN activity is selected
+3.2.1. The system displays the login form.
 {Enter Credentials}
-3. The buyer enters a username and a password.
-{Submit Login}
-4. The buyer submits the credentials.
-5. The system finds an active buyer account with that username and checks the password against the stored hash.
-6. The system opens a buyer session and shows the buyer portal.
-7. The use case ends.
-
-**Alternative Flows**
-
-**A1: Unknown User or Wrong Password** (exception)
-
-At {Submit Login} if no active account has that username, or the password does not match,
-
-1. The system says that the username or password is incorrect. It does not say which one failed.
-2. The flow of events is resumed at {Enter Credentials}.
-
-**A2: Wrong Role** (exception)
-
-At {Submit Login} if the username belongs to a seller or an admin,
-
-1. The system says that this account cannot be used on the buyer portal.
-2. The use case ends. No buyer session is opened.
-
-**A3: Deactivated Account** (exception)
-
-At {Submit Login} if the account exists and is not active (BR-15),
-
-1. The system says that the account is deactivated.
-2. The use case ends.
-
-**A4: Cancel** (variant)
-
-At any point before {Submit Login},
-
-1. The buyer cancels.
-2. The use case ends.
-
-### UC-B3 Browse Marketplace
-
-**Use Case:** Browse Marketplace
-
-**Brief Description**
-
-This use case describes how a buyer looks through live listings, including search, filter, and sort.
-
-**Use-case Diagram**
-
-Buyer — Browse Marketplace. UC-B4 extends this use case at {Select Listing}. See Figure 1.
-
-**Actor:** Buyer
-
-**Preconditions**
-
-The buyer is logged in (UC-B2).
-
-**Postconditions**
-
-The buyer sees the live listings that match the current criteria. Listing data is unchanged.
-
-**Basic Flow**
-
-1. The use case begins when the buyer chooses to browse the marketplace.
-2. The system loads every listing with status Live and shows them newest first.
-3. For each listing the system shows the title, seller name, category, listing type (Sell, Lend, or Giveaway), price if the type is Sell, condition, meet-up location, posted date, availability, and the first photo as a thumbnail. A Live listing is shown as Available.
-{Set Criteria}
-4. The buyer may type a keyword, set filters, and choose a sort.
-{Apply Criteria}
-5. The buyer applies the criteria.
-6. The system keeps listings whose title or description contains the keyword, ignoring case. Filters for category, listing type, and condition are combined with AND. A price range keeps only Sell listings inside that range. Sort is newest, price low to high, or price high to low. Lend and Giveaway listings have no price, so a price sort places them after the priced listings.
-{Select Listing}
-7. The buyer may select a listing. That selection is the extension point for UC-B4. Otherwise the buyer leaves browsing.
-8. The use case ends when the buyer leaves the browse screen.
-
-**Alternative Flows**
-
-**A1: No Match** (variant)
-
-At {Apply Criteria} if no Live listing matches,
-
-1. The system shows an empty list and a short explanation.
-2. The flow of events is resumed at {Set Criteria}.
-
-**A2: Clear Criteria** (variant)
-
-At {Set Criteria} if the buyer clears the keyword and the filters,
-
-1. The system shows all Live listings, newest first.
-2. The flow of events is resumed at {Set Criteria}.
-
-### UC-B4 View Listing Details
-
-**Use Case:** View Listing Details
-
-**Brief Description**
-
-This use case describes how a buyer opens one listing and reads it. Opening the screen increases the view count.
-
-**Use-case Diagram**
-
-This use case extends UC-B3 at {Select Listing} and UC-B9 at {Reopen Listing}. UC-B5, UC-B6, UC-B7, UC-B8, and UC-B14 extend this use case at {Choose Action}. See Figure 1.
-
-**Actor:** Buyer
-
-**Preconditions**
-
-The buyer is logged in. The listing exists.
-
-**Postconditions**
-
-The detail screen has been shown and the view count is one greater than before, unless A1 ended the use case before the screen was shown.
-
-**Basic Flow**
-
-1. The use case begins when the buyer selects a listing from Browse Marketplace or reopens one from My Deals.
-{Load Listing}
-2. The system loads the listing.
-3. The system increases the view count by one (BR-7).
-4. The system shows every photo (at most six), the full description, all listing fields, the seller name, the seller's average rating from reviews that are not hidden, and the availability.
-5. The system shows the action that matches the listing type, a Chat button, and a Report Listing button.
-{Choose Action}
-6. The buyer may start UC-B5, UC-B6, UC-B7, UC-B8, or UC-B14, where that action is allowed, or go back.
-7. The use case ends when the buyer leaves the detail screen.
-
-**Alternative Flows**
-
-**A1: Listing Cannot Be Opened** (exception)
-
-At {Load Listing} if the listing is Removed, or it is not Live and this buyer has no offer and no deal on it,
-
-1. The system says that the listing is not available.
-2. The use case ends. The view count is not changed.
-
-**A2: Reopen from My Deals** (variant)
-
-At {Load Listing} if the buyer opens the listing from My Deals and the listing is Reserved, Sold, Lent, or Given for this buyer,
-
-1. The system shows the detail screen even though the listing is not in the public browse list.
-2. The flow of events continues at step 3.
-
-### UC-B5 Make an Offer
-
-**Use Case:** Make an Offer
-
-**Brief Description**
-
-This use case describes how a buyer proposes a price for a Sell listing.
-
-**Use-case Diagram**
-
-This use case extends UC-B4 at {Choose Action} when the type is Sell and the status is Live. The same checks are used when a formal offer is sent from UC-B8.
-
-**Actor:** Buyer
-
-**Preconditions**
-
-The buyer is logged in and is viewing a Live Sell listing. The buyer has no Pending or Countered offer on this listing (BR-9).
-
-**Postconditions**
-
-On success, a SaleOffer with status Pending is stored, the buyer sees a confirmation, and the offer appears in My Deals. The listing stays Live until the offer is accepted.
-
-**Basic Flow**
-
-1. The use case begins when the buyer chooses to make an offer.
-{Enter Price}
-2. The system displays the offer form.
-3. The buyer enters a proposed price in HKD.
-{Confirm Offer}
-4. The buyer confirms the offer.
-5. The system checks that the listing is still Live and of type Sell, that the price meets BR-14, and that BR-9 still holds.
-6. The system stores a SaleOffer with status Pending for this buyer and this listing.
-7. The system confirms the submission and shows the offer in My Deals.
-8. The use case ends.
-
-**Alternative Flows**
-
-**A1: Listing No Longer Live** (exception)
-
-At {Confirm Offer} if the listing is not Live,
-
-1. The system rejects the offer and says that the listing is no longer available.
-2. The use case ends. No offer is stored.
-
-**A2: Invalid Price** (exception)
-
-At {Confirm Offer} if the price does not meet BR-14,
-
-1. The system says that the price must be a positive HKD amount with at most two decimal places.
-2. The flow of events is resumed at {Enter Price}.
-
-**A3: Open Offer Already Exists** (exception)
-
-At {Confirm Offer} if this buyer already has a Pending or Countered offer on this listing,
-
-1. The system says that the open offer must be withdrawn, accepted, or declined first.
-2. The use case ends.
-
-**A4: Cancel** (variant)
-
-At any point before {Confirm Offer},
-
-1. The buyer cancels.
-2. The use case ends. No offer is stored.
-
-### UC-B6 Request to Borrow
-
-**Use Case:** Request to Borrow
-
-**Brief Description**
-
-This use case describes how a buyer asks to borrow a Lend listing for a proposed period.
-
-**Use-case Diagram**
-
-This use case extends UC-B4 at {Choose Action} when the type is Lend and the status is Live. The same checks are used when a formal request is sent from UC-B8.
-
-**Actor:** Buyer
-
-**Preconditions**
-
-The buyer is logged in and is viewing a Live Lend listing. BR-9 holds: no Pending or Countered request on this listing.
-
-**Postconditions**
-
-On success, a BorrowRequest with status Pending is stored and the buyer sees a confirmation. The listing stays Live until the request is accepted.
-
-**Basic Flow**
-
-1. The use case begins when the buyer chooses to request a borrow.
-{Enter Period}
-2. The system displays the start and end fields and shows the listing's lending duration.
-3. The buyer enters a proposed start and end.
-{Confirm Request}
-4. The buyer confirms the request.
-5. The system checks that the listing is still Live and of type Lend, that the period meets BR-8, and that BR-9 still holds.
-6. The system stores a BorrowRequest with status Pending.
-7. The system confirms the submission and shows the request in My Deals.
-8. The use case ends.
-
-**Alternative Flows**
-
-**A1: Listing No Longer Live** (exception)
-
-At {Confirm Request} if the listing is not Live,
-
-1. The system rejects the request and says that the listing is no longer available.
-2. The use case ends. No request is stored.
-
-**A2: Invalid Period** (exception)
-
-At {Confirm Request} if the end is not after the start, or the length is under 5 seconds,
-
-1. The system says that the borrow period is invalid. The testing minimum is 5 seconds.
-2. The flow of events is resumed at {Enter Period}.
-
-**A3: Longer than the Listing Allows** (exception)
-
-At {Confirm Request} if the requested length is greater than the listing's lending duration,
-
-1. The system says that the request exceeds the lending duration.
-2. The flow of events is resumed at {Enter Period}.
-
-**A4: Open Request Already Exists** (exception)
-
-At {Confirm Request} if BR-9 is violated,
-
-1. The system says that the open request must be resolved first.
-2. The use case ends.
-
-**A5: Cancel** (variant)
-
-At any point before {Confirm Request},
-
-1. The buyer cancels.
-2. The use case ends. No request is stored.
-
-### UC-B7 Claim a Giveaway
-
-**Use Case:** Claim a Giveaway
-
-**Brief Description**
-
-This use case describes how a buyer claims a Giveaway listing in one confirmation. Only the first stored claim is kept.
-
-**Use-case Diagram**
-
-This use case extends UC-B4 at {Choose Action} when the type is Giveaway and the status is Live.
-
-**Actor:** Buyer
-
-**Preconditions**
-
-The buyer is logged in and is viewing a Live Giveaway listing.
-
-**Postconditions**
-
-On success, one Claim with status Pending is stored, the listing status is Reserved, and the buyer sees a confirmation. Any concurrent claim fails. The seller still accepts or declines this claim (seller specification). A decline returns the listing to Live.
-
-**Basic Flow**
-
-1. The use case begins when the buyer chooses to claim the item.
-{Confirm Claim}
-2. The system asks the buyer to confirm the claim. There is no price and no date.
-3. The buyer confirms.
-4. The system checks, as one atomic step, that the listing is still Live and of type Giveaway (BR-10).
-5. The system stores the Claim with status Pending and sets the listing to Reserved.
-6. The system confirms the claim and shows it in My Deals.
-7. The use case ends.
-
-**Alternative Flows**
-
-**A1: Already Taken** (exception)
-
-At {Confirm Claim} if the listing is not Live, including when another buyer has just stored a claim,
-
-1. The system rejects the claim and says that the item is no longer available.
-2. The use case ends. No second claim is stored.
-
-**A2: Cancel** (variant)
-
-At any point before {Confirm Claim},
-
-1. The buyer cancels.
-2. The use case ends. The listing stays Live.
-
-### UC-B8 Chat with Seller
-
-**Use Case:** Chat with Seller
-
-**Brief Description**
-
-This use case describes the private thread between one buyer and the seller of one listing. The buyer can send text, search the history, and send a formal offer.
-
-**Use-case Diagram**
-
-This use case extends UC-B4 and UC-B9. See Figure 1.
-
-**Actor:** Buyer. The seller reads and writes the same thread; sending from the seller side is in the seller specification.
-
-**Preconditions**
-
-The buyer is logged in and has opened a listing or a deal on that listing.
-
-**Postconditions**
-
-The thread for this buyer and this listing exists. Every message sent in this use case is stored with its sender and time. The history is not deleted when the buyer leaves.
-
-**Basic Flow**
-
-1. The use case begins when the buyer chooses Chat.
-2. The system opens the thread for this buyer and this listing, or creates it if this is the first message (BR-11).
-3. The system shows the full history, oldest first.
-{Compose}
-4. The buyer writes a message.
-{Send Message}
-5. The buyer sends it.
-6. The system checks BR-11, stores the message, and creates a chat notification for the seller.
-7. While the buyer wants to continue, the flow returns to {Compose}.
-8. The use case ends when the buyer leaves the thread. The history remains stored.
-
-**Alternative Flows**
-
-**A1: Search History** (variant)
-
-At {Compose} if the buyer enters a keyword,
-
-1. The system shows the messages in this thread whose text contains the keyword, ignoring case.
-2. The buyer may clear the keyword. The system then shows the full history.
-3. The flow of events is resumed at {Compose}.
-
-**A2: Formal Offer** (variant)
-
-At {Compose} if the buyer chooses Make Offer,
-
-1. If the listing type is Sell, the system runs the same checks and storage as UC-B5.
-2. If the listing type is Lend, the system runs the same checks and storage as UC-B6.
-3. If the listing type is Giveaway, the system says that a price or a period does not apply and that the buyer should claim the item.
-4. On success, the offer is also shown as a message in this thread.
-5. The flow of events is resumed at {Compose}.
-
-**A3: Empty or Too Long** (exception)
-
-At {Send Message} if the text does not meet BR-11,
-
-1. The system asks for a non-empty message of at most 2000 characters.
-2. The flow of events is resumed at {Compose}.
-
-**A4: Listing Removed** (exception)
-
-At {Compose} if the listing status is Removed,
-
-1. The system still shows the history.
-2. The system refuses new messages and new formal offers.
-3. The use case ends when the buyer leaves. The history remains stored.
-
-### UC-B9 Manage My Deals
-
-**Use Case:** Manage My Deals
-
-**Brief Description**
-
-This use case describes how a buyer reviews offers, borrow requests, claims, and deals, and how the buyer returns an item, finishes a deal, answers a counter, or withdraws.
-
-**Use-case Diagram**
-
-Buyer — Manage My Deals. UC-B4, UC-B8, and UC-B13 extend this use case. See Figure 1.
-
-**Actor:** Buyer. Auto-return is performed by the system.
-
-**Preconditions**
-
-The buyer is logged in.
-
-**Postconditions**
-
-The list matches the buyer's stored offers and deals. Any return, completion, acceptance, decline, or withdrawal confirmed in this use case has been saved, and the seller has been notified.
-
-**Basic Flow**
-
-1. The use case begins when the buyer opens My Deals.
-{Check Due Date}
-2. The system applies auto-return to every borrowed deal whose due time has passed (see A1), then loads the list.
-3. The system shows each of this buyer's offers, requests, claims, and deals with its status, listing title, type, price or period, and due time where there is one.
-{Select Row}
-4. The buyer selects a row.
-{Deal Action}
-5. The buyer may reopen the listing (UC-B4 at {Reopen Listing}), open the chat (UC-B8), or choose the action that the row allows:
-    - accept or decline a counter
-    - withdraw a Pending or Countered offer
-    - return a borrowed item before the due time
-    - mark a bought or received item complete
-6. The system updates the offer, the deal, and the listing using the status model in Section 3, and notifies the seller.
-7. The buyer may select another row. The use case ends when the buyer leaves My Deals.
-
-**Alternative Flows**
-
-**A1: Auto-return** (variant)
-
-At {Check Due Date} if a borrowed deal is InProgress and its due time has passed,
-
-1. The system sets that deal to Returned, sets the listing to Live, and notifies the buyer and the seller.
-2. {Prompt Rating} The system records that this deal can now be rated. UC-B13 extends this point. The buyer may skip.
-3. The flow of events continues at step 3 of the basic flow.
-
-**A2: Self-return** (variant)
-
-At {Deal Action} if the buyer confirms the return of an InProgress borrow before the due time,
-
-1. The system asks the buyer to confirm.
-2. On confirm, the system sets the deal to Returned, sets the listing to Live, and notifies the seller.
-3. {Prompt Rating} UC-B13 extends this point. The buyer may skip.
-4. The flow of events is resumed at {Select Row}. The list is refreshed.
-
-**A3: Mark Complete** (variant)
-
-At {Deal Action} if the buyer confirms completion of an InProgress sale or giveaway,
-
-1. The system asks the buyer to confirm.
-2. On confirm, the system sets the deal to Completed, records the completed time, sets the listing to Sold or Given, and notifies the seller.
-3. {Prompt Rating} The system prompts the buyer to rate the seller. UC-B13 extends this point. The buyer may skip. A skipped deal can be rated later from UC-B12.
-4. The flow of events is resumed at {Select Row}.
-
-**A4: Accept Counter** (variant)
-
-At {Deal Action} if the buyer accepts a countered sale price or a countered borrow period,
-
-1. The system sets the offer to Accepted and creates a deal with status InProgress.
-2. A sale listing becomes Reserved. A borrow listing becomes Reserved, or Lent if the start time has already passed.
-3. The system notifies the seller.
-4. The flow of events is resumed at {Select Row}.
-
-**A5: Decline Counter** (variant)
-
-At {Deal Action} if the buyer declines a counter,
-
-1. The system sets the offer to Declined and leaves the listing Live.
-2. The system notifies the seller.
-3. The flow of events is resumed at {Select Row}.
-
-**A6: Withdraw** (variant)
-
-At {Deal Action} if the buyer withdraws a Pending or Countered offer,
-
-1. The system sets the offer to Withdrawn.
-2. If this was the Reserved giveaway claim and the seller has not accepted it, the system sets the listing back to Live.
-3. The system notifies the seller.
-4. The flow of events is resumed at {Select Row}.
-
-**A7: Nothing to Show** (variant)
-
-At step 3 if the buyer has no offers and no deals,
-
-1. The system shows an empty state.
-2. The use case ends when the buyer leaves.
-
-**A8: Cancel a Confirmation** (variant)
-
-At the confirmation inside A2, A3, A4, A5, or A6,
-
-1. The buyer cancels the confirmation.
-2. The flow of events is resumed at {Deal Action}. Stored data is unchanged.
-
-### UC-B10 Update Profile
-
-**Use Case:** Update Profile
-
-**Brief Description**
-
-This use case describes how a buyer changes a full name, a password, or both.
-
-**Use-case Diagram**
-
-Buyer — Update Profile. See Figure 1.
-
-**Actor:** Buyer
-
-**Preconditions**
-
-The buyer is logged in.
-
-**Postconditions**
-
-On success, the changed fields are stored and the buyer sees a confirmation. A new password is stored only as a hash. On failure, the stored profile is unchanged.
-
-**Basic Flow**
-
-1. The use case begins when the buyer chooses to edit the profile.
-2. The system shows the current full name. It does not show the password. Residence hall is not editable here.
-{Enter Changes}
-3. The buyer changes the full name, the password, or both. A password change includes the current password, the new password, and a confirmation.
+3.2.2. The buyer enters a username and a password.
+{Submit Credentials}
+3.2.3. The buyer submits the credentials.
+3.2.4. The system finds an active buyer account with that username, checks the password against the stored hash (BR-5), and checks the account state (BR-15).
+3.2.5. The system opens a buyer session and shows the buyer portal. The flow of events continues at step 2.
+3.3. If the EDIT PROFILE activity is selected
+3.3.1. The system shows the current full name. It does not show the password. Residence hall is not editable here.
+{Enter Profile Changes}
+3.3.2. The buyer changes the full name, the password, or both. A password change includes the current password, the new password, and a confirmation.
 {Save Profile}
-4. The buyer saves.
-5. The system checks BR-3 for a new full name and BR-16 for a new password.
-6. The system stores the new full name and, if a password was changed, the new hash.
-7. The system confirms which fields were updated.
-8. The use case ends.
+3.3.3. The buyer saves.
+3.3.4. The system checks BR-3 for a new full name and BR-16 for a new password.
+3.3.5. The system stores the new full name and, if a password was changed, the new hash (BR-4).
+3.3.6. The system confirms which fields were updated. The flow of events continues at step 3.
+3.4. If the SIGN OUT activity is selected
+3.4.1. The system asks the buyer to confirm.
+3.4.2. On confirm, the system closes the session and shows the welcome screen. The flow of events continues at step 2.
+4. The use case ends when the person leaves the buyer portal.
 
 **Alternative Flows**
 
 **A1: Invalid Full Name** (exception)
 
-At {Save Profile} if the full name was edited and does not meet BR-3,
+At {Submit Registration} or {Save Profile} if the full name does not meet BR-3,
 
-1. The system says that the full name cannot be empty.
-2. The flow of events is resumed at {Enter Changes}.
+1. The system says that the full name cannot be empty and must be at most 80 characters.
+2. The flow of events is resumed at {Enter Registration Details} or at {Enter Profile Changes}.
 
-**A2: Current Password Wrong** (exception)
+**A2: New Password Rejected** (exception)
+
+At {Submit Registration} or {Save Profile} if the new password does not meet BR-1, or the confirmation differs from it,
+
+1. The system says which password rule failed, or that the two passwords do not match.
+2. The password fields are cleared.
+3. The flow of events is resumed at {Enter Registration Details} or at {Enter Profile Changes}.
+
+**A3: Username Rejected** (exception)
+
+At {Submit Registration} if the username fails BR-2 or already belongs to a buyer, a seller, or an admin,
+
+1. The system tells the visitor that the username cannot be used.
+2. The flow of events is resumed at {Enter Registration Details}.
+
+**A4: Unknown User or Wrong Password** (exception)
+
+At {Submit Credentials} if no active account has that username, or the password does not match the stored hash,
+
+1. The system says that the username or the password is incorrect. It does not say which one failed.
+2. The flow of events is resumed at {Enter Credentials}.
+
+**A5: Wrong Role** (exception)
+
+At {Submit Credentials} if the username belongs to a seller or to an admin,
+
+1. The system says that this account cannot be used on the buyer portal (BR-5).
+2. The use case ends. No buyer session is opened.
+
+**A6: Deactivated Account** (exception)
+
+At {Submit Credentials} if the account exists and is not active (BR-15),
+
+1. The system says that the account is deactivated.
+2. The use case ends. No buyer session is opened.
+
+**A7: Current Password Wrong** (exception)
 
 At {Save Profile} if a new password was entered and the current password does not match the stored hash,
 
 1. The system says that the current password is incorrect.
-2. The flow of events is resumed at {Enter Changes}. The password fields are cleared.
+2. The password fields are cleared.
+3. The flow of events is resumed at {Enter Profile Changes}.
 
-**A3: New Password Rejected** (exception)
-
-At {Save Profile} if the new password fails BR-1 or does not match its confirmation,
-
-1. The system says which rule failed.
-2. The flow of events is resumed at {Enter Changes}.
-
-**A4: Nothing Changed** (variant)
+**A8: Nothing Changed** (variant)
 
 At {Save Profile} if no field was changed,
 
 1. The system says that there is nothing to update.
-2. The use case ends.
+2. The flow of events is resumed at {Enter Profile Changes}.
 
-**A5: Cancel** (variant)
+**A9: Cancel the Activity** (variant)
 
-At any point before {Save Profile},
+At any point before {Submit Registration}, or between {Enter Credentials} and {Submit Credentials}, or between {Enter Profile Changes} and {Save Profile}, or at the confirmation of step 3.4.1,
 
-1. The buyer cancels.
-2. The use case ends. The stored profile is unchanged.
+1. The person cancels the activity.
+2. The use case ends. Stored data is unchanged, no session is opened, and a session that was already open stays open.
 
-### UC-B11 View Notifications
+### UC-C2 View Notifications (Buyer)
 
-**Use Case:** View Notifications
+**Use Case:** View Notifications (Buyer)
 
 **Brief Description**
 
-This use case describes how a buyer reads the notification board. Other use cases create the notifications. This use case does not create them.
+This use case describes how a buyer reads the notification board. The other use cases create the notifications. This use case does not create them.
 
 **Use-case Diagram**
 
-Buyer — View Notifications. See Figure 1.
+`Buyer -----> ( View Notifications )`
 
-**Actor:** Buyer
+**Actor:** Buyer. The use case is shared with the Seller and the Admin; on the team diagram the same oval has a line from each of the three actors.
 
 **Preconditions**
 
-The buyer is logged in.
+A buyer session is open (UC-C1).
 
 **Postconditions**
 
-Notifications the buyer marks as read are stored as read. Notification text and time are unchanged.
+The notifications the buyer marks as read are stored as read. Notification text and time are unchanged. No other stored data is changed.
 
 **Basic Flow**
 
@@ -860,121 +320,148 @@ Notifications the buyer marks as read are stored as read. Notification text and 
 4. The buyer may filter by category.
 {Mark Read}
 5. The buyer may mark one notification as read, or mark all of the visible ones as read.
-6. The use case ends when the buyer leaves the board.
+6. The system stores the read flag.
+7. The use case ends when the buyer leaves the board.
 
-The buyer specifications create these notifications:
+The buyer use cases create these notifications:
 
-| Category | When it is created |
-|---|---|
-| Offer | A seller accepts, declines, or counters the buyer's offer |
-| Chat | The seller sends a message in the buyer's thread |
-| Reminder | A borrow starts, and again when its due time is reached |
-| Listing | An admin removes a listing on which this buyer has a Pending, Countered, or InProgress deal |
-| Rating | The seller replies to this buyer's review |
-| Account | An admin deactivates the buyer account |
-| System | Any other announcement addressed to this buyer |
+| Category | Created by | When it is created |
+|---|---|---|
+| Offer | UC-C5, seller part | A seller accepts, declines, or counters the buyer's offer |
+| Chat | UC-C3 | The seller sends a message in the buyer's thread |
+| Reminder | UC-C5 | A borrow starts, and again when its due time is reached |
+| Listing | UC-A1, admin part | An admin removes a listing on which this buyer has a Pending, Countered, or InProgress deal |
+| Rating | UC-C4, seller part | The seller replies to this buyer's review |
+| Account | UC-C1, admin part | An admin deactivates the buyer account |
+| System | any part | Any other announcement addressed to this buyer |
 
-A due reminder is sent at the start and at the due time because a test borrow may last only 5 seconds.
+A due reminder is sent at the start and again at the due time because a test borrow may last only 5 seconds.
 
 **Alternative Flows**
 
 **A1: No Notifications** (variant)
 
-At step 2 if the buyer has none,
+At step 2 if the buyer has no notification,
 
 1. The system shows an empty state.
-2. The use case ends when the buyer leaves.
+2. The use case ends when the buyer leaves the board.
 
 **A2: Filter Has No Rows** (variant)
 
-At {Filter} if the chosen category has no notifications,
+At {Filter} if the chosen category has no notification,
 
 1. The system shows an empty filtered list.
 2. The flow of events is resumed at {Filter}.
 
-### UC-B12 View Deal History
+**A3: Nothing Marked** (variant)
 
-**Use Case:** View Deal History
+At {Mark Read} if the buyer changes the selection and then leaves without marking anything,
+
+1. The system leaves every read flag unchanged.
+2. The flow of events is resumed at {Mark Read}.
+
+### UC-C3 Chat (Buyer)
+
+**Use Case:** Chat (Buyer)
 
 **Brief Description**
 
-This use case describes how a buyer searches the record of finished deals.
+This use case describes the private thread between one buyer and the seller of one listing. The buyer reads the history, sends text, searches that history, and can send a formal offer inside the thread. The thread survives the listing.
 
 **Use-case Diagram**
 
-Buyer — View Deal History. UC-B13 extends this use case when the buyer rates an unrated deal. See Figure 1.
+`Buyer -----> ( Chat )`
 
-**Actor:** Buyer
+**Actor:** Buyer. The use case is shared with the Seller, who reads and writes the same thread; the seller side is in Wai Kin's part. On the team diagram the same oval has a line from both actors.
 
 **Preconditions**
 
-The buyer is logged in.
+A buyer session is open (UC-C1). The buyer opened the thread from a listing detail screen in UC-B1 or from a row in My Deals in UC-C5.
 
 **Postconditions**
 
-The buyer sees the finished deals that match the criteria. Opening this screen does not change a deal. A deal is added here automatically when it becomes Completed, Returned, or Cancelled.
+The thread for this (buyer, listing) pair exists. Every message sent in this use case is stored with its sender and its time. A message is never deleted when the buyer leaves the thread, and it is not deleted when the listing is removed.
 
 **Basic Flow**
 
-1. The use case begins when the buyer opens Deal History.
-2. The system shows every finished deal for this buyer, newest first. Each row shows the item title, seller, deal date, deal type (Bought, Borrowed, or Received), and outcome (Completed, Returned, or Cancelled).
-{Set History Criteria}
-3. The buyer may set a date range, a category, a seller, and a keyword.
-{Apply History Criteria}
-4. The buyer applies the criteria.
-5. The system keeps deals in the date range, in the category, and with that seller. The keyword is matched against the item title and the seller name, ignoring case.
-{Open History Row}
-6. The buyer may open a row. If that deal has no review, UC-B13 extends this point.
-7. The use case ends when the buyer leaves the screen.
+1. The use case begins when the buyer chooses Chat on a listing or on a deal.
+2. The system opens the thread for this buyer and this listing, or creates it when this is the first message (BR-11).
+3. The system shows the full history, oldest first.
+{Compose}
+4. The buyer writes a message.
+{Send Message}
+5. The buyer sends the message.
+6. The system checks BR-11, stores the message with its sender and time, and creates a Chat notification for the seller.
+7. While the buyer wants to continue, the flow of events returns to {Compose}.
+8. The use case ends when the buyer leaves the thread. The history remains stored.
 
 **Alternative Flows**
 
-**A1: No History** (variant)
+**A1: Search the History** (variant)
 
-At step 2 if the buyer has no finished deal,
+At {Compose} if the buyer enters a keyword,
 
-1. The system shows an empty state.
-2. The use case ends when the buyer leaves.
+1. The system shows the messages in this thread whose text contains the keyword, ignoring case.
+2. The buyer may clear the keyword, and the system then shows the full history again.
+3. The flow of events is resumed at {Compose}.
 
-**A2: No Match** (variant)
+**A2: Formal Offer from the Thread** (variant)
 
-At {Apply History Criteria} if nothing matches,
+At {Compose} if the buyer chooses Make Offer,
 
-1. The system shows an empty result.
-2. The flow of events is resumed at {Set History Criteria}.
+1. If the listing type is Sell, the system runs the same checks and the same storage as step 12.1 of UC-B1.
+2. If the listing type is Lend, the system runs the same checks and the same storage as step 12.2 of UC-B1.
+3. If the listing type is Giveaway, the system says that a price and a period do not apply and that the buyer should claim the item instead.
+4. On success, the offer is also shown as a message in this thread.
+5. The flow of events is resumed at {Compose}.
 
-### UC-B13 Rate a Seller
+**A3: Empty or Too Long** (exception)
 
-**Use Case:** Rate a Seller
+At {Send Message} if the text does not meet BR-11,
+
+1. The system asks for a message that is non-empty after trimming and at most 2000 characters.
+2. The flow of events is resumed at {Compose}.
+
+**A4: Listing Removed** (exception)
+
+At {Compose} if the listing status is Removed,
+
+1. The system still shows the history.
+2. The system refuses new messages and new formal offers.
+3. The use case ends when the buyer leaves. The history remains stored.
+
+### UC-C4 Rate Seller (Buyer)
+
+**Use Case:** Rate Seller (Buyer)
 
 **Brief Description**
 
-This use case describes how a buyer submits one rating and one written review for a finished deal.
+This use case describes how a buyer submits one 1-to-5 star rating and one written review for a finished deal, after which the seller's average rating is recalculated.
 
 **Use-case Diagram**
 
-This use case extends UC-B9 at {Prompt Rating} and UC-B12 at {Open History Row}. See Figure 1.
+`Buyer -----> ( Rate Seller )`
 
-**Actor:** Buyer
+**Actor:** Buyer. The use case is shared with the Seller, who reads the review, replies to it, and may report it; the seller side is in Wai Kin's part. On the team diagram the same oval has a line from both actors.
 
 **Preconditions**
 
-The buyer is logged in. The deal is Completed or Returned, belongs to this buyer, and has no review yet (BR-12).
+A buyer session is open (UC-C1). The deal is Completed or Returned (UC-C5), it belongs to this buyer, and it has no review yet (BR-12).
 
 **Postconditions**
 
-On success, one review is stored, the seller's average rating is recalculated from reviews that are not hidden, and the review is visible on the seller profile and on that seller's listing pages. On failure or cancel, no review is stored.
+One review is stored for this deal. The seller's average rating is recalculated from the reviews that are not hidden. The review is visible on the seller profile and on that seller's listing pages to every user. On failure or on cancel, no review is stored and the deal stays unrated.
 
 **Basic Flow**
 
-1. The use case begins when the buyer chooses to rate a seller, from the prompt in UC-B9 or from a history row in UC-B12.
+1. The use case begins when the buyer chooses to rate a seller, either at the prompt shown after a deal finishes in UC-C5 or on a finished row of the deal history in UC-C5.
 {Enter Review}
 2. The system shows the item, the seller, a 1-to-5 star control, and a comment field.
 3. The buyer sets the stars and writes a comment.
 {Submit Review}
 4. The buyer submits the review.
-5. The system checks BR-12 and that this deal still has no review.
-6. The system stores the review and recalculates the seller's average rating.
+5. The system checks BR-12 and checks that this deal still has no review.
+6. The system stores the review and recalculates the seller's average rating from the reviews that are not hidden.
 7. The system confirms that the review was saved.
 8. The use case ends.
 
@@ -982,7 +469,7 @@ On success, one review is stored, the seller's average rating is recalculated fr
 
 **A1: Rating Out of Range** (exception)
 
-At {Submit Review} if the stars are missing or not an integer from 1 to 5,
+At {Submit Review} if the stars are missing or are not an integer from 1 to 5,
 
 1. The system says that the rating must be from 1 to 5 stars.
 2. The flow of events is resumed at {Enter Review}.
@@ -991,7 +478,7 @@ At {Submit Review} if the stars are missing or not an integer from 1 to 5,
 
 At {Submit Review} if the comment does not meet BR-12,
 
-1. The system says that a written comment is required, up to 1000 characters.
+1. The system says that a written comment is required and that it is at most 1000 characters.
 2. The flow of events is resumed at {Enter Review}.
 
 **A3: Already Reviewed** (exception)
@@ -999,89 +486,322 @@ At {Submit Review} if the comment does not meet BR-12,
 At {Submit Review} if this deal already has a review,
 
 1. The system says that this deal has already been reviewed.
-2. The use case ends.
+2. The use case ends. No second review is stored.
 
 **A4: Skip** (variant)
 
 At any point before {Submit Review},
 
 1. The buyer skips or cancels.
-2. The use case ends. The deal stays unrated and can be rated later from UC-B12.
+2. The use case ends. The deal stays unrated and can be rated later from the deal history in UC-C5.
 
-A reply from the seller is not part of this use case. It arrives as a Rating notification (UC-B11).
+A reply from the seller is not part of this use case. It arrives as a Rating notification (UC-C2).
 
-### UC-B14 Report a Listing
+### UC-C5 Fulfil Deal (Buyer)
 
-**Use Case:** Report a Listing
+**Use Case:** Fulfil Deal (Buyer)
 
 **Brief Description**
 
-This use case describes how a buyer reports a listing to the administrators.
+This use case is shared by the Buyer and the Seller, and this section writes the Buyer view. It describes what happens after UC-B1 has stored an offer, a borrow request, or a claim: the two sides agree on the terms, the buyer answers a counter price or a counter period, the buyer withdraws the request, the handover is confirmed when the item is received, a borrowed item is returned before its due time or automatically when the due time passes, and the buyer later reads the finished deal in the deal history.
+
+The seller's side of the same use case — accept, decline, counter, and confirm the handover — is written by Wai Kin as `Fulfil Deal (Seller)`. Both views use the status model in Section 3, so the two halves cannot contradict each other.
 
 **Use-case Diagram**
 
-This use case extends UC-B4 at {Choose Action}. See Figure 1.
+`Buyer -----> ( Fulfil Deal ) <----- Seller`
 
-**Actor:** Buyer
+**Actor:** Buyer. The Seller takes part in the same use case and writes the other view. The system performs the auto-return of an expired borrow (A1).
 
 **Preconditions**
 
-The buyer is logged in and is viewing a listing that is not Removed. The buyer has no open report on this listing (BR-13).
+A buyer session is open (UC-C1). At least one of the following holds:
+
+- this buyer has a `Pending` or `Countered` offer, request, or claim stored by UC-B1;
+- this buyer has a deal in progress;
+- this buyer has at least one finished deal, so the deal history is not empty (otherwise A10 applies).
 
 **Postconditions**
 
-On success, one open ListingReport is stored and the administrators are notified. The listing status is not changed by the report itself.
+After answering a counter, withdrawing, returning, or completing, the `Offer`, the `Deal`, and the `Listing` match the status model in Section 3, and the seller has been notified.
+
+After a return, the deal has status Returned, the listing is Live again, and both parties are notified.
+
+After a completion, the deal has status Completed, the completed time is recorded, and the listing is Sold or Given.
+
+After the auto-return, the same result holds for the deal whose due time has passed, without either actor doing anything.
+
+Reading the deal history changes no stored data.
 
 **Basic Flow**
 
-1. The use case begins when the buyer chooses Report Listing.
-{Enter Reason}
-2. The system displays a reason field.
-3. The buyer writes the reason.
-{Submit Report}
-4. The buyer submits the report.
-5. The system checks BR-13.
-6. The system stores a ListingReport with status Open and creates a moderation notification for the administrators.
-7. The system confirms that the report was sent.
-8. The use case ends.
+1. The use case begins when the buyer opens My Deals.
+{View Deals}
+2. The system applies the auto-return of A1 to every borrow of this buyer that is InProgress and whose due time has passed, then loads this buyer's rows.
+3. The system shows each offer, request, claim, and deal of this buyer with its status, the listing title, the listing type, the price or the borrow period, and the due time where there is one.
+{Deal Action}
+4. The system offers only the actions that the selected row allows:
+    - accept or decline a counter
+    - withdraw a Pending or a Countered offer
+    - return a borrowed item before the due time
+    - mark a bought or a received item complete
+    - reopen the listing detail (UC-B1) or open the chat (UC-C3)
+5. The buyer chooses one action.
+6. The system checks that the row is still in a status that allows that action (Section 3), then updates the `Offer`, the `Deal`, and the `Listing`, and notifies the seller.
+7. The system confirms the change and refreshes the row.
+8. `While the buyer has a deal action to perform`, the flow of events continues at step 4. When the buyer opens the deal history instead, it continues at step 9.
+{View History}
+9. The system shows every finished deal of this buyer, newest first. Each row shows the item title, the seller, the deal date, the deal type (Bought, Borrowed, or Received), and the outcome (Completed, Returned, or Cancelled).
+{Apply History Criteria}
+10. The buyer may set a date range, a category, a seller, and a keyword.
+11. The buyer applies the criteria.
+12. The system keeps the deals in the date range, in the category, and with that seller, and matches the keyword against the item title and the seller name, ignoring case.
+{Open History Row}
+13. The buyer may open a row. When that deal has no review, the system offers to rate the seller (UC-C4). The buyer may skip, and a skipped deal can still be rated later.
+14. The use case ends when the buyer leaves My Deals or the deal history.
 
 **Alternative Flows**
 
-**A1: Empty Reason** (exception)
+**A1: Auto-return** (variant)
 
-At {Submit Report} if the reason does not meet BR-13,
+At {View Deals} if a borrow of this buyer is InProgress and its due time has passed,
 
-1. The system says that a reason is required, up to 500 characters.
-2. The flow of events is resumed at {Enter Reason}.
+1. The system sets that deal to Returned, sets the listing to Live, and notifies the buyer and the seller.
+2. The system records that the deal may now be rated.
+3. The flow of events continues at step 3.
 
-**A2: Report Already Open** (exception)
+**A2: Self-return** (variant)
 
-At {Submit Report} if this buyer already has an open report on this listing,
+At {Deal Action} if the buyer confirms the return of an InProgress borrow before its due time,
 
-1. The system says that a report is already open.
-2. The use case ends.
+1. The system asks the buyer to confirm.
+2. On confirm, the system sets the deal to Returned, sets the listing to Live, and notifies the seller.
+3. UC-C4 may be started now. The buyer may skip.
+4. The flow of events is resumed at {Deal Action}. The list is refreshed.
 
-**A3: Listing Removed** (exception)
+**A3: Mark Complete** (variant)
 
-At {Submit Report} if the listing status is now Removed,
+At {Deal Action} if the buyer confirms the completion of an InProgress sale or giveaway,
 
-1. The system says that the listing is no longer available.
-2. The use case ends. No report is stored.
+1. The system asks the buyer to confirm.
+2. On confirm, the system sets the deal to Completed, records the completed time, sets the listing to Sold or to Given, and notifies the seller.
+3. UC-C4 may be started now. The buyer may skip. A skipped deal can still be rated later in the deal history.
+4. The flow of events is resumed at {Deal Action}. The list is refreshed.
 
-**A4: Cancel** (variant)
+**A4: Accept Counter** (variant)
 
-At any point before {Submit Report},
+At {Deal Action} if the buyer accepts a countered sale price or a countered borrow period,
 
-1. The buyer cancels.
-2. The use case ends. No report is stored.
+1. The system checks that the countered value still meets BR-14 or BR-8, and that the listing is still Live.
+2. The system sets the offer to Accepted and creates a deal with status InProgress.
+3. The sale listing becomes Reserved. The lend listing becomes Reserved, or Lent when the start time has already passed (Section 3.1).
+4. The system notifies the seller.
+5. The flow of events is resumed at {Deal Action}.
+
+**A5: Decline Counter** (variant)
+
+At {Deal Action} if the buyer declines a counter,
+
+1. The system sets the offer to Declined and leaves the listing Live.
+2. The system notifies the seller.
+3. The flow of events is resumed at {Deal Action}.
+
+**A6: Withdraw** (variant)
+
+At {Deal Action} if the buyer withdraws a Pending or a Countered offer,
+
+1. The system sets the offer to Withdrawn.
+2. When this was the Reserved giveaway claim and the seller has not answered it, the system sets the listing back to Live.
+3. The system notifies the seller.
+4. The flow of events is resumed at {Deal Action}.
+
+**A7: Cancel a Confirmation** (variant)
+
+At the confirmation inside A2, A3, A4, A5, or A6,
+
+1. The buyer cancels the confirmation.
+2. The flow of events is resumed at {Deal Action}. Stored data is unchanged.
+
+**A8: Row No Longer Actionable** (exception)
+
+At {Deal Action} if the row changed after it was loaded — the seller accepted another buyer, another accepted request took the listing out of Live, the seller declined, the administrator removed the listing, or the due time passed and A1 already returned it,
+
+1. The system says which of these applies and refreshes the row.
+2. Nothing is changed by the action that the buyer chose.
+3. The flow of events is resumed at {Deal Action}.
+
+**A9: Nothing to Show** (variant)
+
+At {View Deals} if the buyer has no offer and no deal,
+
+1. The system shows an empty state.
+2. The use case ends when the buyer leaves My Deals.
+
+**A10: No History** (variant)
+
+At {View History} if the buyer has no finished deal,
+
+1. The system shows an empty state.
+2. The use case ends when the buyer leaves the deal history.
+
+**A11: No Match in the History** (variant)
+
+At {Apply History Criteria} if no finished deal matches,
+
+1. The system shows an empty result.
+2. The flow of events is resumed at {Apply History Criteria}.
+
+The seller's actions in this use case — accept, decline, counter, and the handover confirmation — are not specified here. They are the Seller view in Wai Kin's part, reachable from {Deal Action} on the seller's side of the same oval.
+
+### UC-B1 Acquire Item
+
+**Use Case:** Acquire Item
+
+**Brief Description**
+
+This use case describes how a buyer finds an item in the marketplace and obtains it, by buying it, by borrowing it, or by claiming it as a giveaway. It also describes how the buyer reports a listing that breaks the marketplace rules. The use case ends as soon as the offer, the borrow request, or the claim has been stored: from that point the two sides have to agree on it and hand over, which is UC-C5 `Fulfil Deal`.
+
+The extension points are {Browse}, {Apply Criteria}, {Select Listing}, {Choose Action}, {Acquire}, {Enter Price}, {Confirm Offer}, {Enter Period}, {Confirm Request}, and {Confirm Claim}. They are one flow because they share one trigger (the buyer wants this item) and one end state (a Pending request for this item exists, or nothing is stored). Reporting is an alternative flow of the same visit, not a second use case.
+
+**Use-case Diagram**
+
+`Buyer -----> ( Acquire Item )`
+
+**Actor:** Buyer. Only the buyer takes part in this use case. What the seller answers, the handover, and the auto-return of an expired borrow are steps of UC-C5.
+
+**Preconditions**
+
+A buyer session is open (UC-C1).
+
+**Postconditions**
+
+After a search, the buyer sees the Live listings that match the current criteria and no listing data is changed.
+
+After a listing is opened, the view count is one greater than before, unless an alternative flow ended the use case before the listing was loaded.
+
+After an acquire action, exactly one of a `SaleOffer`, a `BorrowRequest`, or a `Claim` is stored with status Pending for this buyer and this listing, and for a giveaway the listing becomes Reserved. No other data is changed.
+
+After a report, one open `ListingReport` is stored and the administrators are notified. The report does not change the listing status.
+
+**Basic Flow**
+
+1. The use case begins when the buyer chooses to browse the marketplace.
+2. The system loads every listing with status Live and shows them newest first.
+{Browse}
+3. For each listing the system shows the title, the seller name, the category, the listing type (Sell, Lend, or Giveaway), the price if the type is Sell, the condition, the meet-up location, the posted date, the availability, and the first photo as a thumbnail. A Live listing is shown as Available.
+4. The buyer may type a keyword, set filters, and choose a sort.
+{Apply Criteria}
+5. The buyer applies the criteria.
+6. The system keeps the listings whose title or description contains the keyword, ignoring case. The filters for category, listing type, and condition are combined with AND. A price range keeps only Sell listings inside that range. The sort is newest, price low to high, or price high to low. Lend and Giveaway listings have no price, so a price sort places them after the priced listings.
+{Select Listing}
+7. The buyer selects a listing.
+8. The system loads the listing and increases the view count by one (BR-7).
+9. The system shows every photo (at most six), the full description, all listing fields, the seller name, the seller's average rating from the reviews that are not hidden, and the availability.
+10. The system shows the action that matches the listing type, a Chat button, and a Report Listing button.
+{Choose Action}
+11. The buyer chooses the action for this listing type.
+{Acquire}
+12.1. If the type is Sell and the listing is Live
+12.1.1. The system displays the offer form.
+{Enter Price}
+12.1.2. The buyer enters a proposed price in HKD.
+{Confirm Offer}
+12.1.3. The buyer confirms the offer.
+12.1.4. The system checks that the listing is still Live and of type Sell, that the price meets BR-14, and that BR-9 still holds.
+12.1.5. The system stores a SaleOffer with status Pending for this buyer and this listing.
+12.2. If the type is Lend and the listing is Live
+12.2.1. The system displays the start and end fields and shows the listing's lending duration.
+{Enter Period}
+12.2.2. The buyer enters a proposed start and an end.
+{Confirm Request}
+12.2.3. The buyer confirms the request.
+12.2.4. The system checks that the listing is still Live and of type Lend, that the period meets BR-8, and that BR-9 still holds.
+12.2.5. The system stores a BorrowRequest with status Pending.
+12.3. If the type is Giveaway and the listing is Live
+{Confirm Claim}
+12.3.1. The system asks the buyer to confirm the claim. There is no price and there is no date.
+12.3.2. The buyer confirms.
+12.3.3. The system checks, as one atomic step, that the listing is still Live and of type Giveaway (BR-10).
+12.3.4. The system stores the Claim with status Pending and sets the listing to Reserved.
+13. The system confirms the submission and says that the request can be followed in My Deals (UC-C5). A sale listing and a lend listing stay Live until the seller answers. A claimed giveaway listing is already Reserved.
+14. The use case ends when the buyer leaves the marketplace. When the buyer opens My Deals instead, UC-C5 starts at its step 1.
+
+**Alternative Flows**
+
+**A1: No Match** (variant)
+
+At {Apply Criteria} if no Live listing matches,
+
+1. The system shows an empty list and a short explanation.
+2. The flow of events is resumed at {Browse}.
+
+**A2: Criteria Cleared** (variant)
+
+At {Browse} if the buyer clears the keyword and the filters,
+
+1. The system shows all Live listings, newest first.
+2. The flow of events is resumed at {Browse}.
+
+**A3: Listing Cannot Be Opened** (exception)
+
+At {Select Listing} if the listing is Removed, or it is not Live and this buyer has no offer and no deal on it,
+
+1. The system says that the listing is not available.
+2. The use case ends. The view count is not changed.
+
+**A4: Report a Listing** (variant)
+
+At {Choose Action} if the buyer chooses Report Listing,
+
+1. The system displays a reason field.
+2. The buyer writes the reason and submits the report.
+3. The system checks BR-13, checks that the listing is not Removed, and checks that this buyer has no other open report on this listing.
+4. The system stores one `ListingReport` with status Open and creates a moderation notification for the administrators.
+5. The system confirms that the report was sent. The listing status is not changed by the report.
+6. The flow of events is resumed at {Choose Action}.
+
+**A5: Report Rejected** (exception)
+
+At {Choose Action} if the report in A4 has an empty reason or a reason longer than 500 characters, if this buyer already has an open report on this listing, or if the listing status is now Removed,
+
+1. The system says which of these applies and stores no report.
+2. The flow of events is resumed at {Choose Action}.
+
+**A6: Listing No Longer Live** (exception)
+
+At {Acquire} if the listing is not Live, including when another buyer has just stored the claim on a giveaway,
+
+1. The system rejects the action and says that the item is no longer available.
+2. The use case ends. No offer, no request, and no claim is stored.
+
+**A7: Invalid Price** (exception)
+
+At {Confirm Offer} if the price does not meet BR-14,
+
+1. The system says that the price must be a positive HKD amount with at most two decimal places.
+2. The flow of events is resumed at {Enter Price}.
+
+**A8: Invalid Period** (exception)
+
+At {Confirm Request} if the end is not after the start, if the length is under 5 seconds, or if the length is greater than the lending duration on the listing (BR-8),
+
+1. The system says that the borrow period is invalid, that the testing minimum is 5 seconds, and that the period cannot exceed the lending duration.
+2. The flow of events is resumed at {Enter Period}.
+
+**A9: Open Offer Already Exists** (exception)
+
+At {Confirm Offer} or {Confirm Request} if this buyer already has a Pending or Countered offer on this listing,
+
+1. The system says that the open offer must be withdrawn, accepted, or declined first (BR-9).
+2. The use case ends. No second offer is stored.
 
 ## 6. Domain class diagram
 
-Figure 2 is the analysis model for the whole marketplace. It is not a diagram of the JavaFX screens. Attributes that would only repeat an association, such as `sellerUsername` on a listing, are omitted. The association carries that fact.
+Figure 1 is the analysis model for the whole marketplace. It is not a diagram of the JavaFX screens. Attributes that would only repeat an association, such as `sellerUsername` on a listing, are omitted. The association carries that fact.
 
 The supplied skeleton stores one `User` with a role field, and it stores several links as strings. That shape is a possible implementation. This diagram uses generalization because the task asks for it. A later implementation can map `Buyer`, `Seller`, and `Admin` onto one table with a role column without changing these rules.
 
-**Figure 2.** Domain class diagram. A hollow triangle is generalization. A filled diamond is composition, drawn at the whole. A plain line is an association. The number next to a class is how many objects of that class take part.
+**Figure 1.** Domain class diagram. A hollow triangle is generalization. A filled diamond is composition, drawn at the whole. A plain line is an association. The number next to a class is how many objects of that class take part.
 
 [[FIGURE:class-diagram.svg]]
 
@@ -1104,7 +824,7 @@ The supplied skeleton stores one `User` with a role field, and it stores several
 | Message | One stored chat line. `sender` is exactly one User. |
 | Notification | One timestamped, categorized notice for one user. |
 | Review | One 1-to-5 rating and a written comment for one finished deal. |
-| ListingReport | One open report from one buyer about one listing. |
+| ListingReport | One open report from one buyer about one listing (BR-13, UC-B1 A4). |
 
 ### 6.2 Relationships
 
@@ -1162,7 +882,8 @@ These are the predefined lists. The group can rename a value, but the attributes
 ## 7. Notes for merging
 
 1. Use Style 1 with the same extra headings (Actor, Preconditions, Postconditions) and with no subflows.
-2. Use BR-1 for every password in the seller and admin specifications.
-3. Use the status tables in Section 3 when a seller accepts, declines, or counters.
-4. Add the seller and admin ovals to Figure 1. Do not rename the buyer use cases; the extension table in Section 4 is the contract.
-5. If a seller use case needs a concept that is missing from Figure 2, add it to this class diagram rather than drawing a second one.
+2. Use BR-1 for every password in the seller and admin specifications, and use Section 3.1, 3.2, and 3.3 whenever a seller accepts, declines, or counters.
+3. Keep the identifiers exactly as they are on the diagram: `UC-C1`, `UC-C2`, `UC-C3`, `UC-C4`, `UC-C5`, `UC-B1`, `UC-S1`, `UC-A1`, `UC-A2`, `UC-A3`. Each member writes their own role view of a shared use case, titled `Manage Account (Buyer)` and `Manage Account (Seller)` and so on, and each view states that the use case is shared.
+4. There is no extension table and no `<<extend>>` to match. The contract between the three parts is the 10 ovals of the diagram plus the business rules in Section 2. Do not invent a seventh buyer oval; a new variant belongs in an alternative flow of one of the six.
+5. `UC-C5 Fulfil Deal` is written twice: `Fulfil Deal (Buyer)` here and `Fulfil Deal (Seller)` in Wai Kin's part. The seller accepts, declines, counters, and confirms the handover; the buyer answers a counter, withdraws, returns, and completes. Section 3 is the shared status model, so neither view may add a status. `UC-S1 Provide Item` stops at the moment the item is listed and maintained; it no longer contains the answer to a request.
+6. If a seller use case needs a concept that is missing from Figure 1, add it to this class diagram rather than drawing a second one.

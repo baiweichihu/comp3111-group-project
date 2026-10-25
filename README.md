@@ -20,7 +20,7 @@ Every member works on their own branch and opens a pull request:
 
 1. Branch off `main` with a descriptive name, e.g. `refactor/activity1-layout`, `feat/linfeng-usecase-diagram`, `feat/jingren-buyer-specs`.
 2. Commit and push that branch.
-3. Open a pull request into `main`. At least one other member reviews it, then it is merged.
+3. Open a pull request into `main`. 
 4. Pull `main` again before starting the next branch.
 
 Never `git push origin main`, never force-push any branch, and do not merge your own pull request without a second pair of eyes.
@@ -36,11 +36,8 @@ comp3111-group-project/
     ├── UseCaseDetailedSpecification.pdf  ← ASU Style 1 / Style 2 template
     ├── Jingren/                  ← Jingren's work
     │   ├── buyer-use-case-specifications.md
-    │   ├── buyer-use-case-diagram.svg / .png
     │   ├── class-diagram.svg / .png
-    │   ├── build_diagrams.py     ← generates both SVG figures
-    │   ├── build_pdf.py          ← builds Jingren_Activity1.pdf from the .md + SVGs
-    │   └── Jingren_Activity1.pdf
+    │   └── build_diagrams.py     ← generates the class diagram SVG
     └── Linfeng/                  ← Linfeng's work
         ├── use-case-list.md
         ├── diagram-rules.md      ← how the use-case diagram is drawn
@@ -59,21 +56,22 @@ Read [`activity1/CONVENTIONS.md`](activity1/CONVENTIONS.md). It is short and it 
 
 | Page | Content |
 |---|---|
-| 1 – All roles | The team diagram: 3 actors, 9 use cases, no relationships between use cases. Every actor association is a directed arrow (Association 3) pointing at the use case — see [`activity1/Linfeng/diagram-rules.md`](activity1/Linfeng/diagram-rules.md) |
+| 1 – All roles | The team diagram: 3 actors, 10 use cases, no relationships between use cases. Every actor association is a directed arrow (Association 3) pointing at the use case — see [`activity1/Linfeng/diagram-rules.md`](activity1/Linfeng/diagram-rules.md) |
 | 2 – Buyer | Buyer fragment |
 | 3 – Seller | Seller fragment |
 | 4 – Admin | Admin fragment |
 
-To open it, download [draw.io](https://www.drawio.com/) or use <https://app.diagrams.net/> and choose **File → Open**. Editing is done on page 1; the three fragments exist so each member can read their own part without the other 8 ovals getting in the way.
+To open it, download [draw.io](https://www.drawio.com/) or use <https://app.diagrams.net/> and choose **File → Open**. Editing is done on page 1; the three fragments exist so each member can read their own part without the other 9 ovals getting in the way.
 
 Export for the PDF: **File → Export as → SVG** (or PNG at 300 dpi). Keep the exported SVG in `activity1/Linfeng/` next to the `.drawio` file.
 
-## Regenerating Jingren's figures
+## Regenerating Jingren's class diagram
 
 ```powershell
 cd activity1/Jingren
-python build_diagrams.py     # writes the two .svg files and their .png previews
-python build_pdf.py          # writes Jingren_Activity1.pdf
+python build_diagrams.py     # writes class-diagram.svg and its .png preview
 ```
 
-Both scripts resolve their paths from the script location, so they work from any working directory. They need `pillow` and `pymupdf`.
+The script resolves its paths from its own location, so it works from any working directory. It needs `pillow` and `pymupdf`.
+
+The submission is a single PDF for the whole team, built from the three members' markdown files, so this repository keeps no per-member PDF.
