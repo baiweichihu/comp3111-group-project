@@ -1,0 +1,2372 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,left=2.3cm,right=2.3cm,top=2.7cm,bottom=2.4cm,headheight=22pt,headsep=11pt,footskip=1.1cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Pagella}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{Latin Modern Mono}[Scale=0.92]
+\usepackage{xcolor}
+\definecolor{hkblue}{HTML}{003974}
+\definecolor{hkgold}{HTML}{A68137}
+\definecolor{hkdeepgold}{HTML}{7A5C22}
+\definecolor{graytxt}{HTML}{565656}
+\definecolor{lightrule}{HTML}{D9D6D1}
+\usepackage{graphicx}
+\graphicspath{{./}{../Jingren/}}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{float}
+\usepackage{fancyhdr}
+\usepackage[font=small,labelfont={sf,bf,color=hkblue},textfont=small,justification=raggedright]{caption}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{colorlinks=true,linkcolor=hkblue,citecolor=hkblue,urlcolor=hkblue,
+  pdftitle={HKUST Marketplace - Activity 1 Requirements Analysis},
+  pdfauthor={LI Linfeng, ZHANG Jingren, TSUI Wai Kin},
+  pdfsubject={COMP 3111 Activity 1},pdfkeywords={HKUST Marketplace, use cases, class diagram}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.5pt plus 1pt minus 0.5pt}
+\tolerance=1400
+\emergencystretch=2.5em
+\widowpenalty=1000
+\clubpenalty=1000
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{4pt}
+\setlength{\LTleft}{0pt}
+\setlength{\LTright}{0pt}
+\setlength{\LTpre}{0pt}
+\setlength{\LTpost}{0pt}
+
+\titleformat{\part}[display]
+  {\normalfont\sffamily}
+  {\color{hkgold}\large\bfseries\MakeUppercase{Part \thepart}}
+  {10pt}
+  {\color{hkblue}\Huge\bfseries}
+\titlespacing*{\part}{0pt}{10pt}{30pt}
+
+\titleformat{\section}
+  {\normalfont\sffamily\Large\bfseries\color{hkblue}}{\thesection}{0.55em}{}
+  [{\vspace{-0.55em}\color{hkgold}\rule{\textwidth}{0.9pt}}]
+\titlespacing*{\section}{0pt}{16pt}{11pt}
+
+\titleformat{\subsection}
+  {\normalfont\sffamily\large\bfseries\color{hkblue}}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{15pt}{6pt}
+
+\titlecontents{part}[0pt]
+  {\addvspace{6pt}\sffamily\bfseries\color{hkblue}\large}
+  {\thecontentslabel\quad}{}{\hfill\contentspage}
+\titlecontents{section}[0pt]
+  {\addvspace{3pt}\sffamily\bfseries\color{hkblue}}
+  {\thecontentslabel\quad}{}{\titlerule*[0.7em]{.}\contentspage}
+\titlecontents{subsection}[1.55em]
+  {\addvspace{0pt}\sffamily\footnotesize}
+  {\thecontentslabel\quad}{}{\titlerule*[0.7em]{.}\contentspage}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{lightrule}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\sffamily\footnotesize\color{graytxt}COMP 3111 \textperiodcentered{} Group 49 \textperiodcentered{} HKUST Marketplace}
+\fancyhead[R]{\sffamily\footnotesize\color{graytxt}Activity 1 \textemdash{} Requirements Analysis}
+\fancyfoot[C]{\sffamily\footnotesize\color{graytxt}\thepage}
+
+\newcommand{\ucfield}[1]{\par\addvspace{8pt}\needspace{2\baselineskip}\noindent
+  {\sffamily\bfseries\small\color{hkdeepgold}\MakeUppercase{#1}}\par\addvspace{0.5pt}}
+\newcommand{\extpoint}[1]{\par\addvspace{1pt}\noindent\hspace*{1.4em}%
+  {\small\sffamily\color{hkdeepgold}\textbraceleft\,#1\,\textbraceright}\par\addvspace{-1pt}}
+\newcommand{\extinline}[1]{{\small\sffamily\color{hkdeepgold}\textbraceleft\,#1\,\textbraceright}}
+\newcommand{\altflow}[2]{\par\addvspace{10pt}\needspace{3\baselineskip}\noindent
+  {\sffamily\bfseries\color{hkblue}#1}\enspace{\sffamily\small\itshape\color{graytxt}(#2)}\par\addvspace{1pt}}
+\newcommand{\attrib}[1]{\par\addvspace{2pt}\noindent{\sffamily\small\itshape\color{graytxt}#1}\par\addvspace{6pt}}
+
+\newlist{flowlist}{itemize}{4}
+\setlist[flowlist,1]{label={},leftmargin=1.8em,labelwidth=1.6em,labelsep=0.4em,align=left,
+  topsep=3pt,itemsep=2.5pt,parsep=0pt,partopsep=0pt}
+\setlist[flowlist,2]{leftmargin=2.1em,labelwidth=2.1em,itemsep=2pt}
+\setlist[flowlist,3]{leftmargin=2.5em,labelwidth=2.5em,itemsep=1.5pt}
+\setlist[flowlist,4]{leftmargin=2.5em,labelwidth=2.5em,itemsep=1.5pt}
+
+\begin{document}
+
+
+
+\thispagestyle{empty}
+\noindent\colorbox{hkblue}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+  \color{white}\sffamily\small COMP~3111\quad Software Engineering\hfill Group 49\quad\textperiodcentered\quad Fall 2026}}
+
+\vspace{3.4cm}
+
+{\sffamily\Huge\bfseries\color{hkblue} HKUST Marketplace\par}
+
+\vspace{12pt}
+{\sffamily\LARGE\color{black!82} Activity 1 \textemdash{} Requirements Analysis\par}
+
+\vspace{7pt}
+{\sffamily\large\bfseries\color{hkgold} Group 49\par}
+
+\vspace{16pt}
+{\color{hkgold}\rule{\textwidth}{1.4pt}}\par
+\vspace{7pt}
+{\sffamily\normalsize\color{graytxt}
+  Use-case diagram\quad\textperiodcentered\quad Domain class diagram\quad\textperiodcentered\quad
+  Use case specifications for the three tasks\par}
+
+\vspace{2.4cm}
+
+{\sffamily\bfseries\color{hkblue} Team\par}
+\vspace{4pt}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm} p{1.9cm} p{4.1cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Member} & \textbf{Student ID} & \textbf{ITSC email} & \textbf{Work allocated} \\
+\midrule
+LI Linfeng & 21151723 & \texttt{\small lliel@connect.ust.hk} & Admin use case specifications (Task 3); team use-case diagram; submission PDF \\
+ZHANG Jingren & 20944903 & \texttt{\small jzhanghg@connect.ust.hk} & Buyer use case specifications (Task 1); domain class diagram \\
+TSUI Wai Kin & 20872904 & \texttt{\small wktsuiaf@connect.ust.hk} & Seller use case specifications (Task 2); review of both diagrams \\
+\bottomrule
+\end{tabularx}
+
+\vspace{14pt}
+
+{\sffamily\bfseries\color{hkblue} Deliverables and ownership\par}
+\vspace{4pt}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X l >{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+\textbf{Deliverable} & \textbf{Scoring} & \textbf{Owner} \\
+\midrule
+Use-case diagram (Figure~\ref{fig:usecase}) & Team & LI Linfeng \\
+Domain class diagram (Figure~\ref{fig:class}) & Team & ZHANG Jingren \\
+Review of both diagrams (Figures~\ref{fig:usecase} and~\ref{fig:class}) & Team & TSUI Wai Kin \\
+Use case specifications, Task 1 --- Buyer (Section~\ref{sec:t1}) & Individual & ZHANG Jingren \\
+Use case specifications, Task 2 --- Seller (Section~\ref{sec:t2}) & Individual & TSUI Wai Kin \\
+Use case specifications, Task 3 --- Admin (Section~\ref{sec:t3}) & Individual & LI Linfeng \\
+This submission PDF, assembly and typesetting & --- & LI Linfeng \\
+\bottomrule
+\end{tabularx}
+
+\vfill
+{\sffamily\small\color{graytxt}
+  Specification style: ASU Style~1, no subflows\hfill 25 October 2026\par}
+\clearpage
+
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+
+\clearpage
+\part{Team deliverables}
+\section{Use-case diagram}\label{sec:usecase}
+The system has three actors --- Buyer, Seller, and Admin --- and ten use cases. A
+use case is one business goal of an actor, not one screen: six of the ten are played by more
+than one actor, and each of those is drawn as a single oval with an association from every
+actor that takes part in it.
+\par\addvspace{3pt}{\small
+\begin{tabular}{@{}p{1.45cm}>{\raggedright\arraybackslash}p{3.25cm}%
+>{\raggedright\arraybackslash\hyphenpenalty=10000\exhyphenpenalty=10000}p{3.45cm}%
+>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.3cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Use case} & \textbf{Actors} & \textbf{Tasks covered} & \textbf{Specified in} \\
+\midrule
+\texttt{UC-C1} & Manage Account & Buyer, Seller, Admin & 1.1, 1.2, 1.6; 2.1, 2.2, 2.6; 3.1, 3.4 & 6.1, 7.1, 8.1 \\
+\texttt{UC-C2} & View Notifications & Buyer, Seller, Admin & 1.7; 2.7; 3.6 & 6.2, 7.2, 8.2 \\
+\texttt{UC-C3} & Chat & Buyer, Seller & Project Brief; 2.5 & 6.3, 7.3 \\
+\texttt{UC-C4} & Rate Seller & Buyer, Seller & 1.9; 2.9 & 6.4, 7.4 \\
+\texttt{UC-C5} & Fulfil Deal & Buyer, Seller & 1.5, 1.8; 2.5 & 6.5, 7.5 \\
+\texttt{UC-B1} & Acquire Item & Buyer & 1.3, 1.4 & 6.6 \\
+\texttt{UC-S1} & Provide Item & Seller & 2.3, 2.4, 2.8 & 7.6 \\
+\texttt{UC-A1} & Administer Listings & Admin & 3.2, 3.7 & 8.3 \\
+\texttt{UC-A2} & Administer Users & Admin & 3.3 & 8.4 \\
+\texttt{UC-A3} & Monitor Platform & Admin & 3.5, 3.8, Project Brief & 8.5 \\
+\bottomrule
+\end{tabular}
+}\par\addvspace{8pt}
+No two ovals are joined. There is no \texttt{<<include>>}, no \texttt{<<extend>>},
+and no generalization between use cases, on the diagram or in the specifications that follow:
+a variant that would otherwise need an extension is written as a branch of the basic flow or
+as an alternative flow of the same use case. No actor generalization is used, and no Time
+actor appears --- a timer is internal to the system, so time-driven behaviour is a system step
+inside the use case that owns it.
+
+\clearpage
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=0.80\textheight,keepaspectratio]{_build/use-case-diagram-crop.png}
+  \caption{Use-case diagram of the HKUST Marketplace: three actors and ten use cases. Each
+  association is drawn as an arrow from the actor to the use case.}
+  \label{fig:usecase}
+\end{figure}
+\clearpage
+
+\section{Domain class diagram}\label{sec:class}
+Figure \ref{fig:class} is the analysis model for the whole marketplace. It is not a diagram of the JavaFX screens. Attributes that would only repeat an association, such as \texttt{sellerUsername} on a listing, are omitted. The association carries that fact.\par
+The supplied skeleton stores one \texttt{User} with a role field, and it stores several links as strings. That shape is a possible implementation. This diagram uses generalization because the task asks for it. A later implementation can map \texttt{Buyer}, \texttt{Seller}, and \texttt{Admin} onto one table with a role column without changing these rules.\par
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{_build/class-diagram-crop.png}
+  \caption{Domain class diagram of the whole marketplace. A hollow triangle is
+  generalization; a filled diamond is composition, drawn at the whole; a plain line is an
+  association. The number next to a class is how many objects of that class take part.}
+  \label{fig:class}
+\end{figure}
+\clearpage
+
+\needspace{9\baselineskip}
+\subsection{Classes}
+\par\addvspace{3pt}\nopagebreak
+{\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.10cm}>{\raggedright\arraybackslash}p{13.00cm}@{}}
+\toprule
+\textbf{Class} & \textbf{Responsibility} \\
+\midrule
+User & Abstract account: username, full name, password hash, active flag. Login and profile operations live here. \\
+Buyer & A user who browses, offers, claims, returns items, completes deals, rates sellers, and reports listings. Optional residence hall. \\
+Seller & A user who posts listings and answers offers and reviews. Optional bio and preferred meet-up places. \texttt{/averageRating} is derived from reviews that are not hidden. \\
+Admin & A seeded account. There is no self-registration. Approves, rejects, and removes listings, manages users, and hides reviews. \\
+Listing & An item offered for sale, lending, or giveaway. Holds the fields from Task 2.3 and the status from Section 5. \\
+Photo & One image of a listing. A listing contains at most six, ordered by \texttt{displayOrder}. \\
+Offer & Abstract request from one buyer on one listing. \\
+SaleOffer & A proposed price, and an optional counter price. Only sale offers and borrow requests can be countered. \\
+BorrowRequest & A proposed period, and an optional counter period. \\
+Claim & A one-step giveaway claim. It cannot be countered. The first stored claim wins (BR-10). \\
+Deal & The result of an accepted offer: bought, borrowed, or received. \\
+ChatThread & The one thread for a buyer and a listing (BR-11). \\
+Message & One stored chat line. \texttt{sender} is exactly one User. \\
+Notification & One timestamped, categorized notice for one user. \\
+Review & One 1-to-5 rating and a written comment for one finished deal. \texttt{/hidden} marks a review that an administrator hid, with the reason and the administrator. \\
+ListingReport & One report from one buyer about one listing, with its status (BR-13, UC-B1 A4, UC-A3). \\
+\bottomrule
+\end{tabular}
+}\par\addvspace{4pt}
+\needspace{9\baselineskip}
+\subsection{Relationships}
+\par\addvspace{3pt}\nopagebreak
+{\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.43cm}>{\raggedright\arraybackslash}p{1.98cm}>{\raggedright\arraybackslash}p{2.13cm}>{\raggedright\arraybackslash}p{1.98cm}>{\raggedright\arraybackslash}p{1.51cm}>{\raggedright\arraybackslash}p{3.94cm}@{}}
+\toprule
+\textbf{From} & \textbf{Multiplicity} & \textbf{To} & \textbf{Multiplicity} & \textbf{Name} & \textbf{Kind} \\
+\midrule
+Buyer, Seller, Admin & \textemdash{} & User & \textemdash{} & \textemdash{} & generalization \\
+SaleOffer, BorrowRequest, Claim & \textemdash{} & Offer & \textemdash{} & \textemdash{} & generalization \\
+Photo & 0..6 & Listing & 1 & contains & composition at Listing \\
+Message & 0..* & ChatThread & 1 & contains & composition at ChatThread \\
+Seller & 1 & Listing & 0..* & posts & association \\
+Listing & 1 & Offer & 0..* & receives & association \\
+Buyer & 1 & Offer & 0..* & places & association \\
+Offer & 1 & Deal & 0..1 & results in & association \\
+Listing & 1 & Deal & 0..1 & fulfilled by & association \\
+Buyer & 1 & Deal & 0..* & agrees & association \\
+Seller & 1 & Deal & 0..* & agrees & association \\
+Buyer & 1 & ChatThread & 0..* & opens & association \\
+Seller & 1 & ChatThread & 0..* & joins & association \\
+Listing & 1 & ChatThread & 0..* & discusses & association \\
+User & 1 & Notification & 0..* & receives & association \\
+Buyer & 1 & Review & 0..* & writes & association \\
+Seller & 1 & Review & 0..* & receives & association \\
+Deal & 1 & Review & 0..1 & evaluated by & association \\
+Buyer & 1 & ListingReport & 0..* & files & association \\
+Listing & 1 & ListingReport & 0..* & targets & association \\
+User & 1 & Message & 0..* & sends & association, shown as \texttt{Message.sender} \\
+\bottomrule
+\end{tabular}
+}\par\addvspace{4pt}
+Reading a row: one Listing contains 0 to 6 Photos, and each Photo belongs to exactly one Listing.\par
+\needspace{9\baselineskip}
+\subsection{Enumerations}
+These are the predefined lists. The group can rename a value, but the attributes that use them should stay.\par
+\par\addvspace{3pt}\nopagebreak
+{\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.13cm}>{\raggedright\arraybackslash}p{11.98cm}@{}}
+\toprule
+\textbf{Enumeration} & \textbf{Values} \\
+\midrule
+ItemCategory & Electronics, Books, Furniture, Clothing, Sports, Kitchen, Stationery, Other \\
+ItemCondition & New, LikeNew, Used, ForParts \\
+ListingType & Sell, Lend, Giveaway \\
+ListingStatus & PendingReview, Live, Rejected, Reserved, Sold, Lent, Given, Removed \\
+MeetupLocation & NorthGate, SouthGate, Library, UniversityCenter, AcademicBuilding, ResidenceHalls, OffCampus \\
+OfferStatus & Pending, Countered, Accepted, Declined, Withdrawn \\
+DealType & Bought, Borrowed, Received \\
+DealStatus & InProgress, Completed, Returned, Cancelled \\
+NotificationCategory & Offer, Chat, Reminder, Listing, Rating, Account, System, Submission, Moderation \\
+ListingReportStatus & Open, Dismissed, Actioned \\
+\bottomrule
+\end{tabular}
+}\par\addvspace{4pt}
+\texttt{Submission} and \texttt{Moderation} reach an administrator only, and \texttt{Dismissed} and \texttt{Actioned} are set only by the administrator (UC-A3).\par
+\needspace{9\baselineskip}
+\subsection{Constraints drawn from the rules}
+\begin{itemize}[leftmargin=1.35em,topsep=2pt,itemsep=1.5pt,parsep=0pt]
+\item \texttt{User.username} is unique across Buyer, Seller, and Admin.
+\item A giveaway listing has at most one stored claim while it is Reserved.
+\item One chat thread per buyer per listing.
+\item One review per deal.
+\item One open report per buyer per listing.
+\item One Pending or Countered offer per buyer per listing.
+\end{itemize}
+
+\clearpage
+\part{Shared specification framework}
+\section{Style used by the whole group}\label{sec:style}
+\subsection{The template}
+Style 1 from the course handout. A specification has a basic flow and alternative flows. Extension points are written in \texttt{\{braces\}}. There is no Subflows section.\par
+Every specification in this project also has Actor, Preconditions, and Postconditions, so the three members describe use cases the same way. Alternative flows are marked \textbf{variant} (a normal choice or a different success path) or \textbf{exception} (a rejection or a failure).\par
+\subsection{Granularity: one oval per business goal}
+A use case is one business goal of an actor, not one screen and not one sub-task.
+An interaction is written as a use case of its own only when it has its own trigger, leaves
+its own observable result, can start and end on its own, and is not a step of another use
+case. Screen-level actions --- browsing, opening a detail page, reading notifications, editing
+the profile --- are steps inside a use case. A variant that only some actors perform is a
+branch of the basic flow or an alternative flow, not an additional oval. A use case may serve
+more than one actor, and use cases may depend on one another; such a dependency is written as
+a precondition, never as a relation between two ovals.
+\subsection{No relationships between use cases}
+The ten use cases of Figure~\ref{fig:usecase} are independent: there is no
+\texttt{<<include>>}, no \texttt{<<extend>>}, and no generalization between them, and no
+subflow section is written. Every specification keeps the same extra headings --- Actor,
+Preconditions, Postconditions --- and every alternative flow is marked \emph{variant} or
+\emph{exception}, so the three parts describe use cases the same way.
+\section{Business rules}\label{sec:br}
+BR-1 to BR-17 are shared by all three roles. BR-18 to BR-29 were added by the
+administrator part, and BR-30 to BR-40 by the seller part; together they fix the rule set of
+the system.
+\subsection{Shared rules: BR-1 to BR-17}
+\textbf{BR-1 Password.} A password is accepted only when all of the following hold:\par
+\begin{itemize}[leftmargin=1.35em,topsep=2pt,itemsep=1.5pt,parsep=0pt]
+\item length at least 8
+\item at least one English uppercase letter (\texttt{A\textendash{}Z})
+\item at least one English lowercase letter (\texttt{a\textendash{}z})
+\item at least one digit (\texttt{0\textendash{}9})
+\item at least one character from \texttt{! @ \# \$ \% \textasciicircum{} \& * ( ) - \_ = + [ ] \{ \} ; : , . ?}
+\end{itemize}
+\textbf{BR-2 Username.} Length 3 to 30. The first character is a letter. The rest are letters, digits, or underscore. Comparison is case-insensitive. The username is unique across buyers, sellers, and admins.\par
+\textbf{BR-3 Full name.} After trimming spaces, length is 1 to 80.\par
+\textbf{BR-4 Secrets.} The password is stored only as a hash. The system never stores or displays the plaintext password.\par
+\textbf{BR-5 Role.} A buyer session cannot be opened with a seller or admin account. The same check applies in the other direction in the seller and admin specifications.\par
+\textbf{BR-6 What buyers can browse.} The public browse list contains only listings whose status is Live.\par
+\textbf{BR-7 View count.} The view count increases by one every time a listing detail screen is opened.\par
+\textbf{BR-8 Borrow length.} The requested end is after the requested start. The length is at least 5 seconds (the testing minimum stated in the requirements). The length is not longer than the lending duration on the listing.\par
+\textbf{BR-9 One open offer.} A buyer has at most one offer on a listing in status Pending or Countered. Accepted, Declined, and Withdrawn offers do not block a later offer.\par
+\textbf{BR-10 First claim wins.} Storing a giveaway claim is atomic. If the listing is Live, the first claim is stored and the listing becomes Reserved. Any later claim is rejected. The seller may still accept or decline that one claim. A decline returns the listing to Live.\par
+\textbf{BR-11 Chat.} There is one chat thread for each pair (buyer, listing). Messages are kept. Either participant can search that thread. A message is non-empty after trimming and at most 2000 characters.\par
+\textbf{BR-12 Review.} A completed deal has at most one review. The rating is an integer from 1 to 5. The comment is non-empty after trimming and at most 1000 characters. Hidden reviews are excluded from the seller's average rating.\par
+\textbf{BR-13 Report.} A buyer has at most one open report on a listing. The reason is non-empty after trimming and at most 500 characters.\par
+\textbf{BR-14 Price.} Currency is HKD. A sale price is greater than 0 and has at most two decimal places.\par
+\textbf{BR-15 Account state.} A deactivated account cannot log in.\par
+\textbf{BR-16 Profile edit.} A buyer can change full name and password only. A password change requires the current password, a new password that meets BR-1, and a matching confirmation.\par
+\textbf{BR-17 Save failure.} If a save fails, the system shows an error, does not claim success, and leaves stored data unchanged.\par
+\subsection{Rules added by the administrator part: BR-18 to BR-29}
+\textbf{BR-18 Admin account.} Administrator accounts are seeded. There is no registration screen, no administrator-creation function, and no administrator appears in the Manage All Users list, which covers buyers and sellers only (Task 3.3). An administrator edits only their own account, in UC-C1.\par
+\textbf{BR-19 Reason required.} A rejection of a listing, a takedown of a listing, and a hiding of a review each require a written reason: non-empty after trimming, at most 500 characters. The reason is stored with the record and is shown to the affected user. Approving, restoring, and dismissing a report require no reason.\par
+\textbf{BR-20 Which action applies.} An action applies only to the state it belongs to:\par
+\par\addvspace{3pt}\nopagebreak
+{\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{8.85cm}>{\raggedright\arraybackslash}p{7.26cm}@{}}
+\toprule
+\textbf{Action} & \textbf{Applies only when} \\
+\midrule
+Approve, reject a listing & the listing is \texttt{PendingReview} \\
+Take down a listing & the listing is \texttt{Live}, \texttt{Reserved}, or \texttt{Lent} \\
+Hide a review & the review is not hidden \\
+Restore a review & the review is hidden \\
+Dismiss a report, take down the reported listing & the report is \texttt{Open} \\
+Deactivate an account & the account is active \\
+Reactivate an account & the account is deactivated \\
+\bottomrule
+\end{tabular}
+}\par\addvspace{4pt}
+An action that does not apply is refused, the system says which state the record is in, and no data is changed.\par
+\textbf{BR-21 Admin edit of a listing.} An administrator may edit the fields of any listing in any status. The same field rules apply as for the seller's Task 2.3 form: an item name, a category and a condition from the predefined lists, a description, a meet-up location from the predefined list, at most six photos, a price that meets BR-14 when the type is Sell, and a lending duration that meets BR-8 when the type is Lend. The type itself may be changed, and the fields that the new type requires are then checked. An edit never changes the listing status, and the seller is notified of what changed.\par
+\textbf{BR-22 Listing added by an administrator.} The administrator chooses an active seller account, and the listing is stored under that seller with status \texttt{Live}, because the administrator is the approver and does not review their own entry. The system records that an administrator created the listing, so the seller can see that its authorship is not their own, and notifies the seller. The chosen account must be an active seller: a buyer, an administrator, or a deactivated seller cannot be chosen.\par
+\textbf{BR-23 Effect of a takedown.} A takedown sets the listing to \texttt{Removed} and stores the reason. It notifies the seller, and it notifies every buyer who has a \texttt{Pending} or a \texttt{Countered} offer or an \texttt{InProgress} deal on that listing \textemdash{} the notification rule of Task 1.7, restricted to buyers with an active interest in that listing. The \texttt{Pending} and \texttt{Countered} offers on that listing become \texttt{Declined}, and the \texttt{InProgress} deals on it become \texttt{Cancelled} (Section 5.3). A review that already exists is kept, because it belongs to a finished deal.\par
+\textbf{BR-24 Permanent deletion of a listing.} A listing may be deleted permanently only when it has no \texttt{Accepted} offer, no \texttt{Deal}, and no \texttt{Pending} or \texttt{Countered} offer \textemdash{} that is, when it carries no trading history and nobody is waiting on it. The administrator types the listing title to confirm. The listing and its photos are removed from the system, and the seller is notified. When the condition does not hold, the takedown in BR-23 is the only removal available.\par
+\textbf{BR-25 Effect of an account state change.} A deactivated account cannot sign in (BR-15), and a session that is already open is ended at that account's next request. Deactivation, reactivation, and an administrator's edit change no listing, no offer, no deal, and no review: an \texttt{InProgress} deal continues, and the other party is not blocked by it. Reactivation restores the ability to sign in and nothing else.\par
+\textbf{BR-26 Administrator edit of an account.} The administrator may correct the full name (BR-3) and set a new password (BR-1, stored as a hash per BR-4). The username and the role are not editable. No current password is asked for, because the administrator does not know it \textemdash{} this is the one place where BR-16 does not apply. The user is notified.\par
+\textbf{BR-27 Permanent deletion of an account.} An account may be deleted permanently only when it has no \texttt{InProgress} deal, no listing in status \texttt{Live}, \texttt{PendingReview}, \texttt{Reserved}, or \texttt{Lent}, and no offer in status \texttt{Pending}, \texttt{Countered}, or \texttt{Accepted}. The administrator types the username exactly to confirm. On deletion:\par
+\begin{itemize}[leftmargin=1.35em,topsep=2pt,itemsep=1.5pt,parsep=0pt]
+\item the account is removed, together with its notifications, its offers, and its chat threads;
+\item its remaining listings \textemdash{} \texttt{Rejected}, \texttt{Sold}, \texttt{Given}, or \texttt{Removed} \textemdash{} keep their status, because a takedown is a decision about one listing and is not implied by the deletion of its seller; a listing that is \texttt{Live}, \texttt{PendingReview}, \texttt{Reserved}, or \texttt{Lent} blocks the deletion instead, so the administrator takes it down first in UC-A1;
+\item its finished deals and every review it wrote or received stay in the platform records, and keep showing the username;
+\item the username becomes available for a new registration, because BR-2 applies to the accounts that exist.
+\end{itemize}
+\textbf{BR-28 Effect of hiding a review.} Hiding keeps the review, marks it hidden, and excludes it from the seller's average rating (BR-12). A hidden review is not shown on the seller profile and not on that seller's listing pages, and it is still listed in UC-A3 with its flag. Restoring clears the flag and recalculates the average. When every review of a seller is hidden, the average is shown as not yet rated. The buyer who wrote the review and the seller are notified of the decision, with the reason.\par
+\textbf{BR-29 Report handling.} A report starts as \texttt{Open}. Dismissing sets it to \texttt{Dismissed}. A takedown of the reported listing, made from UC-A3, sets that report to \texttt{Actioned} and closes every other open report on the same listing in the same step. The buyer who filed the report is notified of the outcome. A dismiss never changes a listing; only a takedown does, and it does so through the takedown of BR-23.\par
+\subsection{Rules added by the seller part: BR-30 to BR-40}
+\textbf{BR-30 Seller profile fields.} A seller may change the full name, the password, the bio, and the preferred meet-up locations. The username and the role are not editable. The bio is empty or at most 500 characters after trimming. The preferred meet-up locations are a set drawn from \texttt{MeetupLocation}, possibly empty. The full name and password checks remain BR-3 and BR-16.\par
+\textbf{BR-31 Listing field rules.} The item name is 1 to 100 characters after trimming. The category and the condition are values of \texttt{ItemCategory} and \texttt{ItemCondition}. The description is 1 to 2000 characters after trimming. The meet-up location is a value of \texttt{MeetupLocation}. The required field set depends on the listing type: a Sell listing requires a price that meets BR-14 and has no lending duration; a Lend listing requires a lending duration that meets BR-33 and has no price; a Giveaway listing has neither a price nor a lending duration.\par
+\textbf{BR-32 Photos.} A listing carries at most six photos. The order is the order in which the seller attached them. A photo that is not replaced keeps its position in an edit.\par
+\textbf{BR-33 Lending duration.} A Lend listing requires a lending duration of at least 5 seconds (the testing minimum of Task 1.5) and at most 90 days. Every borrow request on that listing is measured against it (BR-8).\par
+\textbf{BR-34 Edit restriction.} A listing in status \texttt{Reserved}, \texttt{Sold}, \texttt{Lent}, or \texttt{Given} cannot be edited. A listing that carries a \texttt{Pending} or \texttt{Countered} offer may be edited only after the seller confirms, and every buyer with such an offer is notified of the change. A listing in any other status is edited without a confirmation beyond the ordinary save.\par
+\textbf{BR-35 Resubmission.} Saving an edit of a listing whose status is \texttt{Rejected} returns it to \texttt{PendingReview} and creates a new \texttt{Submission} notification for the administrators. The earlier rejection reason is kept on the record, so the reviewer sees it.\par
+\textbf{BR-36 Deletion.} A listing may be deleted by its seller only when it carries no \texttt{Deal}, no \texttt{Accepted} offer, and no \texttt{Pending} or \texttt{Countered} offer. \texttt{Declined} and \texttt{Withdrawn} offers do not block a deletion. Deletion removes the listing and its photos permanently and is confirmed by typing the listing title.\par
+\textbf{BR-37 Counter.} Only a \texttt{Pending} sale offer or borrow request can be countered. A counter carries a price that meets BR-14, or a period that meets BR-8. A counter sets the offer to \texttt{Countered} and leaves the listing \texttt{Live}, because a counter is not an acceptance. A giveaway claim cannot be countered.\par
+\textbf{BR-38 Atomic accept.} The check that the listing is still \texttt{Live} and the offer still \texttt{Pending}, the offer update, the deal creation, and the listing update are one atomic step. Two accepts on the same listing cannot both succeed.\par
+\textbf{BR-39 Reply and flag.} A reply to a review is 1 to 1000 characters after trimming, and there is at most one reply per review. A flag reason is 1 to 500 characters after trimming, and a seller has at most one open flag per review. A reply and a flag do not change the rating, the review text, or the seller's average.\par
+\textbf{BR-40 Statistics.} Views is the BR-7 count summed over the seller's listings. Offers received is the number of offers, borrow requests, and claims ever stored on the seller's listings. Completed deals is the number of deals in status \texttt{Completed} or \texttt{Returned}. Average rating is the BR-12 average over the reviews that are not hidden. The seller may choose a period: the last 7 days, the last 30 days, or all time.\par
+\section{Status model}\label{sec:status}
+The class diagram uses these statuses. Seller and admin specifications should use the same transitions.\par
+\needspace{9\baselineskip}
+\subsection{Listing status}
+\par\addvspace{3pt}\nopagebreak
+{\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.73cm}>{\raggedright\arraybackslash}p{9.16cm}>{\raggedright\arraybackslash}p{1.93cm}@{}}
+\toprule
+\textbf{From} & \textbf{Event} & \textbf{To} \\
+\midrule
+PendingReview & Admin approves & Live \\
+PendingReview & Admin rejects, with a reason & Rejected \\
+Live & A sale offer or a borrow request is accepted & Reserved \\
+Live & The first giveaway claim is stored & Reserved \\
+Reserved & The accepted borrow reaches its start time & Lent \\
+Reserved & The buyer marks a sale complete & Sold \\
+Reserved & The buyer marks a giveaway complete & Given \\
+Reserved & The seller declines before completion & Live \\
+Lent & The buyer returns the item, or the due time passes & Live \\
+Live, Reserved, or Lent & Admin removes the listing, with a reason & Removed \\
+\bottomrule
+\end{tabular}
+}\par\addvspace{4pt}
+Rejected and Removed listings are not shown in Browse Marketplace. A listing returns to Live after a borrow is returned, so the seller can lend it again. Sold and Given stay as the historical result of that listing.\par
+\needspace{9\baselineskip}
+\subsection{Offer status}
+Pending, Countered, Accepted, Declined, Withdrawn.\par
+A seller counter sets Countered. The buyer accepts that counter (the offer becomes Accepted and a deal is created) or declines it. The buyer can withdraw a Pending or Countered offer.\par
+A seller counter leaves the listing Live, because a counter is not an acceptance. The listing moves to Reserved only when the offer or the borrow request is accepted (Section 5.1). Only a giveaway claim reserves the listing at the moment it is stored (BR-10), and claims cannot be countered.\par
+When an administrator removes a listing (Section 5.1), every Pending or Countered offer on it becomes Declined. This is the only transition into Declined that neither the buyer nor the seller performs.\par
+\needspace{9\baselineskip}
+\subsection{Deal status and history outcome}
+\par\addvspace{3pt}\nopagebreak
+{\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{8.02cm}>{\raggedright\arraybackslash}p{2.10cm}>{\raggedright\arraybackslash}p{3.65cm}>{\raggedright\arraybackslash}p{1.77cm}@{}}
+\toprule
+\textbf{Situation} & \textbf{Deal status} & \textbf{History type} & \textbf{Outcome} \\
+\midrule
+Sale accepted, not yet marked complete & InProgress & not yet in history & \textemdash{} \\
+Buyer marks the sale complete & Completed & Bought & Completed \\
+Borrow in progress & InProgress & not yet in history & \textemdash{} \\
+Buyer returns, or the due time passes & Returned & Borrowed & Returned \\
+Giveaway accepted, not yet marked complete & InProgress & not yet in history & \textemdash{} \\
+Buyer marks the giveaway complete & Completed & Received & Completed \\
+Declined after a deal was opened, or removed by admin & Cancelled & the type of that deal & Cancelled \\
+\bottomrule
+\end{tabular}
+}\par\addvspace{4pt}
+Declined or withdrawn offers never become deals and do not appear in Deal History. They remain visible in My Deals.\par
+
+\clearpage
+\part{Task 1 \textemdash{} Buyer}
+\section{Buyer use case specifications}\label{sec:t1}
+\attrib{Individual work of ZHANG Jingren.}
+Search, filter, and sort are steps of Acquire Item. They are not separate use cases.\par
+The six buyer use cases are business goals, not screens. Registering, signing in, editing the profile, and signing out are four activities of \texttt{Manage Account}. Browsing, viewing the details, and making the offer, the borrow request, or the claim are the steps of \texttt{Acquire Item}, which ends as soon as the request is stored. Answering a counter, withdrawing, confirming the handover, returning the item, and reading the deal history are the steps of \texttt{Fulfil Deal}, which starts from that stored request. They all use the Activity pattern of the course handout (\texttt{While the actor has an activity to perform} / \texttt{If the CREATE activity is selected}). That is why there is no \texttt{\textless\textless{}extend\textgreater\textgreater{}} and no \texttt{\textless\textless{}include\textgreater\textgreater{}} between them: the variants live inside one flow, not between two ovals.\par
+The line between \texttt{Acquire Item} and \texttt{Fulfil Deal} follows the rule in Section 3.2. \texttt{Acquire Item} has its own trigger (the buyer wants an item) and its own end state (a \texttt{Pending} offer, request, or claim exists). \texttt{Fulfil Deal} has a different trigger (the two sides now have to agree and hand over) and a different end state (the deal reaches a terminal status). Neither one is a step of the other, and neither can be finished by the other. A sub-task that is simply performed by some buyers and not by others \textemdash{} borrow instead of buy, withdraw instead of return \textemdash{} is a branch, not a separate oval.\par
+\needspace{9\baselineskip}
+\subsection{UC-C1 Manage Account (Buyer)}
+\ucfield{Use Case}
+Manage Account (Buyer)
+\ucfield{Brief Description}
+This use case describes how a person creates a buyer account, opens a buyer session with that account, changes the profile of the account, and closes the session. These four activities form one use case because they all act on one account record and they all depend on the same rules BR-1 to BR-5 and BR-15 to BR-17.\par
+\ucfield{Use-case Diagram}
+\texttt{Buyer $\longrightarrow$ ( Manage Account )}\par
+\ucfield{Actor}
+Buyer. The person is a visitor before REGISTER or SIGN IN succeeds and a signed-in buyer afterwards. The use case is shared with the Seller and the Admin; on the team diagram the same oval has a line from each of the three actors.
+\ucfield{Preconditions}
+The welcome screen of the buyer portal can be opened.\par
+For SIGN IN, the person has a buyer account. For EDIT PROFILE and SIGN OUT, a buyer session is already open.\par
+\ucfield{Postconditions}
+After REGISTER, a buyer account exists, the password is stored only as a hash (BR-4), and the visitor is told that the account was created.\par
+After SIGN IN, a buyer session is open and the buyer portal is shown. After SIGN OUT, the session is closed and the welcome screen is shown.\par
+After EDIT PROFILE, the changed fields are stored and a new password is stored only as a hash.\par
+On failure or on cancel, the stored account is unchanged, no session is opened, and no session is closed.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when a person chooses to enter the buyer portal.
+\item[{\small\textsf{2.}}] The system shows the welcome screen with the activities SIGN IN and REGISTER. When a buyer session is already open, the system shows the buyer portal instead and adds the activities EDIT PROFILE and SIGN OUT.
+\extpoint{Select Activity}
+\item[{\small\textsf{3.}}] While the person has an activity to perform
+\begin{flowlist}
+\item[{\small\textsf{3.1.}}] If the REGISTER activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.1.1.}}] The system displays the registration form.
+\extpoint{Enter Registration Details}
+\item[{\small\textsf{3.1.2.}}] The visitor enters a username, full name, password, and confirm password, and may enter a residence hall or the value Off-campus.
+\extpoint{Submit Registration}
+\item[{\small\textsf{3.1.3.}}] The visitor submits the form.
+\item[{\small\textsf{3.1.4.}}] The system checks BR-2, BR-3, BR-1, and that the two passwords match.
+\item[{\small\textsf{3.1.5.}}] The system creates the buyer account and stores the password as a hash (BR-4).
+\item[{\small\textsf{3.1.6.}}] The system tells the visitor that the buyer account has been created. The flow of events continues at step 3.
+\end{flowlist}
+\item[{\small\textsf{3.2.}}] If the SIGN IN activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.2.1.}}] The system displays the login form.
+\extpoint{Enter Credentials}
+\item[{\small\textsf{3.2.2.}}] The buyer enters a username and a password.
+\extpoint{Submit Credentials}
+\item[{\small\textsf{3.2.3.}}] The buyer submits the credentials.
+\item[{\small\textsf{3.2.4.}}] The system finds an active buyer account with that username, checks the password against the stored hash (BR-5), and checks the account state (BR-15).
+\item[{\small\textsf{3.2.5.}}] The system opens a buyer session and shows the buyer portal. The flow of events continues at step 2.
+\end{flowlist}
+\item[{\small\textsf{3.3.}}] If the EDIT PROFILE activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.3.1.}}] The system shows the current full name. It does not show the password. Residence hall is not editable here.
+\extpoint{Enter Profile Changes}
+\item[{\small\textsf{3.3.2.}}] The buyer changes the full name, the password, or both. A password change includes the current password, the new password, and a confirmation.
+\extpoint{Save Profile}
+\item[{\small\textsf{3.3.3.}}] The buyer saves.
+\item[{\small\textsf{3.3.4.}}] The system checks BR-3 for a new full name and BR-16 for a new password.
+\item[{\small\textsf{3.3.5.}}] The system stores the new full name and, if a password was changed, the new hash (BR-4).
+\item[{\small\textsf{3.3.6.}}] The system confirms which fields were updated. The flow of events continues at step 3.
+\end{flowlist}
+\item[{\small\textsf{3.4.}}] If the SIGN OUT activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.4.1.}}] The system asks the buyer to confirm.
+\item[{\small\textsf{3.4.2.}}] On confirm, the system closes the session and shows the welcome screen. The flow of events continues at step 2.
+\end{flowlist}
+\end{flowlist}
+\item[{\small\textsf{4.}}] The use case ends when the person leaves the buyer portal.
+\end{flowlist}
+\ucfield{Alternative Flows}
+\altflow{A1: Invalid Full Name}{exception}
+At \extinline{Submit Registration} or \extinline{Save Profile} if the full name does not meet BR-3,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the full name cannot be empty and must be at most 80 characters.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Registration Details} or at \extinline{Enter Profile Changes}.
+\end{flowlist}
+\altflow{A2: New Password Rejected}{exception}
+At \extinline{Submit Registration} or \extinline{Save Profile} if the new password does not meet BR-1, or the confirmation differs from it,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which password rule failed, or that the two passwords do not match.
+\item[{\small\textsf{2.}}] The password fields are cleared.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Enter Registration Details} or at \extinline{Enter Profile Changes}.
+\end{flowlist}
+\altflow{A3: Username Rejected}{exception}
+At \extinline{Submit Registration} if the username fails BR-2 or already belongs to a buyer, a seller, or an admin,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system tells the visitor that the username cannot be used.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Registration Details}.
+\end{flowlist}
+\altflow{A4: Unknown User or Wrong Password}{exception}
+At \extinline{Submit Credentials} if no active account has that username, or the password does not match the stored hash,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the username or the password is incorrect. It does not say which one failed.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Credentials}.
+\end{flowlist}
+\altflow{A5: Wrong Role}{exception}
+At \extinline{Submit Credentials} if the username belongs to a seller or to an admin,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that this account cannot be used on the buyer portal (BR-5).
+\item[{\small\textsf{2.}}] The use case ends. No buyer session is opened.
+\end{flowlist}
+\altflow{A6: Deactivated Account}{exception}
+At \extinline{Submit Credentials} if the account exists and is not active (BR-15),\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the account is deactivated.
+\item[{\small\textsf{2.}}] The use case ends. No buyer session is opened.
+\end{flowlist}
+\altflow{A7: Current Password Wrong}{exception}
+At \extinline{Save Profile} if a new password was entered and the current password does not match the stored hash,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the current password is incorrect.
+\item[{\small\textsf{2.}}] The password fields are cleared.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Enter Profile Changes}.
+\end{flowlist}
+\altflow{A8: Nothing Changed}{variant}
+At \extinline{Save Profile} if no field was changed,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that there is nothing to update.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Profile Changes}.
+\end{flowlist}
+\altflow{A9: Cancel the Activity}{variant}
+At any point before \extinline{Submit Registration}, or between \extinline{Enter Credentials} and \extinline{Submit Credentials}, or between \extinline{Enter Profile Changes} and \extinline{Save Profile}, or at the confirmation of step 3.4.1,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The person cancels the activity.
+\item[{\small\textsf{2.}}] The use case ends. Stored data is unchanged, no session is opened, and a session that was already open stays open.
+\end{flowlist}
+\needspace{9\baselineskip}
+\subsection{UC-C2 View Notifications (Buyer)}
+\ucfield{Use Case}
+View Notifications (Buyer)
+\ucfield{Brief Description}
+This use case describes how a buyer reads the notification board. The other use cases create the notifications. This use case does not create them.\par
+\ucfield{Use-case Diagram}
+\texttt{Buyer $\longrightarrow$ ( View Notifications )}\par
+\ucfield{Actor}
+Buyer. The use case is shared with the Seller and the Admin; on the team diagram the same oval has a line from each of the three actors.
+\ucfield{Preconditions}
+A buyer session is open (UC-C1).\par
+\ucfield{Postconditions}
+The notifications the buyer marks as read are stored as read. Notification text and time are unchanged. No other stored data is changed.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when the buyer opens the notification board.
+\item[{\small\textsf{2.}}] The system shows this buyer's notifications, newest first. Each row shows a category, a title, a message, a timestamp, and whether it has been read.
+\item[{\small\textsf{3.}}] The categories are Offer, Chat, Reminder, Listing, Rating, Account, and System.
+\extpoint{Filter}
+\item[{\small\textsf{4.}}] The buyer may filter by category.
+\extpoint{Mark Read}
+\item[{\small\textsf{5.}}] The buyer may mark one notification as read, or mark all of the visible ones as read.
+\item[{\small\textsf{6.}}] The system stores the read flag.
+\item[{\small\textsf{7.}}] The use case ends when the buyer leaves the board.
+\end{flowlist}
+The buyer use cases create these notifications:\par
+\par\addvspace{3pt}\nopagebreak
+{\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.70cm}>{\raggedright\arraybackslash}p{3.38cm}>{\raggedright\arraybackslash}p{10.74cm}@{}}
+\toprule
+\textbf{Category} & \textbf{Created by} & \textbf{When it is created} \\
+\midrule
+Offer & UC-C5, seller part & A seller accepts, declines, or counters the buyer's offer \\
+Chat & UC-C3 & The seller sends a message in the buyer's thread \\
+Reminder & UC-C5 & A borrow starts, and again when its due time is reached \\
+Listing & UC-A1, admin part & An admin removes a listing on which this buyer has a Pending, Countered, or InProgress deal \\
+Rating & UC-C4, seller part & The seller replies to this buyer's review \\
+Account & UC-C1, admin part & An admin deactivates the buyer account \\
+System & any part & Any other announcement addressed to this buyer \\
+\bottomrule
+\end{tabular}
+}\par\addvspace{4pt}
+A due reminder is sent at the start and again at the due time because a test borrow may last only 5 seconds.\par
+\ucfield{Alternative Flows}
+\altflow{A1: No Notifications}{variant}
+At step 2 if the buyer has no notification,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty state.
+\item[{\small\textsf{2.}}] The use case ends when the buyer leaves the board.
+\end{flowlist}
+\altflow{A2: Filter Has No Rows}{variant}
+At \extinline{Filter} if the chosen category has no notification,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty filtered list.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Filter}.
+\end{flowlist}
+\altflow{A3: Nothing Marked}{variant}
+At \extinline{Mark Read} if the buyer changes the selection and then leaves without marking anything,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system leaves every read flag unchanged.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Mark Read}.
+\end{flowlist}
+\needspace{9\baselineskip}
+\subsection{UC-C3 Chat (Buyer)}
+\ucfield{Use Case}
+Chat (Buyer)
+\ucfield{Brief Description}
+This use case describes the private thread between one buyer and the seller of one listing. The buyer reads the history, sends text, searches that history, and can send a formal offer inside the thread. The thread survives the listing.\par
+\ucfield{Use-case Diagram}
+\texttt{Buyer $\longrightarrow$ ( Chat )}\par
+\ucfield{Actor}
+Buyer. The use case is shared with the Seller, who reads and writes the same thread; the seller side is in Section 7. On the team diagram the same oval has a line from both actors.
+\ucfield{Preconditions}
+A buyer session is open (UC-C1). The buyer opened the thread from a listing detail screen in UC-B1 or from a row in My Deals in UC-C5.\par
+\ucfield{Postconditions}
+The thread for this (buyer, listing) pair exists. Every message sent in this use case is stored with its sender and its time. A message is never deleted when the buyer leaves the thread, and it is not deleted when the listing is removed.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when the buyer chooses Chat on a listing or on a deal.
+\item[{\small\textsf{2.}}] The system opens the thread for this buyer and this listing, or creates it when this is the first message (BR-11).
+\item[{\small\textsf{3.}}] The system shows the full history, oldest first.
+\extpoint{Compose}
+\item[{\small\textsf{4.}}] The buyer writes a message.
+\extpoint{Send Message}
+\item[{\small\textsf{5.}}] The buyer sends the message.
+\item[{\small\textsf{6.}}] The system checks BR-11, stores the message with its sender and time, and creates a Chat notification for the seller.
+\item[{\small\textsf{7.}}] While the buyer wants to continue, the flow of events returns to \extinline{Compose}.
+\item[{\small\textsf{8.}}] The use case ends when the buyer leaves the thread. The history remains stored.
+\end{flowlist}
+\ucfield{Alternative Flows}
+\altflow{A1: Search the History}{variant}
+At \extinline{Compose} if the buyer enters a keyword,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows the messages in this thread whose text contains the keyword, ignoring case.
+\item[{\small\textsf{2.}}] The buyer may clear the keyword, and the system then shows the full history again.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Compose}.
+\end{flowlist}
+\altflow{A2: Formal Offer from the Thread}{variant}
+At \extinline{Compose} if the buyer chooses Make Offer,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] If the listing type is Sell, the system runs the same checks and the same storage as step 12.1 of UC-B1.
+\item[{\small\textsf{2.}}] If the listing type is Lend, the system runs the same checks and the same storage as step 12.2 of UC-B1.
+\item[{\small\textsf{3.}}] If the listing type is Giveaway, the system says that a price and a period do not apply and that the buyer should claim the item instead.
+\item[{\small\textsf{4.}}] On success, the offer is also shown as a message in this thread.
+\item[{\small\textsf{5.}}] The flow of events is resumed at \extinline{Compose}.
+\end{flowlist}
+\altflow{A3: Empty or Too Long}{exception}
+At \extinline{Send Message} if the text does not meet BR-11,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system asks for a message that is non-empty after trimming and at most 2000 characters.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Compose}.
+\end{flowlist}
+\altflow{A4: Listing Removed}{exception}
+At \extinline{Compose} if the listing status is Removed,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system still shows the history.
+\item[{\small\textsf{2.}}] The system refuses new messages and new formal offers.
+\item[{\small\textsf{3.}}] The use case ends when the buyer leaves. The history remains stored.
+\end{flowlist}
+\needspace{9\baselineskip}
+\subsection{UC-C4 Rate Seller (Buyer)}
+\ucfield{Use Case}
+Rate Seller (Buyer)
+\ucfield{Brief Description}
+This use case describes how a buyer submits one 1-to-5 star rating and one written review for a finished deal, after which the seller's average rating is recalculated.\par
+\ucfield{Use-case Diagram}
+\texttt{Buyer $\longrightarrow$ ( Rate Seller )}\par
+\ucfield{Actor}
+Buyer. The use case is shared with the Seller, who reads the review, replies to it, and may report it; the seller side is in Section 7. On the team diagram the same oval has a line from both actors.
+\ucfield{Preconditions}
+A buyer session is open (UC-C1). The deal is Completed or Returned (UC-C5), it belongs to this buyer, and it has no review yet (BR-12).\par
+\ucfield{Postconditions}
+One review is stored for this deal. The seller's average rating is recalculated from the reviews that are not hidden. The review is visible on the seller profile and on that seller's listing pages to every user. On failure or on cancel, no review is stored and the deal stays unrated.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when the buyer chooses to rate a seller, either at the prompt shown after a deal finishes in UC-C5 or on a finished row of the deal history in UC-C5.
+\extpoint{Enter Review}
+\item[{\small\textsf{2.}}] The system shows the item, the seller, a 1-to-5 star control, and a comment field.
+\item[{\small\textsf{3.}}] The buyer sets the stars and writes a comment.
+\extpoint{Submit Review}
+\item[{\small\textsf{4.}}] The buyer submits the review.
+\item[{\small\textsf{5.}}] The system checks BR-12 and checks that this deal still has no review.
+\item[{\small\textsf{6.}}] The system stores the review and recalculates the seller's average rating from the reviews that are not hidden.
+\item[{\small\textsf{7.}}] The system confirms that the review was saved.
+\item[{\small\textsf{8.}}] The use case ends.
+\end{flowlist}
+\ucfield{Alternative Flows}
+\altflow{A1: Rating Out of Range}{exception}
+At \extinline{Submit Review} if the stars are missing or are not an integer from 1 to 5,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the rating must be from 1 to 5 stars.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Review}.
+\end{flowlist}
+\altflow{A2: Empty Comment}{exception}
+At \extinline{Submit Review} if the comment does not meet BR-12,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that a written comment is required and that it is at most 1000 characters.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Review}.
+\end{flowlist}
+\altflow{A3: Already Reviewed}{exception}
+At \extinline{Submit Review} if this deal already has a review,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that this deal has already been reviewed.
+\item[{\small\textsf{2.}}] The use case ends. No second review is stored.
+\end{flowlist}
+\altflow{A4: Skip}{variant}
+At any point before \extinline{Submit Review},\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The buyer skips or cancels.
+\item[{\small\textsf{2.}}] The use case ends. The deal stays unrated and can be rated later from the deal history in UC-C5.
+\end{flowlist}
+A reply from the seller is not part of this use case. It arrives as a Rating notification (UC-C2).\par
+\needspace{9\baselineskip}
+\subsection{UC-C5 Fulfil Deal (Buyer)}
+\ucfield{Use Case}
+Fulfil Deal (Buyer)
+\ucfield{Brief Description}
+This use case is shared by the Buyer and the Seller, and this section writes the Buyer view. It describes what happens after UC-B1 has stored an offer, a borrow request, or a claim: the two sides agree on the terms, the buyer answers a counter price or a counter period, the buyer withdraws the request, the handover is confirmed when the item is received, a borrowed item is returned before its due time or automatically when the due time passes, and the buyer later reads the finished deal in the deal history.\par
+The seller's side of the same use case \textemdash{} accept, decline, counter, and confirm the handover \textemdash{} is written in Section 7 as \texttt{Fulfil Deal (Seller)}. Both views use the status model in Section 5, so the two halves cannot contradict each other.\par
+\ucfield{Use-case Diagram}
+\texttt{Buyer $\longrightarrow$ ( Fulfil Deal ) <----- Seller}\par
+\ucfield{Actor}
+Buyer. The Seller takes part in the same use case and writes the other view. The system performs the auto-return of an expired borrow (A1).
+\ucfield{Preconditions}
+A buyer session is open (UC-C1). At least one of the following holds:\par
+\begin{itemize}[leftmargin=1.35em,topsep=2pt,itemsep=1.5pt,parsep=0pt]
+\item this buyer has a \texttt{Pending} or \texttt{Countered} offer, request, or claim stored by UC-B1;
+\item this buyer has a deal in progress;
+\item this buyer has at least one finished deal, so the deal history is not empty (otherwise A10 applies).
+\end{itemize}
+\ucfield{Postconditions}
+After answering a counter, withdrawing, returning, or completing, the \texttt{Offer}, the \texttt{Deal}, and the \texttt{Listing} match the status model in Section 5, and the seller has been notified.\par
+After a return, the deal has status Returned, the listing is Live again, and both parties are notified.\par
+After a completion, the deal has status Completed, the completed time is recorded, and the listing is Sold or Given.\par
+After the auto-return, the same result holds for the deal whose due time has passed, without either actor doing anything.\par
+Reading the deal history changes no stored data.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when the buyer opens My Deals.
+\extpoint{View Deals}
+\item[{\small\textsf{2.}}] The system applies the auto-return of A1 to every borrow of this buyer that is InProgress and whose due time has passed, then loads this buyer's rows.
+\item[{\small\textsf{3.}}] The system shows each offer, request, claim, and deal of this buyer with its status, the listing title, the listing type, the price or the borrow period, and the due time where there is one.
+\extpoint{Deal Action}
+\item[{\small\textsf{4.}}] The system offers only the actions that the selected row allows:
+\begin{itemize}[nosep,leftmargin=1.15em,topsep=1pt]
+\item accept or decline a counter
+\item withdraw a Pending or a Countered offer
+\item return a borrowed item before the due time
+\item mark a bought or a received item complete
+\item reopen the listing detail (UC-B1) or open the chat (UC-C3)
+\end{itemize}
+\item[{\small\textsf{5.}}] The buyer chooses one action.
+\item[{\small\textsf{6.}}] The system checks that the row is still in a status that allows that action (Section 5), then updates the \texttt{Offer}, the \texttt{Deal}, and the \texttt{Listing}, and notifies the seller.
+\item[{\small\textsf{7.}}] The system confirms the change and refreshes the row.
+\item[{\small\textsf{8.}}] \texttt{While the buyer has a deal action to perform}, the flow of events continues at step 4. When the buyer opens the deal history instead, it continues at step 9.
+\extpoint{View History}
+\item[{\small\textsf{9.}}] The system shows every finished deal of this buyer, newest first. Each row shows the item title, the seller, the deal date, the deal type (Bought, Borrowed, or Received), and the outcome (Completed, Returned, or Cancelled).
+\extpoint{Apply History Criteria}
+\item[{\small\textsf{10.}}] The buyer may set a date range, a category, a seller, and a keyword.
+\item[{\small\textsf{11.}}] The buyer applies the criteria.
+\item[{\small\textsf{12.}}] The system keeps the deals in the date range, in the category, and with that seller, and matches the keyword against the item title and the seller name, ignoring case.
+\extpoint{Open History Row}
+\item[{\small\textsf{13.}}] The buyer may open a row. When that deal has no review, the system offers to rate the seller (UC-C4). The buyer may skip, and a skipped deal can still be rated later.
+\item[{\small\textsf{14.}}] The use case ends when the buyer leaves My Deals or the deal history.
+\end{flowlist}
+\ucfield{Alternative Flows}
+\altflow{A1: Auto-return}{variant}
+At \extinline{View Deals} if a borrow of this buyer is InProgress and its due time has passed,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system sets that deal to Returned, sets the listing to Live, and notifies the buyer and the seller.
+\item[{\small\textsf{2.}}] The system records that the deal may now be rated.
+\item[{\small\textsf{3.}}] The flow of events continues at step 3.
+\end{flowlist}
+\altflow{A2: Self-return}{variant}
+At \extinline{Deal Action} if the buyer confirms the return of an InProgress borrow before its due time,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system asks the buyer to confirm.
+\item[{\small\textsf{2.}}] On confirm, the system sets the deal to Returned, sets the listing to Live, and notifies the seller.
+\item[{\small\textsf{3.}}] UC-C4 may be started now. The buyer may skip.
+\item[{\small\textsf{4.}}] The flow of events is resumed at \extinline{Deal Action}. The list is refreshed.
+\end{flowlist}
+\altflow{A3: Mark Complete}{variant}
+At \extinline{Deal Action} if the buyer confirms the completion of an InProgress sale or giveaway,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system asks the buyer to confirm.
+\item[{\small\textsf{2.}}] On confirm, the system sets the deal to Completed, records the completed time, sets the listing to Sold or to Given, and notifies the seller.
+\item[{\small\textsf{3.}}] UC-C4 may be started now. The buyer may skip. A skipped deal can still be rated later in the deal history.
+\item[{\small\textsf{4.}}] The flow of events is resumed at \extinline{Deal Action}. The list is refreshed.
+\end{flowlist}
+\altflow{A4: Accept Counter}{variant}
+At \extinline{Deal Action} if the buyer accepts a countered sale price or a countered borrow period,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system checks that the countered value still meets BR-14 or BR-8, and that the listing is still Live.
+\item[{\small\textsf{2.}}] The system sets the offer to Accepted and creates a deal with status InProgress.
+\item[{\small\textsf{3.}}] The sale listing becomes Reserved. The lend listing becomes Reserved, or Lent when the start time has already passed (Section 5.1).
+\item[{\small\textsf{4.}}] The system notifies the seller.
+\item[{\small\textsf{5.}}] The flow of events is resumed at \extinline{Deal Action}.
+\end{flowlist}
+\altflow{A5: Decline Counter}{variant}
+At \extinline{Deal Action} if the buyer declines a counter,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system sets the offer to Declined and leaves the listing Live.
+\item[{\small\textsf{2.}}] The system notifies the seller.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Deal Action}.
+\end{flowlist}
+\altflow{A6: Withdraw}{variant}
+At \extinline{Deal Action} if the buyer withdraws a Pending or a Countered offer,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system sets the offer to Withdrawn.
+\item[{\small\textsf{2.}}] When this was the Reserved giveaway claim and the seller has not answered it, the system sets the listing back to Live.
+\item[{\small\textsf{3.}}] The system notifies the seller.
+\item[{\small\textsf{4.}}] The flow of events is resumed at \extinline{Deal Action}.
+\end{flowlist}
+\altflow{A7: Cancel a Confirmation}{variant}
+At the confirmation inside A2, A3, A4, A5, or A6,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The buyer cancels the confirmation.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Deal Action}. Stored data is unchanged.
+\end{flowlist}
+\altflow{A8: Row No Longer Actionable}{exception}
+At \extinline{Deal Action} if the row changed after it was loaded \textemdash{} the seller accepted another buyer, another accepted request took the listing out of Live, the seller declined, the administrator removed the listing, or the due time passed and A1 already returned it,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which of these applies and refreshes the row.
+\item[{\small\textsf{2.}}] Nothing is changed by the action that the buyer chose.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Deal Action}.
+\end{flowlist}
+\altflow{A9: Nothing to Show}{variant}
+At \extinline{View Deals} if the buyer has no offer and no deal,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty state.
+\item[{\small\textsf{2.}}] The use case ends when the buyer leaves My Deals.
+\end{flowlist}
+\altflow{A10: No History}{variant}
+At \extinline{View History} if the buyer has no finished deal,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty state.
+\item[{\small\textsf{2.}}] The use case ends when the buyer leaves the deal history.
+\end{flowlist}
+\altflow{A11: No Match in the History}{variant}
+At \extinline{Apply History Criteria} if no finished deal matches,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty result.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Apply History Criteria}.
+\end{flowlist}
+The seller's actions in this use case \textemdash{} accept, decline, counter, and the handover confirmation \textemdash{} are not specified here. They are the Seller view in Section 7, reachable from \extinline{Deal Action} on the seller's side of the same oval.\par
+\needspace{9\baselineskip}
+\subsection{UC-B1 Acquire Item}
+\ucfield{Use Case}
+Acquire Item
+\ucfield{Brief Description}
+This use case describes how a buyer finds an item in the marketplace and obtains it, by buying it, by borrowing it, or by claiming it as a giveaway. It also describes how the buyer reports a listing that breaks the marketplace rules. The use case ends as soon as the offer, the borrow request, or the claim has been stored: from that point the two sides have to agree on it and hand over, which is UC-C5 \texttt{Fulfil Deal}.\par
+The extension points are \extinline{Browse}, \extinline{Apply Criteria}, \extinline{Select Listing}, \extinline{Choose Action}, \extinline{Acquire}, \extinline{Enter Price}, \extinline{Confirm Offer}, \extinline{Enter Period}, \extinline{Confirm Request}, and \extinline{Confirm Claim}. They are one flow because they share one trigger (the buyer wants this item) and one end state (a Pending request for this item exists, or nothing is stored). Reporting is an alternative flow of the same visit, not a second use case.\par
+\ucfield{Use-case Diagram}
+\texttt{Buyer $\longrightarrow$ ( Acquire Item )}\par
+\ucfield{Actor}
+Buyer. Only the buyer takes part in this use case. What the seller answers, the handover, and the auto-return of an expired borrow are steps of UC-C5.
+\ucfield{Preconditions}
+A buyer session is open (UC-C1).\par
+\ucfield{Postconditions}
+After a search, the buyer sees the Live listings that match the current criteria and no listing data is changed.\par
+After a listing is opened, the view count is one greater than before, unless an alternative flow ended the use case before the listing was loaded.\par
+After an acquire action, exactly one of a \texttt{SaleOffer}, a \texttt{BorrowRequest}, or a \texttt{Claim} is stored with status Pending for this buyer and this listing, and for a giveaway the listing becomes Reserved. No other data is changed.\par
+After a report, one open \texttt{ListingReport} is stored and the administrators are notified. The report does not change the listing status.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when the buyer chooses to browse the marketplace.
+\item[{\small\textsf{2.}}] The system loads every listing with status Live and shows them newest first.
+\extpoint{Browse}
+\item[{\small\textsf{3.}}] For each listing the system shows the title, the seller name, the category, the listing type (Sell, Lend, or Giveaway), the price if the type is Sell, the condition, the meet-up location, the posted date, the availability, and the first photo as a thumbnail. A Live listing is shown as Available.
+\item[{\small\textsf{4.}}] The buyer may type a keyword, set filters, and choose a sort.
+\extpoint{Apply Criteria}
+\item[{\small\textsf{5.}}] The buyer applies the criteria.
+\item[{\small\textsf{6.}}] The system keeps the listings whose title or description contains the keyword, ignoring case. The filters for category, listing type, and condition are combined with AND. A price range keeps only Sell listings inside that range. The sort is newest, price low to high, or price high to low. Lend and Giveaway listings have no price, so a price sort places them after the priced listings.
+\extpoint{Select Listing}
+\item[{\small\textsf{7.}}] The buyer selects a listing.
+\item[{\small\textsf{8.}}] The system loads the listing and increases the view count by one (BR-7).
+\item[{\small\textsf{9.}}] The system shows every photo (at most six), the full description, all listing fields, the seller name, the seller's average rating from the reviews that are not hidden, and the availability.
+\item[{\small\textsf{10.}}] The system shows the action that matches the listing type, a Chat button, and a Report Listing button.
+\extpoint{Choose Action}
+\item[{\small\textsf{11.}}] The buyer chooses the action for this listing type.
+\extpoint{Acquire}
+\begin{flowlist}
+\item[{\small\textsf{12.1.}}] If the type is Sell and the listing is Live
+\begin{flowlist}
+\item[{\small\textsf{12.1.1.}}] The system displays the offer form.
+\extpoint{Enter Price}
+\item[{\small\textsf{12.1.2.}}] The buyer enters a proposed price in HKD.
+\extpoint{Confirm Offer}
+\item[{\small\textsf{12.1.3.}}] The buyer confirms the offer.
+\item[{\small\textsf{12.1.4.}}] The system checks that the listing is still Live and of type Sell, that the price meets BR-14, and that BR-9 still holds.
+\item[{\small\textsf{12.1.5.}}] The system stores a SaleOffer with status Pending for this buyer and this listing.
+\end{flowlist}
+\item[{\small\textsf{12.2.}}] If the type is Lend and the listing is Live
+\begin{flowlist}
+\item[{\small\textsf{12.2.1.}}] The system displays the start and end fields and shows the listing's lending duration.
+\extpoint{Enter Period}
+\item[{\small\textsf{12.2.2.}}] The buyer enters a proposed start and an end.
+\extpoint{Confirm Request}
+\item[{\small\textsf{12.2.3.}}] The buyer confirms the request.
+\item[{\small\textsf{12.2.4.}}] The system checks that the listing is still Live and of type Lend, that the period meets BR-8, and that BR-9 still holds.
+\item[{\small\textsf{12.2.5.}}] The system stores a BorrowRequest with status Pending.
+\end{flowlist}
+\item[{\small\textsf{12.3.}}] If the type is Giveaway and the listing is Live
+\extpoint{Confirm Claim}
+\begin{flowlist}
+\item[{\small\textsf{12.3.1.}}] The system asks the buyer to confirm the claim. There is no price and there is no date.
+\item[{\small\textsf{12.3.2.}}] The buyer confirms.
+\item[{\small\textsf{12.3.3.}}] The system checks, as one atomic step, that the listing is still Live and of type Giveaway (BR-10).
+\item[{\small\textsf{12.3.4.}}] The system stores the Claim with status Pending and sets the listing to Reserved.
+\end{flowlist}
+\end{flowlist}
+\item[{\small\textsf{13.}}] The system confirms the submission and says that the request can be followed in My Deals (UC-C5). A sale listing and a lend listing stay Live until the seller answers. A claimed giveaway listing is already Reserved.
+\item[{\small\textsf{14.}}] The use case ends when the buyer leaves the marketplace. When the buyer opens My Deals instead, UC-C5 starts at its step 1.
+\end{flowlist}
+\ucfield{Alternative Flows}
+\altflow{A1: No Match}{variant}
+At \extinline{Apply Criteria} if no Live listing matches,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty list and a short explanation.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Browse}.
+\end{flowlist}
+\altflow{A2: Criteria Cleared}{variant}
+At \extinline{Browse} if the buyer clears the keyword and the filters,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows all Live listings, newest first.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Browse}.
+\end{flowlist}
+\altflow{A3: Listing Cannot Be Opened}{exception}
+At \extinline{Select Listing} if the listing is Removed, or it is not Live and this buyer has no offer and no deal on it,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the listing is not available.
+\item[{\small\textsf{2.}}] The use case ends. The view count is not changed.
+\end{flowlist}
+\altflow{A4: Report a Listing}{variant}
+At \extinline{Choose Action} if the buyer chooses Report Listing,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system displays a reason field.
+\item[{\small\textsf{2.}}] The buyer writes the reason and submits the report.
+\item[{\small\textsf{3.}}] The system checks BR-13, checks that the listing is not Removed, and checks that this buyer has no other open report on this listing.
+\item[{\small\textsf{4.}}] The system stores one \texttt{ListingReport} with status Open and creates a moderation notification for the administrators.
+\item[{\small\textsf{5.}}] The system confirms that the report was sent. The listing status is not changed by the report.
+\item[{\small\textsf{6.}}] The flow of events is resumed at \extinline{Choose Action}.
+\end{flowlist}
+\altflow{A5: Report Rejected}{exception}
+At \extinline{Choose Action} if the report in A4 has an empty reason or a reason longer than 500 characters, if this buyer already has an open report on this listing, or if the listing status is now Removed,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which of these applies and stores no report.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Choose Action}.
+\end{flowlist}
+\altflow{A6: Listing No Longer Live}{exception}
+At \extinline{Acquire} if the listing is not Live, including when another buyer has just stored the claim on a giveaway,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system rejects the action and says that the item is no longer available.
+\item[{\small\textsf{2.}}] The use case ends. No offer, no request, and no claim is stored.
+\end{flowlist}
+\altflow{A7: Invalid Price}{exception}
+At \extinline{Confirm Offer} if the price does not meet BR-14,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the price must be a positive HKD amount with at most two decimal places.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Price}.
+\end{flowlist}
+\altflow{A8: Invalid Period}{exception}
+At \extinline{Confirm Request} if the end is not after the start, if the length is under 5 seconds, or if the length is greater than the lending duration on the listing (BR-8),\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the borrow period is invalid, that the testing minimum is 5 seconds, and that the period cannot exceed the lending duration.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Period}.
+\end{flowlist}
+\altflow{A9: Open Offer Already Exists}{exception}
+At \extinline{Confirm Offer} or \extinline{Confirm Request} if this buyer already has a Pending or Countered offer on this listing,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the open offer must be withdrawn, accepted, or declined first (BR-9).
+\item[{\small\textsf{2.}}] The use case ends. No second offer is stored.
+\end{flowlist}
+
+\clearpage
+\part{Task 2 \textemdash{} Seller}
+\section{Seller use case specifications}\label{sec:t2}
+\attrib{Individual work of TSUI Wai Kin.}
+The six seller use cases are business goals, not screens. Registering, signing in, editing the profile, and signing out are four activities of \texttt{Manage Account}. Posting a listing, editing it, deleting it, and reading its statistics are the activities of \texttt{Provide Item}, which ends when the listing is posted and maintained. Accepting, declining, and countering an incoming offer are the activities of \texttt{Fulfil Deal}, which starts from a stored request and ends when the deal reaches a terminal status. They all use the Activity pattern of the course handout (\texttt{While the actor has an activity to perform} / \texttt{If the CREATE activity is selected}). That is why there is no \texttt{\textless\textless{}extend\textgreater\textgreater{}} and no \texttt{\textless\textless{}include\textgreater\textgreater{}} between them: the variants live inside one flow, not between two ovals.\par
+The line between the six ovals follows the rule in Section 3.2:\par
+\begin{itemize}[leftmargin=1.35em,topsep=2pt,itemsep=1.5pt,parsep=0pt]
+\item \texttt{UC-S1 Provide Item} is triggered by the seller's wish to put an item on the market. It ends when the listing exists in \texttt{PendingReview}, or when its fields have changed, or when it has been deleted, or when the seller has read its statistics. It never answers a request.
+\item \texttt{UC-C5 Fulfil Deal} is triggered by a request that already exists on one of the seller's listings. It ends when the offer, the deal, and the listing reach a terminal state. It never creates a listing.
+\item \texttt{UC-C1}, \texttt{UC-C2}, \texttt{UC-C3}, and \texttt{UC-C4} are shared with the other two roles, and each member writes their own role view of the same oval.
+\end{itemize}
+A sub-task that is simply performed by some sellers and not by others \textemdash{} a counter instead of an accept, a deletion instead of an edit \textemdash{} is a branch, not a separate oval.\par
+\needspace{9\baselineskip}
+\subsection{UC-C1 Manage Account (Seller)}
+\ucfield{Use Case}
+Manage Account (Seller)
+\ucfield{Brief Description}
+This use case describes how a person creates a seller account, opens a seller session with that account, changes the profile of the account, and closes the session. These four activities form one use case because they all act on one account record and they all depend on the same rules BR-1 to BR-5 and BR-15 to BR-17, extended for the seller by BR-30.\par
+\ucfield{Use-case Diagram}
+\texttt{Seller $\longrightarrow$ ( Manage Account )}\par
+\ucfield{Actor}
+Seller. The person is a visitor before REGISTER or SIGN IN succeeds and a signed-in seller afterwards. The use case is shared with the Buyer and the Admin; on the team diagram the same oval has a line from each of the three actors.
+\ucfield{Preconditions}
+The welcome screen of the seller portal can be opened.\par
+For SIGN IN, the person has a seller account. For EDIT PROFILE and SIGN OUT, a seller session is already open.\par
+\ucfield{Postconditions}
+After REGISTER, a seller account exists, the password is stored only as a hash (BR-4), the bio and the preferred meet-up locations are stored (BR-30), and the visitor is told that the account was created.\par
+After SIGN IN, a seller session is open and the seller portal is shown. After SIGN OUT, the session is closed and the welcome screen is shown.\par
+After EDIT PROFILE, the changed fields are stored and a new password is stored only as a hash.\par
+On failure or on cancel, the stored account is unchanged, no session is opened, and no session is closed.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when a person chooses to enter the seller portal.
+\item[{\small\textsf{2.}}] The system shows the welcome screen with the activities SIGN IN and REGISTER. When a seller session is already open, the system shows the seller portal instead and adds the activities EDIT PROFILE and SIGN OUT.
+\extpoint{Select Activity}
+\item[{\small\textsf{3.}}] While the person has an activity to perform
+\begin{flowlist}
+\item[{\small\textsf{3.1.}}] If the REGISTER activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.1.1.}}] The system displays the registration form.
+\extpoint{Enter Registration Details}
+\item[{\small\textsf{3.1.2.}}] The visitor enters a username, full name, password, and confirm password, and may enter preferred meet-up locations and a seller bio.
+\extpoint{Submit Registration}
+\item[{\small\textsf{3.1.3.}}] The visitor submits the form.
+\item[{\small\textsf{3.1.4.}}] The system checks BR-2, BR-3, BR-1, that the two passwords match, and BR-30 for the bio and the meet-up locations.
+\item[{\small\textsf{3.1.5.}}] The system creates the seller account, stores the password as a hash (BR-4), and stores the bio and the meet-up locations.
+\item[{\small\textsf{3.1.6.}}] The system tells the visitor that the seller account has been created. The flow of events continues at step 3.
+\end{flowlist}
+\item[{\small\textsf{3.2.}}] If the SIGN IN activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.2.1.}}] The system displays the login form.
+\extpoint{Enter Credentials}
+\item[{\small\textsf{3.2.2.}}] The seller enters a username and a password.
+\extpoint{Submit Credentials}
+\item[{\small\textsf{3.2.3.}}] The seller submits the credentials.
+\item[{\small\textsf{3.2.4.}}] The system finds an active seller account with that username, checks the password against the stored hash (BR-4), checks that the account is a seller account (BR-5), and checks the account state (BR-15).
+\item[{\small\textsf{3.2.5.}}] The system opens a seller session and shows the seller portal. The flow of events continues at step 2.
+\end{flowlist}
+\item[{\small\textsf{3.3.}}] If the EDIT PROFILE activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.3.1.}}] The system shows the current full name, bio, and preferred meet-up locations. The username is read-only, and the password is never shown.
+\extpoint{Enter Profile Changes}
+\item[{\small\textsf{3.3.2.}}] The seller changes the full name, the password, the bio, the meet-up locations, or several of them. A password change includes the current password, the new password, and a confirmation.
+\extpoint{Save Profile}
+\item[{\small\textsf{3.3.3.}}] The seller saves.
+\item[{\small\textsf{3.3.4.}}] The system checks BR-3 for a new full name, BR-16 for a new password, and BR-30 for the bio and the meet-up locations.
+\item[{\small\textsf{3.3.5.}}] The system stores the new values and, if a password was changed, the new hash (BR-4).
+\item[{\small\textsf{3.3.6.}}] The system confirms which fields were updated. The flow of events continues at step 3.
+\end{flowlist}
+\item[{\small\textsf{3.4.}}] If the SIGN OUT activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.4.1.}}] The system asks the seller to confirm.
+\item[{\small\textsf{3.4.2.}}] On confirm, the system closes the session and shows the welcome screen. The flow of events continues at step 2.
+\end{flowlist}
+\end{flowlist}
+\item[{\small\textsf{4.}}] The use case ends when the person leaves the seller portal.
+\end{flowlist}
+\ucfield{Alternative Flows}
+\altflow{A1: Invalid Full Name}{exception}
+At \extinline{Submit Registration} or \extinline{Save Profile} if the full name does not meet BR-3,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the full name cannot be empty and must be at most 80 characters.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Registration Details} or at \extinline{Enter Profile Changes}.
+\end{flowlist}
+\altflow{A2: New Password Rejected}{exception}
+At \extinline{Submit Registration} or \extinline{Save Profile} if the new password does not meet BR-1, or the confirmation differs from it,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which password rule failed, or that the two passwords do not match.
+\item[{\small\textsf{2.}}] The password fields are cleared.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Enter Registration Details} or at \extinline{Enter Profile Changes}.
+\end{flowlist}
+\altflow{A3: Username Rejected}{exception}
+At \extinline{Submit Registration} if the username fails BR-2 or already belongs to a buyer, a seller, or an admin,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system tells the visitor that the username cannot be used.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Registration Details}.
+\end{flowlist}
+\altflow{A4: Unknown User or Wrong Password}{exception}
+At \extinline{Submit Credentials} if no active account has that username, or the password does not match the stored hash,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the username or the password is incorrect. It does not say which one failed.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Credentials}.
+\end{flowlist}
+\altflow{A5: Wrong Role}{exception}
+At \extinline{Submit Credentials} if the username belongs to a buyer or to an admin,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that this account cannot be used on the seller portal (BR-5).
+\item[{\small\textsf{2.}}] The use case ends. No seller session is opened.
+\end{flowlist}
+\altflow{A6: Deactivated Account}{exception}
+At \extinline{Submit Credentials} if the account exists and is not active (BR-15),\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the account is deactivated.
+\item[{\small\textsf{2.}}] The use case ends. No seller session is opened.
+\end{flowlist}
+\altflow{A7: Current Password Wrong}{exception}
+At \extinline{Save Profile} if a new password was entered and the current password does not match the stored hash,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the current password is incorrect.
+\item[{\small\textsf{2.}}] The password fields are cleared.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Enter Profile Changes}.
+\end{flowlist}
+\altflow{A8: Invalid Bio or Meet-up Location}{exception}
+At \extinline{Submit Registration} or \extinline{Save Profile} if the bio is longer than 500 characters after trimming, or a chosen meet-up location is not a value of \texttt{MeetupLocation},\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which field is wrong and which rule it breaks (BR-30).
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Registration Details} or at \extinline{Enter Profile Changes}.
+\end{flowlist}
+\altflow{A9: Nothing Changed}{variant}
+At \extinline{Save Profile} if no field was changed,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that there is nothing to update.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Profile Changes}.
+\end{flowlist}
+\altflow{A10: Cancel the Activity}{variant}
+At any point before \extinline{Submit Registration}, or between \extinline{Enter Credentials} and \extinline{Submit Credentials}, or between \extinline{Enter Profile Changes} and \extinline{Save Profile}, or at the confirmation of step 3.4.1,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The person cancels the activity.
+\item[{\small\textsf{2.}}] The use case ends. Stored data is unchanged, no session is opened, and a session that was already open stays open.
+\end{flowlist}
+\needspace{9\baselineskip}
+\subsection{UC-C2 View Notifications (Seller)}
+\ucfield{Use Case}
+View Notifications (Seller)
+\ucfield{Brief Description}
+This use case describes how a seller reads the notification board. The other use cases create the notifications; this use case does not create them. The board is where the seller learns that a listing was approved or rejected, that a new offer arrived, that a buyer answered or completed a deal, and that a review was submitted or moderated.\par
+\ucfield{Use-case Diagram}
+\texttt{Seller $\longrightarrow$ ( View Notifications )}\par
+\ucfield{Actor}
+Seller. The use case is shared with the Buyer and the Admin; on the team diagram the same oval has a line from each of the three actors.
+\ucfield{Preconditions}
+A seller session is open (UC-C1).\par
+\ucfield{Postconditions}
+The notifications the seller marks as read are stored as read. Notification text and time are unchanged. No other stored data is changed.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when the seller opens the notification board.
+\item[{\small\textsf{2.}}] The system shows this seller's notifications, newest first. Each row shows a category, a title, a message, a timestamp, and whether it has been read.
+\item[{\small\textsf{3.}}] The categories are Offer, Chat, Listing, Rating, Account, and System.
+\extpoint{Filter}
+\item[{\small\textsf{4.}}] The seller may filter by category.
+\extpoint{Open Notification}
+\item[{\small\textsf{5.}}] The seller may open one notification, which jumps to the screen it belongs to: an Offer notification opens that row in UC-C5, a Chat notification opens that thread in UC-C3, a Listing notification opens that listing in UC-S1, and a Rating notification opens that review in UC-C4.
+\extpoint{Mark Read}
+\item[{\small\textsf{6.}}] The seller may mark one notification as read, or mark all of the visible ones as read.
+\item[{\small\textsf{7.}}] The system stores the read flag.
+\item[{\small\textsf{8.}}] The use case ends when the seller leaves the board.
+\end{flowlist}
+The other use cases create these notifications for the seller:\par
+\par\addvspace{3pt}\nopagebreak
+{\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.71cm}>{\raggedright\arraybackslash}p{3.26cm}>{\raggedright\arraybackslash}p{10.85cm}@{}}
+\toprule
+\textbf{Category} & \textbf{Created by} & \textbf{When it is created} \\
+\midrule
+Offer & UC-B1, buyer part & A buyer stores a sale offer, a borrow request, or a claim on one of this seller's listings (Task 2.7, "new offer / request / claim received") \\
+Offer & UC-C5, buyer part & A buyer accepts or declines this seller's counter, or withdraws a \texttt{Pending} or a \texttt{Countered} offer \\
+Offer & UC-C5, buyer part & A buyer marks a sale or a giveaway deal complete \\
+Chat & UC-C3, buyer part & A buyer sends a message in one of this seller's threads \\
+Listing & UC-A1, admin part & A submission is approved; a submission is rejected, with the reason; a listing is edited; a listing is added on the seller's behalf; a listing is taken down, with the reason (BR-23) \\
+Rating & UC-C4, buyer part & A buyer submits a review for one of this seller's finished deals \\
+Rating & UC-A3, admin part & An administrator hides or restores a review of this seller, with the reason (BR-28) \\
+Account & UC-A2, admin part & An administrator edits, deactivates, or reactivates the seller account \\
+Account & UC-A1, admin part & An administrator deletes a listing of this seller permanently (BR-24) \\
+System & any part & Any other announcement addressed to this seller \\
+\bottomrule
+\end{tabular}
+}\par\addvspace{4pt}
+A seller receives no \texttt{Submission} notification and no \texttt{Moderation} notification, because those reach an administrator only. An administrator receives no \texttt{Chat} and no \texttt{Reminder} notification.\par
+\ucfield{Alternative Flows}
+\altflow{A1: No Notifications}{variant}
+At step 2 if the seller has no notification,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty state.
+\item[{\small\textsf{2.}}] The use case ends when the seller leaves the board.
+\end{flowlist}
+\altflow{A2: Filter Has No Rows}{variant}
+At \extinline{Filter} if the chosen category has no notification,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty filtered list.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Filter}.
+\end{flowlist}
+\altflow{A3: Target No Longer Exists}{exception}
+At \extinline{Open Notification} if the record the notification points to no longer exists \textemdash{} a listing that was deleted permanently, or a deal whose listing was deleted,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the record is no longer in the system and marks the notification as read.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Mark Read}. No new screen is opened.
+\end{flowlist}
+\altflow{A4: Nothing Marked}{variant}
+At \extinline{Mark Read} if the seller changes the selection and then leaves without marking anything,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system leaves every read flag unchanged.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Mark Read}.
+\end{flowlist}
+\needspace{9\baselineskip}
+\subsection{UC-C3 Chat (Seller)}
+\ucfield{Use Case}
+Chat (Seller)
+\ucfield{Brief Description}
+This use case describes the private thread between one buyer and the seller of one listing, seen from the seller's side. The seller reads the history, sends text, searches that history, and can send a formal counter price or counter period inside the thread. The thread survives the listing.\par
+\ucfield{Use-case Diagram}
+\texttt{Buyer $\longrightarrow$ ( Chat ) <----- Seller}\par
+\ucfield{Actor}
+Seller. The use case is shared with the Buyer, who reads and writes the same thread; the buyer side is in Section 6. On the team diagram the same oval has a line from both actors.
+\ucfield{Preconditions}
+A seller session is open (UC-C1). The seller opened the thread from one of their own listings in UC-S1 or from a row in UC-C5.\par
+\ucfield{Postconditions}
+The thread for this (buyer, listing) pair exists. Every message sent in this use case is stored with its sender and its time. A message is never deleted when the seller leaves the thread, and it is not deleted when the listing is removed.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when the seller chooses Chat on a listing or on a row of Offer / Request Management.
+\item[{\small\textsf{2.}}] The system opens the thread for this buyer and this listing, or creates it when this is the first message (BR-11).
+\item[{\small\textsf{3.}}] The system shows the full history, oldest first.
+\extpoint{Compose}
+\item[{\small\textsf{4.}}] The seller writes a message.
+\extpoint{Send Message}
+\item[{\small\textsf{5.}}] The seller sends the message.
+\item[{\small\textsf{6.}}] The system checks BR-11, stores the message with its sender and time, and creates a Chat notification for the buyer.
+\item[{\small\textsf{7.}}] While the seller wants to continue, the flow of events returns to \extinline{Compose}.
+\item[{\small\textsf{8.}}] The use case ends when the seller leaves the thread. The history remains stored.
+\end{flowlist}
+\ucfield{Alternative Flows}
+\altflow{A1: Search the History}{variant}
+At \extinline{Compose} if the seller enters a keyword,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows the messages in this thread whose text contains the keyword, ignoring case.
+\item[{\small\textsf{2.}}] The seller may clear the keyword, and the system then shows the full history again.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Compose}.
+\end{flowlist}
+\altflow{A2: Formal Counter from the Thread}{variant}
+At \extinline{Compose} if the seller chooses Counter, and the thread belongs to a \texttt{Pending} sale offer or a \texttt{Pending} borrow request,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] If the listing type is Sell, the system runs the same checks and the same storage as step 6.3 of UC-C5 for a counter price.
+\item[{\small\textsf{2.}}] If the listing type is Lend, the system runs the same checks and the same storage as step 6.3 of UC-C5 for a counter period.
+\item[{\small\textsf{3.}}] If the listing type is Giveaway, the system says that a counter does not apply and that the seller should accept or decline the claim instead (BR-37).
+\item[{\small\textsf{4.}}] On success, the counter is also shown as a message in this thread.
+\item[{\small\textsf{5.}}] The flow of events is resumed at \extinline{Compose}.
+\end{flowlist}
+\altflow{A3: Empty or Too Long}{exception}
+At \extinline{Send Message} if the text does not meet BR-11,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system asks for a message that is non-empty after trimming and at most 2000 characters.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Compose}.
+\end{flowlist}
+\altflow{A4: Listing Removed}{exception}
+At \extinline{Compose} if the listing status is \texttt{Removed},\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system still shows the history.
+\item[{\small\textsf{2.}}] The system refuses new messages and new counters.
+\item[{\small\textsf{3.}}] The use case ends when the seller leaves. The history remains stored.
+\end{flowlist}
+\altflow{A5: Offer No Longer Pending}{exception}
+At \extinline{Compose} if the seller chooses Counter but the offer is no longer \texttt{Pending} \textemdash{} the buyer withdrew it, or another accept already took the listing out of \texttt{Live},\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which state the offer is in now and stores no counter.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Compose}.
+\end{flowlist}
+\needspace{9\baselineskip}
+\subsection{UC-C4 Rate Seller (Seller)}
+\ucfield{Use Case}
+Rate Seller (Seller)
+\ucfield{Brief Description}
+This use case describes what the seller does with the reviews received: read every rating and written review, reply to one, and flag an inappropriate one. The oval is named from the buyer's goal, because that is the name on the team diagram; the seller is the party being rated. A reply becomes a notification for the buyer who wrote the review. A flag becomes a moderation notification for the administrator. Neither action changes the rating, the review text, or the seller's average.\par
+\ucfield{Use-case Diagram}
+\texttt{Buyer $\longrightarrow$ ( Rate Seller ) <----- Seller}\par
+\ucfield{Actor}
+Seller. The use case is shared with the Buyer, who submits the review; the buyer side is in Section 6. On the team diagram the same oval has a line from both actors.
+\ucfield{Preconditions}
+A seller session is open (UC-C1). The seller has received at least one review (otherwise A1 applies).\par
+\ucfield{Postconditions}
+After a reply, one reply is stored for this review, and a Rating notification is created for the buyer who wrote the review. The rating, the review text, and the seller's average are unchanged.\par
+After a flag, one open flag with its reason is stored for this review, and a Moderation notification is created for the administrators. The review and the average are unchanged.\par
+On failure or on cancel, no reply and no flag is stored.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when the seller opens the reviews and feedback screen.
+\item[{\small\textsf{2.}}] The system loads every review received by this seller, newest first, and shows the buyer username, the item title, the rating from 1 to 5, the comment, the date, the hidden flag, and the seller reply when there is one.
+\extpoint{Filter}
+\item[{\small\textsf{3.}}] The seller may filter by rating score and by a date range, and the system keeps the reviews that match.
+\extpoint{Select Review}
+\item[{\small\textsf{4.}}] The seller selects one review.
+\item[{\small\textsf{5.}}] The system shows the review in full with the finished deal it belongs to, the seller's reply when there is one, the flag state, and, for a hidden review, the reason it was hidden.
+\extpoint{Review Action}
+\item[{\small\textsf{6.}}] The system offers REPLY when the review has no reply, and FLAG when the review is visible and carries no open flag. A hidden review can be read but not flagged.
+\item[{\small\textsf{7.}}] The seller chooses one of them.
+\begin{flowlist}
+\item[{\small\textsf{8.1.}}] If REPLY is selected
+\extpoint{Enter Reply}
+\begin{flowlist}
+\item[{\small\textsf{8.1.1.}}] The system displays a reply field.
+\item[{\small\textsf{8.1.2.}}] The seller writes the reply.
+\extpoint{Submit Reply}
+\item[{\small\textsf{8.1.3.}}] The seller submits the reply.
+\item[{\small\textsf{8.1.4.}}] The system checks BR-39 and that the review still has no reply.
+\item[{\small\textsf{8.1.5.}}] The system stores the reply and creates a Rating notification for the buyer who wrote the review.
+\item[{\small\textsf{8.1.6.}}] The system confirms that the reply was saved. The flow of events continues at step 5.
+\end{flowlist}
+\item[{\small\textsf{8.2.}}] If FLAG is selected
+\extpoint{Enter Flag Reason}
+\begin{flowlist}
+\item[{\small\textsf{8.2.1.}}] The system displays a reason field.
+\item[{\small\textsf{8.2.2.}}] The seller writes the reason.
+\extpoint{Submit Flag}
+\item[{\small\textsf{8.2.3.}}] The seller submits the flag.
+\item[{\small\textsf{8.2.4.}}] The system checks BR-39, that the review is not hidden, and that this seller has no other open flag on this review.
+\item[{\small\textsf{8.2.5.}}] The system stores one flag with its reason and creates a Moderation notification for the administrators.
+\item[{\small\textsf{8.2.6.}}] The system confirms that the flag was sent. The flow of events continues at step 5.
+\end{flowlist}
+\end{flowlist}
+\item[{\small\textsf{9.}}] The use case ends when the seller leaves the reviews and feedback screen.
+\end{flowlist}
+A hiding or a restoring of a review is not part of this use case. It is performed by the administrator in UC-A3 and reaches the seller as a Rating notification (UC-C2).\par
+\ucfield{Alternative Flows}
+\altflow{A1: No Review Yet}{variant}
+At step 2 if the seller has received no review,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty state.
+\item[{\small\textsf{2.}}] The use case ends when the seller leaves the screen.
+\end{flowlist}
+\altflow{A2: No Match}{variant}
+At \extinline{Filter} if no review matches the criteria,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty result with the criteria that were applied.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Filter}.
+\end{flowlist}
+\altflow{A3: Reply Invalid}{exception}
+At \extinline{Submit Reply} if the reply is empty after trimming or longer than 1000 characters,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that a reply is required and that it is at most 1000 characters (BR-39).
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Reply}.
+\end{flowlist}
+\altflow{A4: Reply Already Exists}{exception}
+At \extinline{Submit Reply} if the review already has a reply \textemdash{} the seller replied in another window, or the action was submitted twice,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that this review has already been answered and shows the stored reply.
+\item[{\small\textsf{2.}}] The use case ends. No second reply is stored.
+\end{flowlist}
+\altflow{A5: Flag Reason Invalid}{exception}
+At \extinline{Submit Flag} if the reason is empty after trimming or longer than 500 characters,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that a written reason is required and that it is at most 500 characters (BR-39).
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Flag Reason}.
+\end{flowlist}
+\altflow{A6: Review Already Flagged}{exception}
+At \extinline{Review Action} or \extinline{Submit Flag} if this seller already has an open flag on this review,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that this review is already flagged and awaiting moderation.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Review Action}.
+\end{flowlist}
+\altflow{A7: Review Hidden}{exception}
+At \extinline{Review Action} if the review is hidden by an administrator,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that this review has already been hidden and that no flag applies.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Select Review}.
+\end{flowlist}
+\altflow{A8: Cancel the Activity}{variant}
+At any point before \extinline{Submit Reply} or before \extinline{Submit Flag},\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The seller cancels.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Select Review}. Nothing is stored.
+\end{flowlist}
+\needspace{9\baselineskip}
+\subsection{UC-C5 Fulfil Deal (Seller)}
+\ucfield{Use Case}
+Fulfil Deal (Seller)
+\ucfield{Brief Description}
+This use case is shared by the Buyer and the Seller, and this section writes the Seller view. It describes what the seller does after UC-B1 has stored an offer, a borrow request, or a claim on one of the seller's listings: the seller accepts it, declines it, counters it, or opens the linked chat, and the deal then moves through its lifetime until it reaches a terminal status. The seller's other actions in that lifetime are reading the notifications that the buyer's return, completion, or withdrawal produces.\par
+The buyer's side of the same use case \textemdash{} answering a counter, withdrawing, returning the item, and marking the deal complete \textemdash{} is written in Section 6 as \texttt{Fulfil Deal (Buyer)}. Both views use the status model in Section 5, so the two halves cannot contradict each other.\par
+\ucfield{Use-case Diagram}
+\texttt{Buyer $\longrightarrow$ ( Fulfil Deal ) <----- Seller}\par
+\ucfield{Actor}
+Seller. The Buyer takes part in the same use case and writes the other view. The system performs the \texttt{Reserved} to \texttt{Lent} transition at the borrow start time.
+\ucfield{Preconditions}
+A seller session is open (UC-C1). At least one of the following holds:\par
+\begin{itemize}[leftmargin=1.35em,topsep=2pt,itemsep=1.5pt,parsep=0pt]
+\item this seller has a \texttt{Pending} or \texttt{Countered} offer, request, or claim on one of their listings;
+\item this seller has a deal in progress (otherwise A1 applies).
+\end{itemize}
+\ucfield{Postconditions}
+After an accept, the offer is \texttt{Accepted}, a deal with status \texttt{InProgress} exists, the listing is \texttt{Reserved} \textemdash{} or \texttt{Lent} when the type is Lend and the requested start has already passed \textemdash{} and the buyer is notified.\par
+After a decline of a sale or lend offer, the offer is \texttt{Declined} and the listing stays \texttt{Live}. After a decline of a giveaway claim, the offer is \texttt{Declined} and the listing returns to \texttt{Live}.\par
+After a counter, the offer is \texttt{Countered} with the counter value stored, and the listing stays \texttt{Live}.\par
+After the borrow start time, a \texttt{Reserved} lend listing is \texttt{Lent}, without either actor doing anything.\par
+After the buyer returns the item or the due time passes, the deal is \texttt{Returned} and the listing is \texttt{Live} again. After the buyer marks the deal complete, the deal is \texttt{Completed} and the listing is \texttt{Sold} or \texttt{Given}.\par
+On failure, on cancel, or on an action that does not apply, the stored offer, deal, and listing are unchanged.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when the seller opens Offer / Request Management.
+\extpoint{View Offers}
+\item[{\small\textsf{2.}}] The system loads every \texttt{Pending} or \texttt{Countered} offer, request, and claim on this seller's listings, and every deal of this seller with status \texttt{InProgress}. For each row it shows the listing title, the listing type, the buyer username, the price or the proposed period, the status of the request or the deal, and the time it was stored.
+\extpoint{Select Row}
+\item[{\small\textsf{3.}}] The seller selects one row.
+\extpoint{Deal Action}
+\item[{\small\textsf{4.}}] The system offers only the actions that the row allows (BR-37, BR-38, Section 5):
+\begin{itemize}[nosep,leftmargin=1.15em,topsep=1pt]
+\item ACCEPT, DECLINE, COUNTER, and OPEN CHAT for a \texttt{Pending} sale offer or borrow request
+\item ACCEPT, DECLINE, and OPEN CHAT for a \texttt{Pending} giveaway claim; COUNTER is not offered
+\item OPEN CHAT for a \texttt{Countered} offer, which is waiting for the buyer
+\item OPEN CHAT for an \texttt{InProgress} deal
+\end{itemize}
+\item[{\small\textsf{5.}}] The seller chooses one action.
+\begin{flowlist}
+\item[{\small\textsf{6.1.}}] If ACCEPT is selected
+\extpoint{Confirm Accept}
+\begin{flowlist}
+\item[{\small\textsf{6.1.1.}}] The system asks the seller to confirm the acceptance.
+\item[{\small\textsf{6.1.2.}}] The seller confirms.
+\item[{\small\textsf{6.1.3.}}] The system checks, as one atomic step, that the listing is still \texttt{Live} and the offer is still \texttt{Pending} (BR-38).
+\item[{\small\textsf{6.1.4.}}] The system sets the offer to \texttt{Accepted} and creates a deal with status \texttt{InProgress}.
+\item[{\small\textsf{6.1.5.}}] The system sets the listing to \texttt{Reserved}. When the type is Lend and the proposed start has already passed, the system sets the listing to \texttt{Lent} instead.
+\item[{\small\textsf{6.1.6.}}] The system creates an Offer notification for the buyer.
+\item[{\small\textsf{6.1.7.}}] The system confirms the acceptance and refreshes the row. The flow of events continues at step 4.
+\end{flowlist}
+\item[{\small\textsf{6.2.}}] If DECLINE is selected
+\extpoint{Confirm Decline}
+\begin{flowlist}
+\item[{\small\textsf{6.2.1.}}] The system asks the seller to confirm the decline.
+\item[{\small\textsf{6.2.2.}}] The seller confirms.
+\item[{\small\textsf{6.2.3.}}] The system checks that the listing is still \texttt{Live} and the offer is still \texttt{Pending}.
+\item[{\small\textsf{6.2.4.}}] The system sets the offer to \texttt{Declined}. When the type is Giveaway, the system sets the listing back to \texttt{Live} (BR-10).
+\item[{\small\textsf{6.2.5.}}] The system creates an Offer notification for the buyer.
+\item[{\small\textsf{6.2.6.}}] The system confirms the decline and refreshes the row. The flow of events continues at step 4.
+\end{flowlist}
+\item[{\small\textsf{6.3.}}] If COUNTER is selected
+\extpoint{Enter Counter}
+\begin{flowlist}
+\item[{\small\textsf{6.3.1.}}] For a Sell listing, the system displays a counter-price field. For a Lend listing, it displays a counter-period field.
+\item[{\small\textsf{6.3.2.}}] The seller enters the counter price or the counter period.
+\item[{\small\textsf{6.3.3.}}] The seller confirms. The system checks that the offer is still \texttt{Pending}, that the listing is still \texttt{Live}, and that the counter meets BR-14 or BR-8 (BR-37).
+\item[{\small\textsf{6.3.4.}}] The system sets the offer to \texttt{Countered} and stores the counter value. The listing stays \texttt{Live}.
+\item[{\small\textsf{6.3.5.}}] The system creates an Offer notification for the buyer.
+\item[{\small\textsf{6.3.6.}}] The system confirms the counter and refreshes the row. The flow of events continues at step 4.
+\end{flowlist}
+\item[{\small\textsf{6.4.}}] If OPEN CHAT is selected
+\begin{flowlist}
+\item[{\small\textsf{6.4.1.}}] The system continues at step 1 of UC-C3 for the thread of this buyer and this listing.
+\end{flowlist}
+\end{flowlist}
+\item[{\small\textsf{7.}}] Without either actor acting, the system sets a \texttt{Reserved} lend listing to \texttt{Lent} when the proposed start time is reached, and creates a Reminder notification for the seller.
+\item[{\small\textsf{8.}}] When the buyer performs a return, a completion, or a withdrawal in the Buyer view of this same use case, the system updates the deal and the listing as Section 5 states and creates the notifications listed in the UC-C2 table. The seller reads them in UC-C2. No seller action is required for those transitions.
+\item[{\small\textsf{9.}}] The use case ends when the seller leaves Offer / Request Management.
+\end{flowlist}
+\ucfield{Alternative Flows}
+\altflow{A1: No Offer and No Deal}{variant}
+At \extinline{View Offers} if the seller has no \texttt{Pending} or \texttt{Countered} offer and no \texttt{InProgress} deal,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty state and says that nothing is waiting for an answer.
+\item[{\small\textsf{2.}}] The use case ends when the seller leaves the screen.
+\end{flowlist}
+\altflow{A2: Row No Longer Actionable}{exception}
+At \extinline{Deal Action} or inside 6.1 to 6.3 if the row changed after it was loaded \textemdash{} the buyer withdrew, another buyer's request was accepted first, the buyer accepted or declined the seller's counter in another window, the administrator removed the listing (BR-23), or the due time passed and the system already returned the item,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which of these applies and that no change is stored by the action the seller chose.
+\item[{\small\textsf{2.}}] The system refreshes the row.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Select Row}.
+\end{flowlist}
+\altflow{A3: Listing No Longer Live}{exception}
+At \extinline{Confirm Accept} if the listing is not \texttt{Live} any more \textemdash{} it was taken down, or a borrow is in progress, or the seller already accepted another request on it,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the item is no longer available for this request (BR-38).
+\item[{\small\textsf{2.}}] The use case ends for this row. No deal is created.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Select Row}.
+\end{flowlist}
+\altflow{A4: Invalid Counter Price}{exception}
+At \extinline{Enter Counter} if the counter price does not meet BR-14,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the counter must be a positive HKD amount with at most two decimal places.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Counter}.
+\end{flowlist}
+\altflow{A5: Invalid Counter Period}{exception}
+At \extinline{Enter Counter} if the counter period does not meet BR-8 \textemdash{} the end is not after the start, the length is under 5 seconds, or it is longer than the lending duration on the listing,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the period is invalid, that the testing minimum is 5 seconds, and that the period cannot exceed the lending duration.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Counter}.
+\end{flowlist}
+\altflow{A6: Counter Not Applicable}{exception}
+At \extinline{Enter Counter} if the request is a giveaway claim,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that a claim cannot be countered and offers ACCEPT and DECLINE instead (BR-37).
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Deal Action}.
+\end{flowlist}
+\altflow{A7: Decline Does Not Apply}{exception}
+At \extinline{Deal Action} if DECLINE is chosen for an offer that is already \texttt{Countered},\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that a countered offer is waiting for the buyer and cannot be declined by the seller.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Deal Action}.
+\end{flowlist}
+\altflow{A8: Cancel a Confirmation}{variant}
+At the confirmation inside 6.1.1, 6.2.1, or at the confirmation inside 6.3,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The seller cancels the confirmation.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Deal Action}. Stored data is unchanged.
+\end{flowlist}
+\altflow{A9: Cancel the Activity}{variant}
+At any point before 6.1.2, 6.2.2, or 6.3.3,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The seller cancels the activity.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Select Row}. Nothing is stored.
+\end{flowlist}
+The buyer's actions in this use case \textemdash{} answering a counter, withdrawing, returning the item, marking the deal complete, and reading the deal history \textemdash{} are not specified here. They are the Buyer view in Section 6, reachable from the same oval.\par
+\needspace{9\baselineskip}
+\subsection{UC-S1 Provide Item}
+\ucfield{Use Case}
+Provide Item
+\ucfield{Brief Description}
+This use case describes how a seller puts an item on the market and keeps it on the market: create a new listing of type Sell, Lend, or Giveaway; browse the seller's own listings in every status and edit, delete, or resubmit one; and read the statistics of the seller's portfolio. The use case ends when the item is listed and maintained and the seller has seen its record. Answering a request that arrives on that listing is \texttt{UC-C5 Fulfil Deal}, not this use case.\par
+The extension points are \extinline{Select Activity}, \extinline{Select Listing Type}, \extinline{Enter Listing Details}, \extinline{Submit Listing}, \extinline{Filter Listings}, \extinline{Select Listing}, \extinline{Listing Action}, \extinline{Enter Listing Changes}, \extinline{Confirm Edit}, and \extinline{Confirm Delete}. They are one flow because they share one trigger (the seller's wish to put an item on the market or to keep it there) and one end state (the listing's fields or status have changed, or a listing has been removed, or the seller has read its statistics).\par
+\ucfield{Use-case Diagram}
+\texttt{Seller $\longrightarrow$ ( Provide Item )}\par
+\ucfield{Actor}
+Seller. Only the seller takes part. The administrator reviews the submission in UC-A1 and receives a Submission notification; a buyer sees the listing only after approval. Neither of them is an actor here, because neither performs a step.
+\ucfield{Preconditions}
+A seller session is open (UC-C1).\par
+For the MAINTAIN activity and the VIEW STATS activity, the seller has at least one listing (otherwise A1 applies).\par
+\ucfield{Postconditions}
+After CREATE, exactly one listing exists under this seller with status \texttt{PendingReview}, its photos are stored in order, and a \texttt{Submission} notification is created for the administrators.\par
+After an edit of a listing in a status other than \texttt{Rejected}, the new field values are stored and the status is unchanged. After an edit of a \texttt{Rejected} listing, the status becomes \texttt{PendingReview} (BR-35) and a new \texttt{Submission} notification is created.\par
+After a deletion, the listing and its photos no longer exist, and nothing else is changed (BR-36).\par
+After VIEW STATS, no stored data is changed.\par
+On failure, on cancel, or on an action that does not apply, the stored listing is unchanged.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when the seller chooses to provide an item.
+\item[{\small\textsf{2.}}] The system offers the activities CREATE, MAINTAIN, and VIEW STATS.
+\extpoint{Select Activity}
+\item[{\small\textsf{3.}}] While the seller has an activity to perform
+\begin{flowlist}
+\item[{\small\textsf{3.1.}}] If the CREATE activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.1.1.}}] The system displays the new-listing form and requires the seller to choose the listing type first.
+\extpoint{Select Listing Type}
+\item[{\small\textsf{3.1.2.}}] The seller selects Sell, Lend, or Giveaway.
+\item[{\small\textsf{3.1.3.}}] The system adapts the form: a price is required only for Sell, a lending duration is required only for Lend, and photos are optional up to six in every type.
+\extpoint{Enter Listing Details}
+\item[{\small\textsf{3.1.4.}}] The seller enters the item name, the category, the condition, the description, the meet-up location, and up to six photos, plus the price or the lending duration as the type requires.
+\extpoint{Submit Listing}
+\item[{\small\textsf{3.1.5.}}] The seller submits the listing.
+\item[{\small\textsf{3.1.6.}}] The system checks the seller's role at the API layer and checks BR-31, BR-32, and BR-33.
+\item[{\small\textsf{3.1.7.}}] The system stores the listing with status \texttt{PendingReview}.
+\item[{\small\textsf{3.1.8.}}] The system creates a \texttt{Submission} notification for the administrators.
+\item[{\small\textsf{3.1.9.}}] The system confirms to the seller that the listing was submitted and is pending review. The flow of events continues at step 3.
+\end{flowlist}
+\item[{\small\textsf{3.2.}}] If the MAINTAIN activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.2.1.}}] The system loads every listing of this seller in every status, newest first, and shows the title, the category, the listing type, the status, the price or the lending duration, the posted date, and the view count.
+\extpoint{Filter Listings}
+\item[{\small\textsf{3.2.2.}}] The seller may filter by status, by listing type, by category, and by a keyword, and the system keeps the listings that match.
+\extpoint{Select Listing}
+\item[{\small\textsf{3.2.3.}}] The seller selects one listing.
+\item[{\small\textsf{3.2.4.}}] The system shows every field of the listing, every photo, the view count, the offers and the deals that the listing has carried with their statuses, and, when the status is \texttt{Rejected}, the stored rejection reason.
+\extpoint{Listing Action}
+\item[{\small\textsf{3.2.5.}}] The system offers the actions the status allows (BR-34, BR-36): EDIT LISTING in every status, and DELETE LISTING only when the listing carries no \texttt{Deal}, no \texttt{Accepted} offer, and no \texttt{Pending} or \texttt{Countered} offer.
+\item[{\small\textsf{3.2.6.}}] The seller chooses one action.
+\item[{\small\textsf{3.2.7.}}] If EDIT LISTING is selected
+\extpoint{Enter Listing Changes}
+\begin{flowlist}
+\item[{\small\textsf{3.2.7.1.}}] The system displays the listing form filled with the current values.
+\item[{\small\textsf{3.2.7.2.}}] The seller changes any field, including the listing type, the photos, the price, and the lending duration.
+\extpoint{Confirm Edit}
+\item[{\small\textsf{3.2.7.3.}}] The system checks the fields against BR-31, BR-32, and BR-33, and checks BR-34. When the listing carries a \texttt{Pending} or a \texttt{Countered} offer, the system asks the seller to confirm that the affected buyers will be notified.
+\item[{\small\textsf{3.2.7.4.}}] The seller confirms.
+\item[{\small\textsf{3.2.7.5.}}] The system stores the new values. When the previous status was \texttt{Rejected}, the system sets the status to \texttt{PendingReview} and creates a new \texttt{Submission} notification (BR-35). In every other status the status is unchanged.
+\item[{\small\textsf{3.2.7.6.}}] When the listing was \texttt{Live} and carries \texttt{Pending} or \texttt{Countered} offers, the system creates an Offer notification for each affected buyer that names the fields that changed.
+\item[{\small\textsf{3.2.7.7.}}] The system confirms the change and refreshes the row. The flow of events continues at step 4.
+\end{flowlist}
+\item[{\small\textsf{3.2.8.}}] If DELETE LISTING is selected
+\extpoint{Confirm Delete}
+\begin{flowlist}
+\item[{\small\textsf{3.2.8.1.}}] The system warns that the deletion is permanent, states what will be removed, and asks the seller to type the listing title to confirm.
+\item[{\small\textsf{3.2.8.2.}}] The seller types the title and confirms.
+\item[{\small\textsf{3.2.8.3.}}] The system checks that the typed title matches the listing title exactly and that BR-36 still holds.
+\item[{\small\textsf{3.2.8.4.}}] The system removes the listing and its photos.
+\item[{\small\textsf{3.2.8.5.}}] The system confirms the deletion and removes the row. The flow of events continues at step 3.
+\end{flowlist}
+\end{flowlist}
+\item[{\small\textsf{3.3.}}] If the VIEW STATS activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.3.1.}}] The system loads the seller's statistics per BR-40 and shows the number of views, the number of offers received, the number of completed deals, and the average rating.
+\item[{\small\textsf{3.3.2.}}] The system shows a bar chart of one of these metrics over the chosen period and a pie chart of the distribution of the seller's listings by status, as Task 2.8 asks.
+\item[{\small\textsf{3.3.3.}}] The seller may choose a period \textemdash{} the last 7 days, the last 30 days, or all time \textemdash{} and the system recalculates every number and both charts.
+\item[{\small\textsf{3.3.4.}}] The flow of events continues at step 3.
+\end{flowlist}
+\end{flowlist}
+\item[{\small\textsf{4.}}] The use case ends when the seller leaves the listing screen.
+\end{flowlist}
+\ucfield{Alternative Flows}
+\altflow{A1: Nothing to Maintain}{variant}
+At \extinline{Select Activity} if the seller has no listing,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty state for MAINTAIN and for VIEW STATS, and still offers CREATE.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Select Activity}.
+\end{flowlist}
+\altflow{A2: No Match}{variant}
+At \extinline{Filter Listings} if no listing matches the criteria,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty result with the criteria that were applied.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Filter Listings}.
+\end{flowlist}
+\altflow{A3: Listing Type Missing}{exception}
+At \extinline{Select Listing Type} if the seller does not choose a valid listing type,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that a listing type is required.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Select Listing Type}.
+\end{flowlist}
+\altflow{A4: Invalid Listing Field}{exception}
+At \extinline{Submit Listing} or \extinline{Confirm Edit} if a field breaks its rule \textemdash{} the item name is empty or longer than 100 characters, the category or the condition is not in the predefined list, the description is empty or longer than 2000 characters, the meet-up location is not in the predefined list, or the field set does not match the type (BR-31) \textemdash{}\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which field is wrong and which rule it breaks.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Listing Details} or at \extinline{Enter Listing Changes}.
+\end{flowlist}
+\altflow{A5: Too Many Photos}{exception}
+At \extinline{Enter Listing Details} or \extinline{Enter Listing Changes} if the seller attaches more than six photos,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system rejects the extra photos and says that a listing carries at most six (BR-32).
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Listing Details} or at \extinline{Enter Listing Changes}.
+\end{flowlist}
+\altflow{A6: Invalid Price}{exception}
+At \extinline{Submit Listing} or \extinline{Confirm Edit} if the type is Sell and the price does not meet BR-14,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the price must be a positive HKD amount with at most two decimal places.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Listing Details} or at \extinline{Enter Listing Changes}.
+\end{flowlist}
+\altflow{A7: Invalid Lending Duration}{exception}
+At \extinline{Submit Listing} or \extinline{Confirm Edit} if the type is Lend and the duration is under 5 seconds or longer than 90 days (BR-33),\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the lending duration must be at least 5 seconds and at most 90 days.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Listing Details} or at \extinline{Enter Listing Changes}.
+\end{flowlist}
+\altflow{A8: Edit Not Allowed}{exception}
+At \extinline{Listing Action} or \extinline{Confirm Edit} if the listing is \texttt{Reserved}, \texttt{Sold}, \texttt{Lent}, or \texttt{Given} (BR-34),\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which status the listing is in and that it can no longer be edited.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Listing Action}. Stored data is unchanged.
+\end{flowlist}
+\altflow{A9: Typed Title Mismatch}{exception}
+At \extinline{Confirm Delete} if the typed title differs from the listing title,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the title does not match and clears the field.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Confirm Delete}.
+\end{flowlist}
+\altflow{A10: Deletion Refused}{exception}
+At \extinline{Listing Action} or \extinline{Confirm Delete} if the listing carries a \texttt{Deal}, an \texttt{Accepted} offer, or a \texttt{Pending} or \texttt{Countered} offer (BR-36),\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which of these blocks the deletion and that the trading record must be kept.
+\item[{\small\textsf{2.}}] Nothing is deleted.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Listing Action}.
+\end{flowlist}
+\altflow{A11: Cancel a Confirmation}{variant}
+At the confirmation inside 3.2.7.3, or inside 3.2.8.1, or when the seller cancels an unsaved form in 3.1 or 3.2.7,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The seller cancels.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Select Activity}. Nothing is stored.
+\end{flowlist}
+\altflow{A12: Cancel the Activity}{variant}
+At any point before 3.1.5, 3.2.7.4, or 3.2.8.2,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The seller leaves the activity.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Select Activity}. Stored data is unchanged.
+\end{flowlist}
+
+\clearpage
+\part{Task 3 \textemdash{} Admin}
+\section{Admin use case specifications}\label{sec:t3}
+\attrib{Individual work of LI Linfeng.}
+The five admin use cases are business goals, not screens. Approving a submission, editing a listing, adding a listing on behalf of a seller, taking a listing down, and deleting a listing are five activities of \texttt{Administer Listings}, written with the Activity pattern of the course handout (\texttt{While the admin has an activity to perform} / \texttt{If the REVIEW activity is selected}). That is why there is no \texttt{\textless\textless{}extend\textgreater\textgreater{}} and no \texttt{\textless\textless{}include\textgreater\textgreater{}} between them: the variants live inside one flow, not between two ovals.\par
+The line between the three ovals follows the rule in Section 3.2:\par
+\begin{itemize}[leftmargin=1.35em,topsep=2pt,itemsep=1.5pt,parsep=0pt]
+\item \texttt{UC-A1 Administer Listings} is triggered by the material itself \textemdash{} a submission has arrived, or a listing needs correcting or removing \textemdash{} and it ends with a listing whose status or fields have changed.
+\item \texttt{UC-A2 Administer Users} is triggered by a person, not by material, and it ends with an account whose state or fields have changed. A listing is not touched by any of its flows except through BR-27.
+\item \texttt{UC-A3 Monitor Platform} is triggered by the admin's wish to inspect the platform or by an open report, and it ends with a decision recorded about the platform's content. It changes no listing and no account; the only data it changes is a review's visibility and a report's status.
+\end{itemize}
+The first two are the admin's action on things that already exist. The third is oversight, which leaves the platform as it was apart from the moderated piece. None of the three is a step of another.\par
+\needspace{9\baselineskip}
+\subsection{UC-C1 Manage Account (Admin)}
+\ucfield{Use Case}
+Manage Account (Admin)
+\ucfield{Brief Description}
+This use case describes how an administrator opens an admin session with the seeded account, changes the profile of that account, and closes the session. There is no registration: Task 3.1 asks for a login-only screen, so the welcome screen of the admin portal offers SIGN IN and nothing else, and the account itself is seeded by the system (BR-18). The three activities form one use case because they all act on one account record and they all depend on the same rules BR-1 to BR-5 and BR-15 to BR-17.\par
+\ucfield{Use-case Diagram}
+\texttt{Admin $\longrightarrow$ ( Manage Account )}\par
+\ucfield{Actor}
+Admin. The person is a visitor before SIGN IN succeeds and a signed-in administrator afterwards. The use case is shared with the Buyer and the Seller, who have a REGISTER activity that the Admin does not have; on the team diagram the same oval has a line from each of the three actors.
+\ucfield{Preconditions}
+The welcome screen of the admin portal can be opened.\par
+For SIGN IN, an administrator account has been seeded (BR-18).\par
+For EDIT PROFILE and SIGN OUT, an admin session is already open.\par
+\ucfield{Postconditions}
+After SIGN IN, an admin session is open and the admin portal is shown. After SIGN OUT, the session is closed and the welcome screen is shown.\par
+After EDIT PROFILE, the changed fields are stored and a new password is stored only as a hash (BR-4).\par
+No account is ever created by this use case, because the admin has no REGISTER activity.\par
+On failure or on cancel, the stored account is unchanged, no session is opened, and no session is closed.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when a person chooses to enter the admin portal.
+\item[{\small\textsf{2.}}] The system shows the welcome screen, whose only activity is SIGN IN. There is no REGISTER activity (BR-18). When an admin session is already open, the system shows the admin portal instead and adds the activities EDIT PROFILE and SIGN OUT.
+\extpoint{Select Activity}
+\item[{\small\textsf{3.}}] While the person has an activity to perform
+\begin{flowlist}
+\item[{\small\textsf{3.1.}}] If the SIGN IN activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.1.1.}}] The system displays the login form.
+\extpoint{Enter Credentials}
+\item[{\small\textsf{3.1.2.}}] The administrator enters a username and a password.
+\extpoint{Submit Credentials}
+\item[{\small\textsf{3.1.3.}}] The administrator submits the credentials.
+\item[{\small\textsf{3.1.4.}}] The system finds an account with that username, checks the password against the stored hash (BR-4), checks that the account is an administrator account (BR-5), and checks the account state (BR-15).
+\item[{\small\textsf{3.1.5.}}] The system opens an admin session and shows the admin portal. The flow of events continues at step 2.
+\end{flowlist}
+\item[{\small\textsf{3.2.}}] If the EDIT PROFILE activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.2.1.}}] The system shows the current full name and the username. The username is read-only, and the password is never shown.
+\extpoint{Enter Profile Changes}
+\item[{\small\textsf{3.2.2.}}] The administrator changes the full name, the password, or both. A password change includes the current password, the new password, and a confirmation.
+\extpoint{Save Profile}
+\item[{\small\textsf{3.2.3.}}] The administrator saves.
+\item[{\small\textsf{3.2.4.}}] The system checks BR-3 for a new full name and BR-16 for a new password.
+\item[{\small\textsf{3.2.5.}}] The system stores the new full name and, if a password was changed, the new hash (BR-4).
+\item[{\small\textsf{3.2.6.}}] The system confirms which fields were updated. The flow of events continues at step 3.
+\end{flowlist}
+\item[{\small\textsf{3.3.}}] If the SIGN OUT activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.3.1.}}] The system asks the administrator to confirm.
+\item[{\small\textsf{3.3.2.}}] On confirm, the system closes the session and shows the welcome screen. The flow of events continues at step 2.
+\end{flowlist}
+\end{flowlist}
+\item[{\small\textsf{4.}}] The use case ends when the person leaves the admin portal.
+\end{flowlist}
+\ucfield{Alternative Flows}
+\altflow{A1: Invalid Full Name}{exception}
+At \extinline{Save Profile} if the new full name does not meet BR-3,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the full name cannot be empty and must be at most 80 characters.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Profile Changes}.
+\end{flowlist}
+\altflow{A2: New Password Rejected}{exception}
+At \extinline{Save Profile} if the new password does not meet BR-1, or the confirmation differs from it,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which password rule failed, or that the two passwords do not match.
+\item[{\small\textsf{2.}}] The password fields are cleared.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Enter Profile Changes}.
+\end{flowlist}
+\altflow{A3: Current Password Wrong}{exception}
+At \extinline{Save Profile} if a new password was entered and the current password does not match the stored hash,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the current password is incorrect.
+\item[{\small\textsf{2.}}] The password fields are cleared.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Enter Profile Changes}.
+\end{flowlist}
+\altflow{A4: Unknown User or Wrong Password}{exception}
+At \extinline{Submit Credentials} if no account has that username, or the password does not match the stored hash,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the username or the password is incorrect. It does not say which one failed.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Credentials}.
+\end{flowlist}
+\altflow{A5: Wrong Role}{exception}
+At \extinline{Submit Credentials} if the username belongs to a buyer or to a seller,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that this account cannot be used on the admin portal (BR-5).
+\item[{\small\textsf{2.}}] The use case ends. No admin session is opened.
+\end{flowlist}
+\altflow{A6: Deactivated Account}{exception}
+At \extinline{Submit Credentials} if the account exists and is not active (BR-15),\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the account is deactivated.
+\item[{\small\textsf{2.}}] The use case ends. No admin session is opened.
+\end{flowlist}
+\altflow{A7: Nothing Changed}{variant}
+At \extinline{Save Profile} if no field was changed,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that there is nothing to update.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Profile Changes}.
+\end{flowlist}
+\altflow{A8: Cancel the Activity}{variant}
+At any point between \extinline{Enter Credentials} and \extinline{Submit Credentials}, or between \extinline{Enter Profile Changes} and \extinline{Save Profile}, or at the confirmation of step 3.3.1,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The person cancels the activity.
+\item[{\small\textsf{2.}}] The use case ends. Stored data is unchanged, no session is opened, and a session that was already open stays open.
+\end{flowlist}
+\needspace{9\baselineskip}
+\subsection{UC-C2 View Notifications (Admin)}
+\ucfield{Use Case}
+View Notifications (Admin)
+\ucfield{Brief Description}
+This use case describes how an administrator reads the notification board. The other use cases create the notifications; this use case does not create them. The board is where the administrator learns that a submission is waiting, that a listing has been reported, and that an account has changed.\par
+\ucfield{Use-case Diagram}
+\texttt{Admin $\longrightarrow$ ( View Notifications )}\par
+\ucfield{Actor}
+Admin. The use case is shared with the Buyer and the Seller; on the team diagram the same oval has a line from each of the three actors.
+\ucfield{Preconditions}
+An admin session is open (UC-C1).\par
+\ucfield{Postconditions}
+The notifications the administrator marks as read are stored as read. Notification text and time are unchanged. No other stored data is changed.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when the administrator opens the notification board.
+\item[{\small\textsf{2.}}] The system shows this administrator's notifications, newest first. Each row shows a category, a title, a message, a timestamp, and whether it has been read.
+\item[{\small\textsf{3.}}] The categories that reach an administrator are Submission, Moderation, Account, and System. An administrator receives no Offer, Chat, Reminder, or Rating notification.
+\extpoint{Filter}
+\item[{\small\textsf{4.}}] The administrator may filter by category.
+\extpoint{Open Notification}
+\item[{\small\textsf{5.}}] The administrator may open one notification, which jumps to the screen it belongs to: a submission opens the review queue of UC-A1, a report opens that report in UC-A3, and an account change opens that account in UC-A2.
+\extpoint{Mark Read}
+\item[{\small\textsf{6.}}] The administrator may mark one notification as read, or mark all of the visible ones as read.
+\item[{\small\textsf{7.}}] The system stores the read flag.
+\item[{\small\textsf{8.}}] The use case ends when the administrator leaves the board.
+\end{flowlist}
+The other use cases create these notifications for the administrator:\par
+\par\addvspace{3pt}\nopagebreak
+{\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.87cm}>{\raggedright\arraybackslash}p{5.25cm}>{\raggedright\arraybackslash}p{8.70cm}@{}}
+\toprule
+\textbf{Category} & \textbf{Created by} & \textbf{When it is created} \\
+\midrule
+Submission & UC-S1, seller part & A seller submits a listing, so a listing has status PendingReview. A listing that is submitted again after a rejection creates another one. \\
+Moderation & UC-B1, buyer part (A4 Report a Listing) & A buyer files a report on a listing (BR-13), so one report has status Open \\
+Moderation & UC-C4, seller part & A seller flags an inappropriate review \\
+Account & UC-C1, buyer and seller parts & A new buyer or a seller account is registered \\
+Account & UC-A2 & An administrator edits, deactivates, or reactivates an account. Only the affected user receives it. \\
+Account & UC-A2 & An administrator deletes an account. Only the other administrators receive it, because the account no longer exists. \\
+Account & UC-A1 & An administrator adds a listing on behalf of a seller, which changes that seller's record (BR-22) \\
+System & any part & Any other announcement addressed to an administrator \\
+\bottomrule
+\end{tabular}
+}\par\addvspace{4pt}
+\ucfield{Alternative Flows}
+\altflow{A1: No Notifications}{variant}
+At step 2 if the administrator has no notification,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty state.
+\item[{\small\textsf{2.}}] The use case ends when the administrator leaves the board.
+\end{flowlist}
+\altflow{A2: Filter Has No Rows}{variant}
+At \extinline{Filter} if the chosen category has no notification,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty filtered list.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Filter}.
+\end{flowlist}
+\altflow{A3: Target No Longer Exists}{exception}
+At \extinline{Open Notification} if the record the notification points to has been deleted \textemdash{} the account of a deleted user, or a listing that was deleted permanently,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the record is no longer in the system and marks the notification as read.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Mark Read}. No new screen is opened.
+\end{flowlist}
+\altflow{A4: Nothing Marked}{variant}
+At \extinline{Mark Read} if the administrator changes the selection and then leaves without marking anything,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system leaves every read flag unchanged.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Mark Read}.
+\end{flowlist}
+\needspace{9\baselineskip}
+\subsection{UC-A1 Administer Listings (Admin)}
+\ucfield{Use Case}
+Administer Listings
+\ucfield{Brief Description}
+This use case describes how an administrator acts on the listings of the system: work through the queue of submissions and approve or reject each one, with a mandatory written reason on a rejection; find any listing in any status and correct its details; add a listing on behalf of a seller for a support case; take a listing down with a written reason, which cancels the deals and closes the offers that depended on it; and delete a listing permanently when it carries no trading history. The use case is one business goal \textemdash{} the administrator is the authority on what may be listed \textemdash{} and the five activities are the ways that authority is exercised.\par
+The extension points are \extinline{Open Queue}, \extinline{Select Submission}, \extinline{Review Action}, \extinline{Confirm Decision}, \extinline{Enter Rejection Reason}, \extinline{Browse All Listings}, \extinline{Filter Listings}, \extinline{Select Listing}, \extinline{Listing Action}, \extinline{Enter Listing Changes}, \extinline{Confirm Edit}, \extinline{Choose Seller}, \extinline{Enter Listing Details}, \extinline{Confirm Add}, \extinline{Enter Removal Reason}, \extinline{Confirm Removal}, \extinline{Confirm Delete}. They are one flow because they share one trigger (a listing needs a decision or a correction) and one end state (the listing's status or fields have changed, or nothing is stored).\par
+\ucfield{Use-case Diagram}
+\texttt{Admin $\longrightarrow$ ( Administer Listings )}\par
+\ucfield{Actor}
+Admin. Only the administrator takes part. The seller posts the listing in UC-S1 and receives the notifications of this use case; the buyer who has an offer on a removed listing receives one too (BR-23). Neither of them is an actor here, because neither performs a step.
+\ucfield{Preconditions}
+An admin session is open (UC-C1).\par
+For the REVIEW activity, at least one listing has status \texttt{PendingReview} (otherwise A1 applies).\par
+For a takedown, the listing is \texttt{Live}, \texttt{Reserved}, or \texttt{Lent} (BR-20, Section 5.1).\par
+For a permanent deletion, the conditions of BR-24 hold.\par
+For the ADD LISTING activity, at least one active seller account exists, because a listing cannot be stored under any other account (BR-22).\par
+\ucfield{Postconditions}
+After an approval, the listing has status \texttt{Live} and can be browsed (BR-6). After a rejection, the listing has status \texttt{Rejected} and the reason is stored with it. A Listing notification is stored for the seller in both cases.\par
+After an edit, the listed fields hold the new values, the status is unchanged (BR-21), and the seller is notified.\par
+After an addition, exactly one listing exists under the chosen seller with status \texttt{Live}, the record says that an administrator created it (BR-22), and the seller is notified.\par
+After a takedown, the listing has status \texttt{Removed}, the reason is stored with it, the seller and every buyer with an active interest are notified, the open offers on it are \texttt{Declined}, and the \texttt{InProgress} deals on it are \texttt{Cancelled} (BR-23).\par
+After a permanent deletion, the listing and its photos no longer exist, the seller is notified, and no deal, offer, or review that existed before is changed (BR-24).\par
+On failure, on cancel, or on an action that does not apply, the stored listing, offers, and deals are unchanged.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when the administrator chooses to administer listings.
+\item[{\small\textsf{2.}}] The system loads every listing with status \texttt{PendingReview}, oldest first, and shows for each one the title, the seller username, the seller full name, the category, the listing type, the meet-up location, the submitted date, the status, and a photo.
+\extpoint{Open Queue}
+\item[{\small\textsf{3.}}] The system offers the activities REVIEW, BROWSE ALL LISTINGS, and ADD LISTING.
+\extpoint{Select Activity}
+\item[{\small\textsf{4.}}] While the administrator has an activity to perform
+\begin{flowlist}
+\item[{\small\textsf{4.1.}}] If the REVIEW activity is selected
+\begin{flowlist}
+\item[{\small\textsf{4.1.1.}}] The administrator selects one submission.
+\extpoint{Select Submission}
+\item[{\small\textsf{4.1.2.}}] The system shows every field of the listing with every photo, the seller's account record (username, full name, account state, number of live listings), and the reason of an earlier rejection if the listing was rejected before.
+\extpoint{Review Action}
+\item[{\small\textsf{4.1.3.}}] The system offers APPROVE and REJECT.
+\item[{\small\textsf{4.1.4.}}] The administrator chooses one of them.
+\extpoint{Confirm Decision}
+\item[{\small\textsf{4.1.5.}}] The system asks the administrator to confirm the decision. For a rejection the system also asks for a written reason.
+\extpoint{Enter Rejection Reason}
+\item[{\small\textsf{4.1.6.}}] The administrator confirms the decision and, for a rejection, enters the reason.
+\item[{\small\textsf{4.1.7.}}] The system checks that the listing is still \texttt{PendingReview} (BR-20), that the seller account is active, and, for a rejection, that the reason meets BR-19.
+\item[{\small\textsf{4.1.8.}}] The system sets the listing to \texttt{Live} on an approval, or to \texttt{Rejected} with the reason stored on a rejection (Section 5.1).
+\item[{\small\textsf{4.1.9.}}] The system creates a Listing notification for the seller that states the decision and, on a rejection, repeats the reason.
+\item[{\small\textsf{4.1.10.}}] The system confirms the decision, removes the row from the queue, and records which administrator decided it and when. The flow of events continues at step 3.
+\end{flowlist}
+\item[{\small\textsf{4.2.}}] If the BROWSE ALL LISTINGS activity is selected
+\begin{flowlist}
+\item[{\small\textsf{4.2.1.}}] The system loads every listing in every status, newest first, and shows the title, the seller username, the category, the listing type, the price or the lending duration, the meet-up location, the posted date, the status, and the view count.
+\extpoint{Browse All Listings}
+\item[{\small\textsf{4.2.2.}}] The administrator may filter by status, listing type, category, seller, and keyword, and the system keeps the listings that match, combining the filters with AND and matching the keyword against the title and the description, ignoring case.
+\extpoint{Filter Listings}
+\item[{\small\textsf{4.2.3.}}] The administrator selects one listing.
+\extpoint{Select Listing}
+\item[{\small\textsf{4.2.4.}}] The system shows every field of the listing, every photo, the number of views, the offers and the deals that the listing has carried with their statuses, and the reports filed against it.
+\extpoint{Listing Action}
+\item[{\small\textsf{4.2.5.}}] The system offers the activities that the listing's status allows (BR-20, BR-24): EDIT LISTING in every status, REMOVE LISTING when the listing is \texttt{Live}, \texttt{Reserved}, or \texttt{Lent}, and DELETE LISTING when BR-24 holds.
+\item[{\small\textsf{4.2.6.}}] The administrator chooses one of them.
+\item[{\small\textsf{4.2.7.}}] If EDIT LISTING is selected
+\begin{flowlist}
+\item[{\small\textsf{4.2.7.1.}}] The system displays the listing form filled with the current values, with the seller field read-only.
+\extpoint{Enter Listing Changes}
+\item[{\small\textsf{4.2.7.2.}}] The administrator changes any fields, including the listing type.
+\extpoint{Confirm Edit}
+\item[{\small\textsf{4.2.7.3.}}] The administrator confirms the changes.
+\item[{\small\textsf{4.2.7.4.}}] The system checks the fields against BR-14, BR-8, and the field rules of BR-21.
+\item[{\small\textsf{4.2.7.5.}}] The system stores the new values and leaves the status unchanged.
+\item[{\small\textsf{4.2.7.6.}}] The system creates a Listing notification for the seller that names the fields that changed.
+\item[{\small\textsf{4.2.7.7.}}] The system confirms the change. The flow of events continues at step 4.
+\end{flowlist}
+\item[{\small\textsf{4.2.8.}}] If REMOVE LISTING is selected
+\extpoint{Confirm Removal}
+\begin{flowlist}
+\item[{\small\textsf{4.2.8.1.}}] The system asks the administrator to confirm the takedown and to give the reason.
+\extpoint{Enter Removal Reason}
+\item[{\small\textsf{4.2.8.2.}}] The administrator enters the reason and confirms.
+\item[{\small\textsf{4.2.8.3.}}] The system checks that the status still allows a takedown (BR-20) and that the reason meets BR-19.
+\item[{\small\textsf{4.2.8.4.}}] The system sets the listing to \texttt{Removed}, stores the reason, records which administrator did it and when, and applies BR-23: the open offers become \texttt{Declined}, the \texttt{InProgress} deals become \texttt{Cancelled}, and the seller and every buyer with an active interest are notified.
+\item[{\small\textsf{4.2.8.5.}}] The system confirms the takedown. The flow of events continues at step 4.
+\end{flowlist}
+\item[{\small\textsf{4.2.9.}}] If DELETE LISTING is selected
+\extpoint{Confirm Delete}
+\begin{flowlist}
+\item[{\small\textsf{4.2.9.1.}}] The system warns that the deletion is permanent, states what will be removed, and asks the administrator to type the listing title to confirm.
+\item[{\small\textsf{4.2.9.2.}}] The administrator types the title and confirms.
+\item[{\small\textsf{4.2.9.3.}}] The system checks that the typed title matches exactly and that BR-24 still holds.
+\item[{\small\textsf{4.2.9.4.}}] The system removes the listing and its photos, records the deletion, and notifies the seller.
+\item[{\small\textsf{4.2.9.5.}}] The system confirms the deletion. The flow of events continues at step 4.
+\end{flowlist}
+\end{flowlist}
+\item[{\small\textsf{4.3.}}] If the ADD LISTING activity is selected
+\begin{flowlist}
+\item[{\small\textsf{4.3.1.}}] The system displays the empty listing form with a seller field and explains that the listing will be Live at once (BR-22).
+\extpoint{Choose Seller}
+\item[{\small\textsf{4.3.2.}}] The administrator searches for and chooses an active seller account.
+\extpoint{Enter Listing Details}
+\item[{\small\textsf{4.3.3.}}] The administrator fills in the same fields as the seller's Task 2.3 form: the listing type, the item name, the category, the condition, the description, the price when the type is Sell, the lending duration when the type is Lend, the meet-up location, and up to six photos.
+\extpoint{Confirm Add}
+\item[{\small\textsf{4.3.4.}}] The administrator confirms.
+\item[{\small\textsf{4.3.5.}}] The system checks the fields against BR-14, BR-8, BR-21, and BR-22, and checks again that the chosen account is an active seller.
+\item[{\small\textsf{4.3.6.}}] The system stores the listing under the chosen seller with status \texttt{Live}, marks the record as created by an administrator, and records which administrator did it.
+\item[{\small\textsf{4.3.7.}}] The system creates a Listing notification for the seller that names the listing and says that an administrator created it, and an Account notification for the seller's record as the notification table of UC-C2 states.
+\item[{\small\textsf{4.3.8.}}] The system confirms the addition. The flow of events continues at step 4.
+\end{flowlist}
+\end{flowlist}
+\item[{\small\textsf{5.}}] The use case ends when the administrator leaves the listing administration screen.
+\end{flowlist}
+\ucfield{Alternative Flows}
+\altflow{A1: No Submission Waiting}{variant}
+At \extinline{Open Queue} if no listing has status \texttt{PendingReview},\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty queue and says that nothing is waiting for review.
+\item[{\small\textsf{2.}}] The system still offers BROWSE ALL LISTINGS and ADD LISTING. The flow of events is resumed at \extinline{Select Activity}.
+\end{flowlist}
+\altflow{A2: Submission Already Decided}{exception}
+At \extinline{Review Action} or \extinline{Confirm Decision} if the listing is no longer \texttt{PendingReview} \textemdash{} another administrator decided it, or the seller removed it, or it was taken down meanwhile,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which status the listing is in now and that no decision is stored.
+\item[{\small\textsf{2.}}] The system refreshes the queue.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Open Queue}.
+\end{flowlist}
+\altflow{A3: Seller Deactivated}{exception}
+At \extinline{Review Action} if the seller account is deactivated (BR-25),\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the seller is deactivated, and refuses APPROVE while that holds, because the listing would become public with a seller who cannot answer an offer.
+\item[{\small\textsf{2.}}] The system still offers REJECT with a reason, and offers to open that account in UC-A2.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Review Action}.
+\end{flowlist}
+\altflow{A4: Rejection Reason Invalid}{exception}
+At \extinline{Enter Rejection Reason} if the reason is empty after trimming or longer than 500 characters (BR-19),\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that a written reason is required and that it is at most 500 characters.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Rejection Reason}.
+\end{flowlist}
+\altflow{A5: Cancel a Decision}{variant}
+At the confirmation of step 4.1.5,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The administrator cancels.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Review Action}. The listing keeps the status \texttt{PendingReview} and no reason is stored.
+\end{flowlist}
+\altflow{A6: No Listing Matches}{variant}
+At \extinline{Filter Listings} if no listing matches the criteria,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty result with the criteria that were applied.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Filter Listings}.
+\end{flowlist}
+\altflow{A7: Listing No Longer Editable}{exception}
+At \extinline{Confirm Edit} if the listing was taken down or deleted while the form was open,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says what happened to the listing and stores nothing.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Select Listing}.
+\end{flowlist}
+\altflow{A8: Invalid Listing Field}{exception}
+At \extinline{Confirm Edit} or \extinline{Confirm Add} if a field breaks its rule \textemdash{} the item name is empty, the category, the condition, or the meet-up location is not in the predefined list, the description is empty, more than six photos were attached, a sale price does not meet BR-14, or a lending duration does not meet BR-8,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which field is wrong and which rule it breaks.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Listing Changes} or at \extinline{Enter Listing Details}.
+\end{flowlist}
+\altflow{A9: Seller Cannot Be Chosen}{exception}
+At \extinline{Choose Seller} if the chosen account is a buyer, an administrator, a deactivated seller, or does not exist,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that only an active seller can own a listing and stores nothing (BR-22).
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Choose Seller}.
+\end{flowlist}
+\altflow{A10: Takedown Does Not Apply}{exception}
+At \extinline{Listing Action} or \extinline{Confirm Removal} if the listing is not \texttt{Live}, \texttt{Reserved}, or \texttt{Lent} \textemdash{} it is already \texttt{Removed}, or it is \texttt{PendingReview}, \texttt{Rejected}, \texttt{Sold}, or \texttt{Given},\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which status the listing is in and that a takedown does not apply to it (BR-20).
+\item[{\small\textsf{2.}}] The system offers DELETE LISTING when BR-24 holds. The flow of events is resumed at \extinline{Listing Action}.
+\end{flowlist}
+\altflow{A11: Removal Reason Invalid}{exception}
+At \extinline{Enter Removal Reason} if the reason is empty after trimming or longer than 500 characters (BR-19),\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that a written reason is required and that it is at most 500 characters.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Removal Reason}.
+\end{flowlist}
+\altflow{A12: Listing Cannot Be Deleted}{exception}
+At \extinline{Listing Action} or \extinline{Confirm Delete} if the listing carries a \texttt{Deal}, an \texttt{Accepted} offer, or a \texttt{Pending} or \texttt{Countered} offer (BR-24),\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which of these blocks the deletion, and that the trading record must be kept.
+\item[{\small\textsf{2.}}] The system offers REMOVE LISTING instead when the status allows it.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Listing Action}.
+\end{flowlist}
+\altflow{A13: Typed Title Mismatch}{exception}
+At \extinline{Confirm Delete} if the typed title differs from the listing title,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the title does not match and clears the field.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Confirm Delete}.
+\end{flowlist}
+\altflow{A14: Cancel the Activity}{variant}
+At any point before step 4.1.6, 4.2.7.3, 4.2.8.2, 4.2.9.2, or 4.3.4,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The administrator cancels the activity.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Select Activity}. Stored data is unchanged: no status is changed, no field is changed, and no notification is created.
+\end{flowlist}
+\needspace{9\baselineskip}
+\subsection{UC-A2 Administer Users (Admin)}
+\ucfield{Use Case}
+Administer Users
+\ucfield{Brief Description}
+This use case describes how an administrator searches the accounts of the platform, corrects one, suspends one, restores one, and deletes one for good. It covers buyers and sellers. Administrator accounts are not in this list (BR-18); an administrator edits only their own account, in UC-C1.\par
+\ucfield{Use-case Diagram}
+\texttt{Admin $\longrightarrow$ ( Administer Users )}\par
+\ucfield{Actor}
+Admin. Only the administrator takes part. A user whose account is changed receives a notification and, for a deactivation, loses the ability to sign in, but no user performs a step of this use case.
+\ucfield{Preconditions}
+An admin session is open (UC-C1).\par
+For EDIT, DEACTIVATE, REACTIVATE, and DELETE USER, an account has been selected and its state allows that action (BR-20).\par
+For DELETE USER, the conditions of BR-27 hold.\par
+\ucfield{Postconditions}
+After an edit, the new full name and, if it was reset, the new password hash are stored (BR-4, BR-26), and the user is notified. The username and the role are unchanged.\par
+After a deactivation, the account is inactive, it cannot sign in (BR-15), an open session of it is ended at its next request, and no listing, offer, deal, or review is changed (BR-25).\par
+After a reactivation, the account is active again and can sign in. Nothing else is restored, because nothing else was changed.\par
+After a permanent deletion, the account is gone, the username is free again, the records listed in BR-27 are handled as that rule states, and the user can no longer sign in because there is no account.\par
+On failure, on cancel, or on an action that does not apply, the stored account is unchanged.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when the administrator chooses to manage the users of the system.
+\item[{\small\textsf{2.}}] The system loads every buyer and seller account, newest first, and shows for each one the username, the full name, the role, the account state (active or deactivated), the registration date, the number of listings by status, the number of finished deals, and, for a seller, the average rating.
+\item[{\small\textsf{3.}}] The system does not list administrator accounts (BR-18).
+\extpoint{Filter Users}
+\item[{\small\textsf{4.}}] The administrator may filter by role, by account state, and by a keyword, and the system keeps the accounts that match, matching the keyword against the username and the full name, ignoring case.
+\extpoint{Select User}
+\item[{\small\textsf{5.}}] The administrator selects one account.
+\item[{\small\textsf{6.}}] The system shows the account record: the username, the full name, the role, the state, the registration date, the optional residence hall or the optional bio and preferred meet-up places, the listings with their statuses, the deals with their statuses, and the reviews it wrote and received.
+\extpoint{User Action}
+\item[{\small\textsf{7.}}] The system offers the activities that the account allows (BR-20, BR-27): EDIT USER in both states, DELETE USER in both states when BR-27 holds, DEACTIVATE when the account is active, and REACTIVATE when it is deactivated.
+\extpoint{Select Activity}
+\item[{\small\textsf{8.}}] While the administrator has an activity to perform
+\begin{flowlist}
+\item[{\small\textsf{8.1.}}] If the EDIT USER activity is selected
+\begin{flowlist}
+\item[{\small\textsf{8.1.1.}}] The system shows the full name as an editable field, an empty new-password field, and the username and the role as read-only fields. The password is never shown.
+\extpoint{Enter User Changes}
+\item[{\small\textsf{8.1.2.}}] The administrator corrects the full name, sets a new password for the user, or both.
+\extpoint{Save User Changes}
+\item[{\small\textsf{8.1.3.}}] The administrator saves.
+\item[{\small\textsf{8.1.4.}}] The system checks BR-3 for the full name and BR-1 for a new password (BR-26).
+\item[{\small\textsf{8.1.5.}}] The system stores the new full name and, when a password was set, the new hash (BR-4).
+\item[{\small\textsf{8.1.6.}}] The system creates an Account notification for the user that says which fields an administrator changed. It does not state the password.
+\item[{\small\textsf{8.1.7.}}] The system confirms the change. The flow of events continues at step 6.
+\end{flowlist}
+\item[{\small\textsf{8.2.}}] If the DEACTIVATE activity is selected
+\extpoint{Confirm Deactivation}
+\begin{flowlist}
+\item[{\small\textsf{8.2.1.}}] The system explains that the user will not be able to sign in and that no listing, deal, or review will change, and asks the administrator to confirm.
+\item[{\small\textsf{8.2.2.}}] The administrator confirms.
+\item[{\small\textsf{8.2.3.}}] The system checks that the account is still active (BR-20).
+\item[{\small\textsf{8.2.4.}}] The system sets the account to inactive and ends any session of that account at its next request (BR-25).
+\item[{\small\textsf{8.2.5.}}] The system creates an Account notification for the user.
+\item[{\small\textsf{8.2.6.}}] The system confirms the change. The flow of events continues at step 6.
+\end{flowlist}
+\item[{\small\textsf{8.3.}}] If the REACTIVATE activity is selected
+\extpoint{Confirm Reactivation}
+\begin{flowlist}
+\item[{\small\textsf{8.3.1.}}] The system asks the administrator to confirm.
+\item[{\small\textsf{8.3.2.}}] The administrator confirms.
+\item[{\small\textsf{8.3.3.}}] The system checks that the account is still deactivated (BR-20).
+\item[{\small\textsf{8.3.4.}}] The system sets the account to active and creates an Account notification for the user.
+\item[{\small\textsf{8.3.5.}}] The system confirms the change. The flow of events continues at step 6.
+\end{flowlist}
+\item[{\small\textsf{8.4.}}] If the DELETE USER activity is selected
+\extpoint{Confirm Delete User}
+\begin{flowlist}
+\item[{\small\textsf{8.4.1.}}] The system warns that the deletion is permanent, lists exactly what will be removed and what will be kept (BR-27), and asks the administrator to type the username of the account to confirm.
+\item[{\small\textsf{8.4.2.}}] The administrator types the username and confirms.
+\item[{\small\textsf{8.4.3.}}] The system checks that the typed username matches exactly and that BR-27 still holds.
+\item[{\small\textsf{8.4.4.}}] The system removes the account together with its notifications, its offers, and its chat threads, leaves its remaining listings, its finished deals, and its reviews in place as BR-27 states, and records the deletion, its time, and the administrator who made it.
+\item[{\small\textsf{8.4.5.}}] The system creates an Account notification for the other administrators, because the deleted account can no longer receive one, and confirms the deletion. The system returns to the user list without that account, and the flow of events continues at step 2.
+\end{flowlist}
+\end{flowlist}
+\item[{\small\textsf{9.}}] The use case ends when the administrator leaves the manage-users screen.
+\end{flowlist}
+\ucfield{Alternative Flows}
+\altflow{A1: No Account to Show}{variant}
+At step 2 if the system has no buyer and no seller account,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty state.
+\item[{\small\textsf{2.}}] The use case ends when the administrator leaves the screen.
+\end{flowlist}
+\altflow{A2: No Match}{variant}
+At \extinline{Filter Users} if no account matches the criteria,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty result with the criteria that were applied.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Filter Users}.
+\end{flowlist}
+\altflow{A3: Invalid Full Name}{exception}
+At \extinline{Save User Changes} if the new full name does not meet BR-3,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the full name cannot be empty and must be at most 80 characters.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter User Changes}.
+\end{flowlist}
+\altflow{A4: New Password Rejected}{exception}
+At \extinline{Save User Changes} if the new password does not meet BR-1,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which password rule failed.
+\item[{\small\textsf{2.}}] The password field is cleared.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Enter User Changes}.
+\end{flowlist}
+\altflow{A5: Nothing Changed}{variant}
+At \extinline{Save User Changes} if neither the full name nor the password was entered,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that there is nothing to update.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter User Changes}.
+\end{flowlist}
+\altflow{A6: Account Already Changed}{exception}
+At \extinline{User Action} or inside 8.2 to 8.4 if the action no longer applies \textemdash{} the account was deactivated, reactivated, or deleted by another administrator, or the account is already in the state the action would produce,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which state the account is in now and that no change is stored (BR-20).
+\item[{\small\textsf{2.}}] The system refreshes the account record, or returns to the user list when the account no longer exists.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Select User}.
+\end{flowlist}
+\altflow{A7: Deletion Refused}{exception}
+At \extinline{Confirm Delete User} if BR-27 does not hold \textemdash{} the account is a party to a deal in status \texttt{InProgress}, it owns a listing that is \texttt{Live}, \texttt{PendingReview}, \texttt{Reserved}, or \texttt{Lent}, or it has an offer in status \texttt{Pending}, \texttt{Countered}, or \texttt{Accepted},\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system lists which of these records block the deletion and says that the trading record must be kept.
+\item[{\small\textsf{2.}}] Nothing is deleted. The system offers DEACTIVATE instead.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{User Action}.
+\end{flowlist}
+\altflow{A8: Typed Username Mismatch}{exception}
+At \extinline{Confirm Delete User} if the typed username differs from the username of the account, in any letter's case,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the username does not match and clears the field.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Confirm Delete User}.
+\end{flowlist}
+\altflow{A9: Cancel a Confirmation}{variant}
+At the confirmation inside 8.2.1, 8.3.1, or 8.4.1,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The administrator cancels the confirmation.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Select Activity}. Stored data is unchanged.
+\end{flowlist}
+\altflow{A10: Cancel the Activity}{variant}
+At any point before 8.1.3, 8.2.2, 8.3.2, or 8.4.2,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The administrator leaves the activity.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Select Activity}. Stored data is unchanged.
+\end{flowlist}
+\needspace{9\baselineskip}
+\subsection{UC-A3 Monitor Platform (Admin)}
+\ucfield{Use Case}
+Monitor Platform
+\ucfield{Brief Description}
+This use case describes how an administrator keeps an eye on what the system has produced: read every deal that the buyers and the sellers agreed, read every rating that buyers gave, and work the queue of reports that buyers and sellers filed. Except for a rating that the administrator hides or restores, and a report that the administrator dismisses or actions, the use case changes nothing: it is oversight, and the decisions it records are about content that already exists.\par
+\ucfield{Use-case Diagram}
+\texttt{Admin $\longrightarrow$ ( Monitor Platform )}\par
+\ucfield{Actor}
+Admin. Only the administrator takes part. The buyer who files a report and the seller who is reported receive the outcome as a notification (BR-29); neither performs a step here, and the takedown of a reported listing is performed through UC-A1.
+\ucfield{Preconditions}
+An admin session is open (UC-C1).\par
+For the ALL RATINGS activity, at least one review exists (otherwise A1 applies).\par
+For the OPEN REPORTS activity, at least one report has status \texttt{Open} (otherwise A1 applies).\par
+\ucfield{Postconditions}
+After reading the deals, the ratings, or the reports, no stored data is changed.\par
+After a hiding or a restoring of a review, the hidden flag is stored, the seller's average rating is recalculated from the reviews that are not hidden (BR-12, BR-28), and the buyer and the seller are notified.\par
+After a dismissal, the report has status \texttt{Dismissed}, and no listing is changed.\par
+After a takedown from a report, the report has status \texttt{Actioned}, every other open report on the same listing is closed in the same step (BR-29), and the listing, its offers, and its deals are exactly what the takedown in BR-23 and UC-A1 produces.\par
+On failure or on cancel, the stored review, report, listing, offer, and deal are unchanged.\par
+\ucfield{Basic Flow}
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The use case begins when the administrator opens the monitoring screen.
+\item[{\small\textsf{2.}}] The system offers the activities ALL DEALS, ALL RATINGS, and OPEN REPORTS, and shows how many open reports there are.
+\extpoint{Select Activity}
+\item[{\small\textsf{3.}}] While the administrator has an activity to perform
+\begin{flowlist}
+\item[{\small\textsf{3.1.}}] If the ALL DEALS activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.1.1.}}] The system loads every deal in the system, newest first, and shows the item title, the buyer username, the seller username, the deal type (Bought, Borrowed, or Received), the start date, the return or completion date where there is one, and the status (InProgress, Completed, Returned, or Cancelled).
+\item[{\small\textsf{3.1.2.}}] The administrator may filter by deal type, by status, by a date range, by buyer, by seller, and by a keyword, and the system keeps the deals that match, combining the filters with AND and matching the keyword against the item title, the buyer username, and the seller username, ignoring case.
+\extpoint{Filter Deals}
+\item[{\small\textsf{3.1.3.}}] The administrator applies the criteria.
+\extpoint{Open Deal}
+\item[{\small\textsf{3.1.4.}}] The administrator may open one row. The system shows the full record: the listing with its fields, both parties, every status the deal has passed with its time, the review when the deal has one, and the reports on that listing.
+\item[{\small\textsf{3.1.5.}}] Reading a deal changes no data. A review that the administrator finds inappropriate is hidden in the ALL RATINGS activity, not here. The flow of events continues at step 3.
+\end{flowlist}
+\item[{\small\textsf{3.2.}}] If the ALL RATINGS activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.2.1.}}] The system loads every review on the platform, newest first, and shows the seller username, the buyer username, the item title, the rating from 1 to 5, the comment, the date, its hidden flag, and, for a hidden review, the reason it was hidden and which administrator hid it.
+\extpoint{Filter Ratings}
+\item[{\small\textsf{3.2.2.}}] The administrator may filter by seller, by buyer, by rating score, and by a date range, and the system keeps the reviews that match.
+\extpoint{Select Rating}
+\item[{\small\textsf{3.2.3.}}] The administrator selects one review.
+\item[{\small\textsf{3.2.4.}}] The system shows the review in full with the deal it belongs to, the seller's average rating before and after the action, and any earlier moderation of that seller's reviews.
+\extpoint{Rating Action}
+\item[{\small\textsf{3.2.5.}}] The system offers HIDE when the review is visible and RESTORE when it is hidden (BR-20, BR-28).
+\item[{\small\textsf{3.2.6.}}] The administrator chooses the action.
+\extpoint{Confirm Rating Action}
+\item[{\small\textsf{3.2.7.}}] The system asks the administrator to confirm and, on HIDE, to give the reason.
+\extpoint{Enter Hide Reason}
+\item[{\small\textsf{3.2.8.}}] The administrator enters the reason and confirms.
+\item[{\small\textsf{3.2.9.}}] The system checks that the action still applies (BR-20) and, on HIDE, that the reason meets BR-19.
+\item[{\small\textsf{3.2.10.}}] The system stores the hidden flag and the reason, recalculates the seller's average rating from the reviews that are not hidden, and records which administrator made the decision and when.
+\item[{\small\textsf{3.2.11.}}] The system creates a Rating notification for the buyer and for the seller that states the decision and, on a hiding, the reason.
+\item[{\small\textsf{3.2.12.}}] The system confirms the change and refreshes the row. The flow of events continues at step 3.
+\end{flowlist}
+\item[{\small\textsf{3.3.}}] If the OPEN REPORTS activity is selected
+\begin{flowlist}
+\item[{\small\textsf{3.3.1.}}] The system loads every report with status \texttt{Open}, oldest first, and shows the listing title, the seller username, the reporting buyer, the reason, the time of the report, the listing's current status, and how many other open reports that listing carries.
+\extpoint{Select Report}
+\item[{\small\textsf{3.3.2.}}] The administrator selects one report.
+\item[{\small\textsf{3.3.3.}}] The system shows the listing as a buyer sees it, the report in full, every earlier report on the same listing with the decision that was taken and by whom, and the seller's record with the number of reviews and the average rating.
+\extpoint{Report Action}
+\item[{\small\textsf{3.3.4.}}] The system offers DISMISS and TAKE DOWN. TAKE DOWN is offered only when the listing is \texttt{Live}, \texttt{Reserved}, or \texttt{Lent} (BR-20).
+\item[{\small\textsf{3.3.5.}}] The administrator chooses one of them.
+\extpoint{Confirm Report Action}
+\item[{\small\textsf{3.3.6.}}] The system asks the administrator to confirm and, on a takedown, to give the reason.
+\extpoint{Enter Takedown Reason}
+\item[{\small\textsf{3.3.7.}}] The administrator confirms and enters the reason when it is asked for.
+\item[{\small\textsf{3.3.8.}}] The system checks that the report is still \texttt{Open}, that the action applies, and, on a takedown, that the reason meets BR-19.
+\item[{\small\textsf{3.3.9.}}] On DISMISS the system sets the report to \texttt{Dismissed} and changes no listing (BR-29).
+\item[{\small\textsf{3.3.10.}}] On TAKE DOWN the system runs the takedown of UC-A1 step 4.2.8.4 on that listing with that reason, and sets this report and every other open report on the same listing to \texttt{Actioned} (BR-23, BR-29).
+\item[{\small\textsf{3.3.11.}}] The system creates a Moderation notification for the buyer who filed each report that this action closed, stating the outcome.
+\item[{\small\textsf{3.3.12.}}] The system confirms the decision and removes the row from the queue. The flow of events continues at step 3.
+\end{flowlist}
+\end{flowlist}
+\item[{\small\textsf{4.}}] The use case ends when the administrator leaves the monitoring screen.
+\end{flowlist}
+\ucfield{Alternative Flows}
+\altflow{A1: Nothing to Show}{variant}
+At 3.1.1, 3.2.1, or 3.3.1 if there is no deal, no review, or no open report,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty state and says what the activity would list.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Select Activity}.
+\end{flowlist}
+\altflow{A2: No Match}{variant}
+At \extinline{Filter Deals} or \extinline{Filter Ratings} if no row matches the criteria,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system shows an empty result with the criteria that were applied.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Filter Deals} or at \extinline{Filter Ratings}.
+\end{flowlist}
+\altflow{A3: Rating Action Does Not Apply}{exception}
+At \extinline{Rating Action} or \extinline{Confirm Rating Action} if the review is already hidden and HIDE is chosen, or it is visible and RESTORE is chosen, because another administrator changed it meanwhile,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says in which state the review is now and that no change is stored (BR-20).
+\item[{\small\textsf{2.}}] The system refreshes the row.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Select Rating}.
+\end{flowlist}
+\altflow{A4: Hide Reason Invalid}{exception}
+At \extinline{Enter Hide Reason} if the reason is empty after trimming or longer than 500 characters (BR-19),\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that a written reason is required and that it is at most 500 characters.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Hide Reason}.
+\end{flowlist}
+\altflow{A5: Report Already Handled}{exception}
+At \extinline{Report Action} or \extinline{Confirm Report Action} if the report is no longer \texttt{Open} \textemdash{} another administrator handled it, or the listing it names was removed so every report on it was closed (BR-29),\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says who handled the report and how, and that no second decision is stored.
+\item[{\small\textsf{2.}}] The system refreshes the queue.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Select Report}.
+\end{flowlist}
+\altflow{A6: Takedown Does Not Apply}{exception}
+At \extinline{Report Action} if the reported listing is not \texttt{Live}, \texttt{Reserved}, or \texttt{Lent} \textemdash{} it is already \texttt{Removed}, or it is \texttt{Sold}, \texttt{Given}, \texttt{Rejected}, or \texttt{PendingReview},\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which status the listing is in, and that the takedown cannot run on it (BR-20).
+\item[{\small\textsf{2.}}] The system still offers DISMISS, and offers to open the listing in UC-A1.
+\item[{\small\textsf{3.}}] The flow of events is resumed at \extinline{Report Action}.
+\end{flowlist}
+\altflow{A7: Takedown Reason Invalid}{exception}
+At \extinline{Enter Takedown Reason} if the reason is empty after trimming or longer than 500 characters (BR-19),\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that a written reason is required and that it is at most 500 characters.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter Takedown Reason}.
+\end{flowlist}
+\altflow{A8: Cancel a Decision}{variant}
+At any point before 3.2.8 or 3.3.7,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The administrator cancels.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Select Activity}. The review, the report, the listing, the offers, and the deals are unchanged.
+\end{flowlist}
+
+
+\end{document}
