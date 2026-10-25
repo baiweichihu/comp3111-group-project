@@ -1,44 +1,22 @@
-# Activity 1 — Jingren 的部分
+# COMP 3111 HKUST Marketplace
 
-这是 COMP 3111 HKUST Marketplace 小组作业 Activity 1 里 Jingren 负责的内容。
+Activity 1 is a requirements analysis of the HKUST Marketplace. The team submits one PDF. The class diagram and the use-case diagram are team items. The use-case specifications are individual items, one set for each role.
 
-- Buyer 的 14 个用例规格，写法是课程讲义的 Style 1，没有 subflow
-- 给组员合并用的 Buyer 用例图（虚线箭头是 extend）
-- 整个系统的领域类图（Buyer、Seller、Admin 都在里面，因为类图归 Jingren）
+## Team
 
-Seller 的用例由 Wai Kin 写。Admin 的用例和最后合并成一张的用例图由 Linfeng 写。
+| Member | Allocated work |
+|---|---|
+| Linfeng | Admin use-case specifications and the use-case diagram |
+| Jingren | Buyer use-case specifications and the class diagram |
+| Wai Kin | Seller use-case specifications, and a check of both diagrams |
 
-## 你现在可以交的文件
+## Files in this repository
 
-`Jingren_Activity1.pdf` 是这一部分合成后的一份文件。组员的规格到了之后，可以再合成一份小组总文件。
+Jingren's part:
 
-规格原文在 `buyer-use-case-specifications.md`，改完文字后运行：
+- `Jingren_Activity1.pdf` — buyer use-case specifications and the domain class diagram
+- `buyer-use-case-specifications.md`
+- `buyer-use-case-diagram.svg`, `buyer-use-case-diagram.png`
+- `class-diagram.svg`, `class-diagram.png`
 
-```text
-python build_diagrams.py
-python build_pdf.py
-```
-
-## 需要和组员统一的内容
-
-规格第 2 节和第 3 节是全组共用的：
-
-- 密码规则 BR-1（Seller 和 Admin 也要用同一套）
-- 用户名规则
-- Listing、Offer、Deal 的状态怎么变
-- 赠送物品：第一个 claim 成功，listing 变成 Reserved，卖家之后还能接受或拒绝
-
-用例名字不要改。第 4 节的 extend 表就是和 Linfeng 那张总用例图对齐的约定。
-
-## 怎么交
-
-Activity 1 在 Canvas 交一个 PDF，截止 10 月 25 日 23:59。每组只交一次。
-
-这一份小组 PDF 里要有：
-
-- 开头写上小组信息和三个人的分工
-- 类图（小组分）
-- 用例图（小组分）
-- 三个角色的用例规格（每人自己的分数）
-
-`Jingren_Activity1.pdf` 是 Jingren 这一部分，还不是可以上传的小组总文件。Wai Kin 的 Seller 规格和 Linfeng 的 Admin 规格、总用例图到齐之后，再合成那一份。
+The buyer specifications use Style 1 and do not use subflows. The buyer use-case diagram is the buyer portion of the team use-case diagram.
