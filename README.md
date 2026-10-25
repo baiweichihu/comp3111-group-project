@@ -50,7 +50,7 @@ comp3111-group-project/
     │   └── Activity1_Final_Submission.pdf  ← the team submission (62 pages)
     └── ricky/                           ← Wai Kin's work
         ├── seller-use-case-specifications.md
-        └── Activity1_draft_not-for-submission.pdf ← earlier HTML-to-PDF assembly, kept for history only
+        └── Activity1_draft.pdf          ← earlier HTML-to-PDF assembly, kept for history only
 ```
 
 Folder names are the member's own handle: `Jingren` = Jingren, `Linfeng` = Linfeng, `ricky` = Wai Kin.
@@ -93,4 +93,4 @@ python build_submission_pdf.py       # writes the .tex and compiles it twice wit
 
 The script reads the three members' markdown files, lifts the front matter they repeat (style, business rules, status model) into one shared part, renumbers the cross references and runs `xelatex`. It needs `pillow`, `numpy` and a TeX Live installation with `xelatex`; the diagrams are trimmed of their white margins into `_build/` first, so `_build/` must exist next to the `.tex` when it is compiled by hand.
 
-The graded artefact is `activity1/Linfeng/Activity1_Final_Submission.pdf`, and it is rebuilt from the markdown rather than edited by hand. `activity1/ricky/Activity1_draft_not-for-submission.pdf` is the earlier HTML-to-PDF assembly; it is kept for history only and must not be submitted. Team names, student IDs and e-mail addresses on the cover come from `group-info.txt` at the repository root.
+The graded artefact is `activity1/Linfeng/Activity1_Final_Submission.pdf`, and it is rebuilt from the markdown rather than edited by hand. `activity1/ricky/Activity1_draft.pdf` is the earlier HTML-to-PDF assembly; it is kept for history only and must not be submitted. Team names, student IDs and e-mail addresses on the cover come from `group-info.txt` at the repository root.
