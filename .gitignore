@@ -1,0 +1,40 @@
+# ---- Java / Maven build output (app/) ----
+target/
+*.class
+hs_err_pid*
+replay_pid*
+
+# ---- Python and LaTeX output (activity1/ scripts) ----
+__pycache__/
+*.py[cod]
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.bbl
+*.blg
+*.synctex.gz
+# Note: activity1/Linfeng/_build/ holds two cropped figures that are tracked on
+# purpose, because the LaTeX build needs them. Do not ignore _build/ wholesale.
+
+# ---- IDEs and editors ----
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+*.swp
+
+# ---- Operating system ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Local only ----
+.env
+.env.*
