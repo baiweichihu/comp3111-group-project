@@ -38,3 +38,6 @@ desktop.ini
 # ---- Local only ----
 .env
 .env.*
+# Activity 2 meeting notes: the markdown drafts are kept locally, only the
+# exported PDF versions go into the submission and into the repository.
+activity2/minutes/*.md
