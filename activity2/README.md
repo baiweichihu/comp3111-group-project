@@ -27,6 +27,74 @@ This part requires, inside the repository:
 - JavaDoc for the implemented tasks;
 - supplementary notes in any format (PDF, slides, linked pages, screen recording): system characteristics, the "wow" factors, analysis of the algorithms, justifications for recommendation results, assumptions and limitations.
 
+## 3. Plan of work — sprint, backlog, Gantt chart, burn-down chart
+
+### Timeline
+
+The deadline is **16 November 2026, 18:00**. That leaves three working weeks.
+
+| Week | Dates | Focus |
+|---|---|---|
+| Week 1 | Wed 28 Oct – Sun 1 Nov | Sprint planning, backlog fixed, implementation starts |
+| Week 2 | Mon 2 Nov – Sun 8 Nov | Implementation continues, mid-sprint review |
+| Week 3 | Mon 9 Nov – Sun 15 Nov | Integration, tests, coverage, documentation assembly |
+| Final day | Mon 16 Nov, until 18:00 | Zip, final checks, Canvas submission |
+
+### One sprint only
+
+This phase is a **single sprint**, running from 28 October 2026 to the submission on 16 November 2026. The course template and the task sheet call it **Sprint 2**, so keep that name — we do not need a Sprint 1 document, and the backlog, the burn-down chart and the Gantt chart all describe this one sprint.
+
+### Backlog
+
+One backlog item per subtask of the project brief, **25 items in total**:
+
+| Task | Subtasks | Items |
+|---|---|---|
+| Task 1 — Buyer Portal | 1.1 – 1.9 | 9 |
+| Task 2 — Seller Portal | 2.1 – 2.8 | 8 |
+| Task 3 — Admin Portal | 3.1 – 3.8 | 8 |
+
+Each row carries: **ID** (`1.3`, `2.5`, …), task name, owner, estimate in hours, priority, status, and the acceptance criterion quoted from the brief. Keeping the brief's own numbering means the backlog, the Gantt chart and the commit log can all be cross-checked against the requirements.
+
+The **Sprint 2 backlog is these 25 rows**, kept in `plan/burndown.csv` (with the estimates and the weekly remaining hours) and in `plan/gantt-chart.csv` (with owners and dates). All 25 items have to be finished inside the sprint.
+
+### Burn-down chart
+
+The data is kept in plain text in [`plan/burndown.csv`](plan/burndown.csv); the chart is produced from a copy of `templates/burndown-chart-template.xlsx` placed in `plan/`.
+
+`plan/burndown.csv` columns: `task_id`, `task`, `owner`, `estimate_hours`, then one `remaining_...` column per checkpoint in the sprint — add or remove date columns as needed. The `TOTAL` row sums the remaining hours per column and is what the burn-down line plots; the `IDEAL` row holds the straight line from the initial total down to zero at submission.
+
+In the spreadsheet: `A1` is `Sprint Tasks (Sprint Backlog)` with one task per row from row 2 down to row 24; the header row from `B1` onwards holds the week labels, which must be replaced with our own dates; each cell is the hours **remaining** for that task at the end of that period; row 25 is `Total hours`. The template carries the sum formula in one cell only, so copy it across every column that holds data, and make the embedded chart's data range match those columns.
+
+Practical points:
+
+- Update it **once a week on a fixed day**, from the real state of the work. Do not fill it in at the end: a line that only drops on the last day is obviously backfilled.
+- Add a second series for the **ideal line** (from the initial total hours straight down to zero on 16 November) so the actual line can be judged against a plan.
+
+### Gantt chart
+
+Follow the layout of `templates/Gantt_Chart_Sample.pdf`: a title bar, week columns subdivided into `M T W T F` day cells, rows grouped by Task 1 / Task 2 / Task 3 with one activity per row, one coloured bar per activity spanning its start and end day, plus milestone rows (Activity 1 submitted, integration done, final submission). Drawing it in PowerPoint over a table is the fastest way to match the sample's look.
+
+Its inputs are the same 25 backlog rows plus an owner and a start and end date, collected in [`plan/gantt-chart.csv`](plan/gantt-chart.csv). The Gantt chart is **not** derived from the burn-down chart, and the burn-down chart is not derived from it: both are views of the same backlog, one showing the schedule, the other showing progress. The only numbers that must agree between them are the task names and the total estimated hours.
+
+All four artefacts must stay consistent with each other: activity names in the Gantt chart, IDs in the backlog, dates in the meeting minutes and the timing of the commit log are read side by side by the graders.
+
+### Meetings
+
+Three weekly meetings, one per working week. Markdown drafts of the minutes are kept locally in `minutes/` and are git-ignored; what enters the submission is the exported PDF, laid out after the course template.
+
+| Meeting | Date | Focus | Output |
+|---|---|---|---|
+| 1 | Wed 28 Oct | Requirements walk-through, sprint and backlog fixed, test and git setup agreed | Backlog with owners and estimates, division of work |
+| 2 | Wed 4 Nov | Progress, blockers, burn-down update, UI and data-model alignment | Updated backlog status, first commit-log screenshots |
+| 3 | Wed 11 Nov | End-to-end run, tests and coverage, documentation assembly | Working demo, test and coverage reports, submission plan |
+
+### Status
+
+Documentation part: in progress — the sprint starts on 28 October 2026.
+
+Source code part: the course skeleton is imported into `app/` and compiles, but no feature is implemented yet, and `app/pom.xml` does not declare JUnit yet, so no test can run until that is added.
+
 ## Planned layout
 
 ```
@@ -37,17 +105,15 @@ activity2/
 │   ├── minutes-example1..4.pdf
 │   ├── Gantt_Chart_Sample.pdf
 │   └── burndown-chart-template.xlsx
-├── minutes/                       ← the team's own meeting minutes
-├── plan/                          ← Gantt chart, Sprint 2 backlog, burn-down data
+├── minutes/                       ← meeting notes (markdown drafts are git-ignored)
+├── plan/                          ← plain-text templates for the two charts
+│   ├── burndown.csv
+│   └── gantt-chart.csv
 ├── evidence/                      ← execution screenshots, test report, coverage report, JavaDoc
 └── Activity2_Documentation.pdf    ← the single integrated PDF submitted on Canvas
 ```
 
-Directories marked above do not exist yet; create them when the corresponding work starts, and keep generated PDFs that are only build output out of the repository.
-
-## Status
-
-Not started. The application source code does not exist yet, so the source code and demo part cannot begin until the build tool is fixed and the skeleton is in place.
+`plan/` and `evidence/` are in place; `Activity2_Documentation.pdf` is added when the parts are merged. Keep pure build output out of the repository.
 
 ---
 
@@ -80,6 +146,74 @@ COMP 3111 F2026 的 Activity 2 分两部分。**文档部分**是一份由组长
 - 已实现任务的 JavaDoc；
 - 补充说明（格式不限：PDF、PPT、在线页面、录屏均可）：系统特性、亮点（WoW factors）、算法分析、推荐结果的依据、假设与局限。
 
+## 三、工作安排 —— sprint、backlog、甘特图、燃尽图
+
+### 时间轴
+
+截止时间是 **2026 年 11 月 16 日 18:00**，可用时间只有三周。
+
+| 周次 | 日期 | 重点 |
+|---|---|---|
+| Week 1 | 10 月 28 日（周三）– 11 月 1 日（周日） | Sprint 规划、backlog 定稿、开始实现 |
+| Week 2 | 11 月 2 日 – 11 月 8 日 | 继续实现、中期检查 |
+| Week 3 | 11 月 9 日 – 11 月 15 日 | 联调、测试与覆盖率、文档整合 |
+| 最后一天 | 11 月 16 日 18:00 前 | 打包 ZIP、终检、Canvas 提交 |
+
+### 只有一个 Sprint
+
+这一阶段是**一个 Sprint**，从 2026 年 10 月 28 日到 11 月 16 日提交。课程模板与任务书都称它为 **Sprint 2**，沿用这个名字即可 —— 我们不需要写 Sprint 1 的文档，backlog、燃尽图、甘特图描述的都是这一个 Sprint。
+
+### Backlog
+
+按项目 brief 的子任务拆，**共 25 条**：
+
+| 主任务 | 子任务 | 条数 |
+|---|---|---|
+| Task 1 —— 买家门户 | 1.1 – 1.9 | 9 |
+| Task 2 —— 卖家门户 | 2.1 – 2.8 | 8 |
+| Task 3 —— 管理员门户 | 3.1 – 3.8 | 8 |
+
+每行包含：**ID**（`1.3`、`2.5` …）、任务名、负责人、估算工时、优先级、状态，以及从 brief 原文摘出的验收标准。沿用 brief 自己的编号，backlog、甘特图、commit log 才能和需求逐条对应。
+
+**Sprint 2 backlog 就是这 25 行**，分别落在 `plan/burndown.csv`（含估算与每周剩余工时）与 `plan/gantt-chart.csv`（含负责人与日期）。25 条都必须在本次 Sprint 内完成。
+
+### 燃尽图
+
+数据以纯文本保存在 [`plan/burndown.csv`](plan/burndown.csv)，图由 `templates/burndown-chart-template.xlsx` 复制到 `plan/` 后生成。
+
+`plan/burndown.csv` 的列：`task_id`、`task`、`owner`、`estimate_hours`，之后每个检查点一列 `remaining_...`，日期列按需增删。`TOTAL` 行按列汇总剩余工时，就是燃尽曲线要画的数值；`IDEAL` 行是从起始总量直线降到提交日 0 的理想线。
+
+表格里：`A1` 是 `Sprint Tasks (Sprint Backlog)`，第 2 行到第 24 行每行一个 Sprint 任务；从 `B1` 起的表头行填我们的周次标签；每个格子填「该任务在该时段末的**剩余工时**」；第 25 行是 `Total hours`。模板只在一个格子里给了求和公式，必须复制到每一个有数据的列，并让内嵌图表的数据区与这些列一致。
+
+几个实操要点：
+
+- **每周固定一天更新一次**，填真实状态。不要最后补填 —— 只在最后一天下降的曲线一眼就能看出是事后编的。
+- 再加一条**理想线**（从起始总工时直线降到 11 月 16 日的 0）作为第二个序列，实际线才有对照。
+
+### 甘特图
+
+版式照 `templates/Gantt_Chart_Sample.pdf`：标题条、按周分组并细分到 `M T W T F` 每天一列的横轴、按 Task 1 / Task 2 / Task 3 分组且每行一个 activity 的纵轴、每个活动一条跨起止日期的彩色横条，再加里程碑行（Activity 1 已提交、联调完成、最终提交）。用 PowerPoint 在表格上直接画，是还原样例观感最快的做法。
+
+它的输入是同一份 25 行 backlog，再加负责人与起止日期，收集在 [`plan/gantt-chart.csv`](plan/gantt-chart.csv)。甘特图**不是**从燃尽图推导出来的，燃尽图也不是从它推导的：两者都是同一份 backlog 的视图，一个显示排期，一个显示进度。两者之间唯一必须一致的是任务名与总估算工时。
+
+四份产物之间要自洽：甘特图里的活动名、backlog 里的 ID、会议纪要里的日期、commit log 的时间段，助教是并排对照着看的。
+
+### 会议
+
+每周一次，共三次。纪要草稿以 markdown 保存在 `minutes/`，并已加入 `.gitignore`；最终提交的是按课程模板导出的 PDF。
+
+| 会议 | 日期 | 主题 | 产出 |
+|---|---|---|---|
+| 1 | 10 月 28 日（周三） | 过需求、定 Sprint 与 backlog、定测试与 Git 基建 | 带负责人与估算的 backlog、分工表 |
+| 2 | 11 月 4 日（周三） | 进度与阻塞、更新燃尽图、统一界面与数据模型 | 更新后的 backlog 状态、第一批 commit log 截图 |
+| 3 | 11 月 11 日（周三） | 端到端跑通、测试与覆盖率、文档整合 | 可演示的完整流程、测试与覆盖率报告、提交计划 |
+
+### 状态
+
+文档部分：进行中 —— Sprint 于 2026 年 10 月 28 日开始。
+
+源码部分：课程骨架已导入 `app/` 且可编译，但尚未实现任何功能；`app/pom.xml` 还没有 JUnit 依赖，因此加依赖之前跑不了任何测试。
+
 ## 计划结构
 
 ```
@@ -90,14 +224,12 @@ activity2/
 │   ├── minutes-example1..4.pdf
 │   ├── Gantt_Chart_Sample.pdf
 │   └── burndown-chart-template.xlsx
-├── minutes/                       ← 团队自己的会议纪要
-├── plan/                          ← 甘特图、Sprint 2 backlog、燃尽图数据
+├── minutes/                       ← 会议纪要（markdown 草稿不入库）
+├── plan/                          ← 两张图的纯文本模板
+│   ├── burndown.csv
+│   └── gantt-chart.csv
 ├── evidence/                      ← 运行截图、测试报告、覆盖率报告、JavaDoc
 └── Activity2_Documentation.pdf    ← 提交到 Canvas 的那一份整合 PDF
 ```
 
-上述标注的目录目前还不存在；对应工作开始时再创建。纯构建产物的 PDF 不要入库。
-
-## 状态
-
-未开始。应用源码尚不存在，因此在构建工具确定、骨架就位之前，源码与演示部分无法开始。
+`plan/` 与 `evidence/` 已建好；`Activity2_Documentation.pdf` 在各部分合并后再加入。纯构建产物不要入库。
