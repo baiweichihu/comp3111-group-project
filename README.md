@@ -30,7 +30,7 @@ Names, student IDs and e-mail addresses are kept in [`group-info.txt`](group-inf
 | Deliverable | Content | Location | Status |
 |---|---|---|---|
 | Activity 1 — requirements analysis | Class diagram, use-case diagram and use-case specifications for all three roles, integrated into one PDF | [`activity1/`](activity1/README.md) | Submitted |
-| Activity 2 — documentation | At least 3 team meeting minutes, a Gantt chart, a Sprint 2 backlog with a burn-down chart, representative Git commit log | [`activity2/`](activity2/README.md) | Not started |
+| Activity 2 — documentation | At least 3 team meeting minutes, a Gantt chart, a Sprint 2 backlog with a burn-down chart, representative Git commit log | [`activity2/`](activity2/README.md) | In progress — deadline 16 Nov 2026, 18:00 |
 | Activity 2 — source code and demo | Runnable Java application, screenshots of sample inputs and outputs, unit test report (100% pass), coverage report (> 65% branch coverage), JavaDoc, supplementary notes | [`app/`](app/README.md) + [`activity2/`](activity2/README.md) | Not started |
 | Lab 7 — unit testing (individual) | JUnit test case (at least 2 tests), test report, coverage report, submitted as a PDF per member | [`lab7/`](lab7/README.md) | Not started |
 | Final submission | Project zip, repository link, and a README with install and run instructions | Repository root | Not started |
@@ -59,7 +59,8 @@ comp3111-group-project/
 ├── activity2/                      ← documentation, source code, demo; see activity2/README.md
 │   ├── README.md
 │   ├── activity2-requirements.txt
-│   └── templates/                  ← course templates and samples (not to be edited)
+│   ├── templates/                  ← course templates and samples (not to be edited)
+│   └── minutes/                    ← weekly meeting notes
 └── lab7/                           ← individual unit-testing lab; see lab7/README.md
     └── README.md
 ```
@@ -131,7 +132,7 @@ COMP 3111（F2026）课程小组项目仓库。我们要为香港科技大学做
 | 交付物 | 内容 | 位置 | 状态 |
 |---|---|---|---|
 | Activity 1 —— 需求分析 | 类图、用例图，以及买家/卖家/管理员三套用例规约，整合为一份 PDF | [`activity1/`](activity1/README.md) | 已提交 |
-| Activity 2 —— 文档部分 | 至少 3 份团队会议纪要、甘特图、Sprint 2 backlog 与燃尽图、代表性 Git commit log | [`activity2/`](activity2/README.md) | 未开始 |
+| Activity 2 —— 文档部分 | 至少 3 份团队会议纪要、甘特图、Sprint 2 backlog 与燃尽图、代表性 Git commit log | [`activity2/`](activity2/README.md) | 进行中 —— 截止 2026-11-16 18:00 |
 | Activity 2 —— 源码与演示 | 可运行的 Java 应用、示例输入输出的运行截图、单元测试报告（100% 通过）、覆盖率报告（分支覆盖 > 65%）、JavaDoc、补充说明 | [`app/`](app/README.md) + [`activity2/`](activity2/README.md) | 未开始 |
 | Lab 7 —— 单元测试（个人） | JUnit 测试用例（至少 2 个测试）、测试报告、覆盖率报告，每人提交一份 PDF | [`lab7/`](lab7/README.md) | 未开始 |
 | 最终提交 | 项目 ZIP、仓库链接，以及写明安装与运行步骤的 README | 仓库根目录 | 未开始 |
@@ -160,7 +161,8 @@ comp3111-group-project/
 ├── activity2/                      ← 文档、源码与演示；见 activity2/README.md
 │   ├── README.md
 │   ├── activity2-requirements.txt
-│   └── templates/                  ← 课程模板与样例（不要修改）
+│   ├── templates/                  ← 课程模板与样例（不要修改）
+│   └── minutes/                    ← 每周会议纪要
 └── lab7/                           ← 个人单元测试 lab；见 lab7/README.md
     └── README.md
 ```
