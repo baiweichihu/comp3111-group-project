@@ -1,0 +1,26 @@
+==============================================================================
+TEST REPORT - COMP 3111 Lab 7 (Individual)
+Test class : com.hkust.marketplace.AdminPortalDataTest
+Runner     : Maven Surefire 3.2.5 + JUnit Jupiter 5.10.2
+JVM        : Java 21
+Command    : cd app && .\mvnw.cmd test
+==============================================================================
+
+ #  TEST METHOD                                                    RESULT    TIME
+------------------------------------------------------------------------------
+ 1  getPendingListings_returnsOnlyListingsAwaitingReview             PASS  0.035s
+ 2  getListingsBySeller_isCaseInsensitive                            PASS  0.005s
+ 3  getLiveListings_returnsOnlyLiveListings                          PASS  0.002s
+ 4  getTypeDisplay_returnsLabelForEachType                           PASS  0.004s
+ 5  getReviewsForSeller_hiddenReviewIsExcludedButKeptForAdmin        PASS  0.002s
+ 6  setActive_togglesUserActiveFlag                                  PASS  0.001s
+ 7  getPriceDisplay_returnsFormattedPriceForEachType                 PASS  0.003s
+ 8  updateListing_blankRejectionReasonIsStoredWithoutValidation      PASS  0.001s
+ 9  updateListing_approvedListingLeavesReviewQueue                   PASS  0.000s
+10  getAllUsers_returnsSeededUsers                                   PASS  0.003s
+11  getUsersByRole_returnsOnlyAdminUsersIncludingSeededAdmin         PASS  0.006s
+12  updateListing_rejectedListingLeavesReviewQueue                   PASS  0.002s
+------------------------------------------------------------------------------
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
+Success rate: 100.0%  -> all tests passed
+==============================================================================
