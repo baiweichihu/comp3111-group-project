@@ -1,0 +1,288 @@
+% COMP 3111 Lab 7 - individual submission (LI Linfeng)
+% Build: xelatex Lab7_Linfeng.tex
+%
+% Required content only, as listed on the assignment slides:
+%   1. source code of the JUnit test case (the code under test and the tests written)
+%   2. test report showing all tests passed (100% successful)
+%   3. coverage report showing the coverage (10% or higher line coverage)
+%   4. evaluation of the effectiveness of the test case, with reference to the two reports
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[a4paper,left=2.3cm,right=2.3cm,top=2.7cm,bottom=2.4cm,headheight=22pt,headsep=11pt,footskip=1.1cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Pagella}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{Latin Modern Mono}[Scale=0.92]
+\usepackage{xcolor}
+\definecolor{hkblue}{HTML}{003974}
+\definecolor{hkgold}{HTML}{A68137}
+\definecolor{graytxt}{HTML}{565656}
+\definecolor{lightrule}{HTML}{D9D6D1}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{fancyhdr}
+\usepackage[font=small,labelfont={sf,bf,color=hkblue},textfont=small,justification=raggedright]{caption}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\usepackage{listings}
+
+\hypersetup{colorlinks=true,linkcolor=hkblue,citecolor=hkblue,urlcolor=hkblue,
+  pdftitle={COMP 3111 Lab 7 - Unit Testing},
+  pdfauthor={LI Linfeng},
+  pdfsubject={COMP 3111 Lab 7 - individual unit testing submission}}
+
+% Author details, filled in on the author's explicit instruction for a private repository.
+\newcommand{\studentid}{21151723}
+\newcommand{\studentemail}{lliel@connect.ust.hk}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.5pt plus 1pt minus 0.5pt}
+\tolerance=1400
+\emergencystretch=2.5em
+\widowpenalty=1000
+\clubpenalty=1000
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{4pt}
+
+\titleformat{\section}
+  {\normalfont\sffamily\Large\bfseries\color{hkblue}}{\thesection}{0.55em}{}
+  [{\vspace{-0.55em}\color{hkgold}\rule{\textwidth}{0.9pt}}]
+\titlespacing*{\section}{0pt}{16pt}{11pt}
+\titleformat{\subsection}
+  {\normalfont\sffamily\large\bfseries\color{hkblue}}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{15pt}{6pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{lightrule}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\sffamily\footnotesize\color{graytxt}COMP 3111 \textperiodcentered{} Lab 7 \textperiodcentered{} LI Linfeng}
+\fancyhead[R]{\sffamily\footnotesize\color{graytxt}Lab 7 \textemdash{} Unit Testing}
+\fancyfoot[C]{\sffamily\footnotesize\color{graytxt}\thepage}
+
+\lstdefinestyle{javasrc}{
+  language=Java,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{hkblue}\bfseries,
+  commentstyle=\color{graytxt}\itshape,
+  stringstyle=\color{hkgold},
+  numbers=left,
+  numberstyle=\tiny\color{graytxt},
+  numbersep=8pt,
+  frame=leftline,
+  rulecolor=\color{lightrule},
+  framesep=6pt,
+  breaklines=true,
+  breakatwhitespace=true,
+  breakindent=14pt,
+  showstringspaces=false,
+  tabsize=4,
+  columns=fullflexible,
+  keepspaces=true,
+  captionpos=b,
+  xleftmargin=20pt,
+  framexleftmargin=10pt,
+  aboveskip=8pt,
+  belowskip=6pt
+}
+
+\begin{document}
+
+% ---------------------------------------------------------------------------
+% Identification block (not a separate title page)
+% ---------------------------------------------------------------------------
+\thispagestyle{empty}
+{\sffamily\footnotesize\color{graytxt}COMP 3111 Software Engineering \textperiodcentered{} Group 49
+ \textperiodcentered{} Fall 2026\hfill Individual submission\par}
+\vspace{4pt}
+{\color{lightrule}\rule{\textwidth}{0.6pt}}\par
+\vspace{10pt}
+{\sffamily\Huge\bfseries\color{hkblue}Lab 7 \textemdash{} Unit Testing\par}
+\vspace{6pt}
+{\sffamily\large\color{black!82}JUnit 5 test case for the Admin portal data layer\par}
+\vspace{8pt}
+{\sffamily\normalsize\color{graytxt}
+  LI Linfeng \textperiodcentered{} \studentid{} \textperiodcentered{} \studentemail{} \textperiodcentered{} 29 October 2026\par}
+\vspace{2pt}
+{\color{hkgold}\rule{\textwidth}{1.2pt}}\par
+\vspace{4pt}
+
+% ---------------------------------------------------------------------------
+\section{Source code of the JUnit test case}\label{sec:code}
+
+\subsection{Code under test}
+Four classes of the Admin portal (Task 3), taken verbatim from
+\texttt{app/src/main/java/com/hkust/marketplace/}: the three models whose behaviour the Admin
+screens read and write, and the data service those screens query.
+The Admin controllers are not tested directly: their logic lives in \texttt{private @FXML} methods
+that require an initialised JavaFX toolkit, field injection and a display, and they return
+\texttt{void} with no observable result.
+
+\lstinputlisting[style=javasrc,
+  caption={\texttt{models/Listing.java} --- \texttt{getPriceDisplay()} and \texttt{getTypeDisplay()} are asserted}]
+  {../../app/src/main/java/com/hkust/marketplace/models/Listing.java}
+
+\lstinputlisting[style=javasrc,
+  caption={\texttt{models/Review.java} --- \texttt{isHidden()}/\texttt{setHidden()} are asserted}]
+  {../../app/src/main/java/com/hkust/marketplace/models/Review.java}
+
+\lstinputlisting[style=javasrc,
+  caption={\texttt{models/User.java} --- \texttt{isActive()}/\texttt{setActive()} are asserted}]
+  {../../app/src/main/java/com/hkust/marketplace/models/User.java}
+
+\lstinputlisting[style=javasrc, firstline=16, lastline=306,
+  caption={\texttt{utils/DummyDataService.java}, lines 16--306 (imports and the three constant lists omitted).
+           The five queries and the two update methods used by the Admin screens, plus the seeded demo
+           data the assertions refer to, are all included.}]
+  {../../app/src/main/java/com/hkust/marketplace/utils/DummyDataService.java}
+
+\subsection{Tests written}
+Twelve JUnit 5 tests, one per behaviour, each named \texttt{methodUnderTest\_expectedBehaviour}.
+Every positive assertion is paired with a negative one, so a filter that returned everything (or
+nothing) would still fail.
+
+\lstinputlisting[style=javasrc,
+  caption={\texttt{src/test/java/com/hkust/marketplace/AdminPortalDataTest.java} --- the complete test class}]
+  {../../app/src/test/java/com/hkust/marketplace/AdminPortalDataTest.java}
+
+% ---------------------------------------------------------------------------
+\clearpage
+\section{Test report: all tests passed}\label{sec:testreport}
+
+Twelve tests were run with JUnit Jupiter 5.10.2 through Maven Surefire 3.2.5 on Java 21.0.12 LTS
+(\texttt{cd app} then \texttt{.\textbackslash mvnw.cmd test}); the report below is the content of
+\texttt{app/target/surefire-reports/}.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}r l l r@{}}
+\toprule
+\textbf{\#} & \textbf{Test method} & \textbf{Result} & \textbf{Time} \\
+\midrule
+ 1 & \texttt{getPendingListings\_returnsOnlyListingsAwaitingReview} & PASS & 0.035\,s \\
+ 2 & \texttt{updateListing\_approvedListingLeavesReviewQueue} & PASS & 0.000\,s \\
+ 3 & \texttt{updateListing\_rejectedListingLeavesReviewQueue} & PASS & 0.002\,s \\
+ 4 & \texttt{updateListing\_blankRejectionReasonIsStored\dots} & PASS & 0.001\,s \\
+ 5 & \texttt{getUsersByRole\_returnsOnlyAdminUsers\dots} & PASS & 0.006\,s \\
+ 6 & \texttt{getAllUsers\_returnsSeededUsers} & PASS & 0.003\,s \\
+ 7 & \texttt{getLiveListings\_returnsOnlyLiveListings} & PASS & 0.002\,s \\
+ 8 & \texttt{getListingsBySeller\_isCaseInsensitive} & PASS & 0.005\,s \\
+ 9 & \texttt{getPriceDisplay\_returnsFormattedPriceForEachType} & PASS & 0.003\,s \\
+10 & \texttt{getTypeDisplay\_returnsLabelForEachType} & PASS & 0.004\,s \\
+11 & \texttt{getReviewsForSeller\_hiddenReviewIsExcluded\dots} & PASS & 0.002\,s \\
+12 & \texttt{setActive\_togglesUserActiveFlag} & PASS & 0.001\,s \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Tests run: 12}} & \textbf{12 passed} & \textbf{100\,\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{lstlisting}[style=javasrc, language={}, numbers=none, frame=leftline]
+Test set: com.hkust.marketplace.AdminPortalDataTest
+-------------------------------------------------------------------------------
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.142 s
+\end{lstlisting}
+
+% ---------------------------------------------------------------------------
+\section{Coverage report: \texorpdfstring{16.9\,\%}{16.9\%} line coverage}\label{sec:coverage}
+
+Coverage was measured with JaCoCo 0.8.12, whose agent and report are bound to the \texttt{test}
+phase, so the same \texttt{mvnw test} run produced it
+(\texttt{app/target/site/jacoco/index.html}).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+\textbf{Class} & \textbf{Lines} & \textbf{Line cov.} & \textbf{Branches} & \textbf{Branch cov.} \\
+\midrule
+\texttt{DummyDataService} & 125/153 & 81.7\,\% & 12/30 & 40.0\,\% \\
+\texttt{Listing}          &  34/49  & 69.4\,\% & 9/9   & 100.0\,\% \\
+\texttt{Review}           &  14/22  & 63.6\,\% & ---   & --- \\
+\texttt{User}             &  20/33  & 60.6\,\% & ---   & --- \\
+\texttt{Deal}             &  13/31  & 41.9\,\% & ---   & --- \\
+\texttt{Notification}     &  10/24  & 41.7\,\% & ---   & --- \\
+\texttt{ListingStatus}    &   9/9   & 100.0\,\% & ---  & --- \\
+\texttt{ListingType}      &   4/4   & 100.0\,\% & ---  & --- \\
+\texttt{UserRole}         &   4/4   & 100.0\,\% & ---  & --- \\
+\midrule
+\textbf{Whole project}    & \textbf{233/1382} & \textbf{16.9\,\%} & \textbf{21/262} & \textbf{8.0\,\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The project total of 16.9\,\% line coverage is above the 10\,\% required. The classes the tests target
+directly are covered at 60--82\,\%. \texttt{Deal}, \texttt{Notification} and the three enums are
+covered only incidentally, by the construction of the seeded data inside
+\texttt{DummyDataService.getInstance()}; no assertion targets them. Thirteen classes remain at
+0\,\%: all nine Admin/Buyer/Seller controllers, \texttt{SceneManager}, \texttt{SessionManager} and
+\texttt{MarketplaceApp}.
+
+% ---------------------------------------------------------------------------
+\section{Effectiveness of the test case}\label{sec:evaluation}
+
+\subsection*{What the two reports show}
+
+Section~\ref{sec:testreport} shows twelve tests passing with no failure or error, and
+Section~\ref{sec:coverage} shows 16.9\,\% line coverage with the targeted classes at 60--82\,\%. The
+coverage figure is well above the lab's 10\,\% threshold, but coverage on its own only says which
+lines were executed; the useful question is which defect each test would catch.
+
+\subsection*{Defects the suite would catch}
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]
+  \item \textbf{An approved or rejected listing staying in the review queue.} If
+        \texttt{getPendingListings} stopped filtering by status, the admin would see already-decided
+        items and could approve the same listing twice. Three tests fail in that case, and the
+        positive/negative pair in each one also catches a queue that returns everything.
+  \item \textbf{A hidden review still reaching the seller.} The filter
+        (\texttt{!r.isHidden()}) lives in \texttt{getReviewsForSeller}, one line away from the admin
+        toggle. The test asserts both directions: gone from the seller list, still present in
+        \texttt{getAllReviews} for the admin.
+  \item \textbf{The listing search breaking on upper case.} \texttt{getListingsBySeller} uses
+        \texttt{equalsIgnoreCase}; the test queries \texttt{charlie}, \texttt{CHARLIE} and
+        \texttt{CHarLIe} and compares the returned titles, so replacing it with \texttt{equals} is
+        caught immediately.
+  \item \textbf{Price formatting regressing.} The \texttt{getPriceDisplay} test pins
+        \texttt{"HK\$ 10"}, \texttt{"Borrow"} and \texttt{"Free"}, the two rounding boundaries
+        (9.4 $\rightarrow$ \texttt{"HK\$ 9"}, 9.5 $\rightarrow$ \texttt{"HK\$ 10"}) and the awkward
+        case of a \texttt{SELL} listing with a \texttt{null} price.
+\end{itemize}
+
+\subsection*{Limits, and what the coverage report does not say}
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Writing the tests exposed weaknesses in the tests themselves.} The first version of
+        the live-listing test only asserted that every returned element is \texttt{LIVE}, which an
+        empty result would also satisfy; it now creates one \texttt{LIVE} and one
+        \texttt{PENDING\_REVIEW} listing and asserts membership both ways. Comparing the results of
+        two \texttt{getListingsBySeller} calls with list equality was also hollow --- two empty lists
+        are equal, and \texttt{Listing} has no \texttt{equals} --- so the test now asserts the result
+        is non-empty and compares titles.
+  \item \textbf{High coverage is not correctness.} \texttt{Listing} reports 100\,\% branch coverage
+        from only 49 lines and two branching methods. \texttt{getPriceDisplay} calls
+        \texttt{String.format("\%.0f")}, which follows the JVM default locale, so its output depends
+        on settings the tests do not control. The model also accepts a whitespace-only rejection
+        reason (\texttt{Listing.setRejectionReason}); the test documents that behaviour rather than
+        assuming validation, so if validation is added later the test fails on purpose.
+  \item \textbf{The uncovered classes are the reason the project total is low.} The nine controllers,
+        \texttt{SceneManager} and \texttt{MarketplaceApp} hold about 72\,\% of the project's lines and
+        cannot be reached by a plain JUnit test: their logic is inside \texttt{private @FXML} methods
+        that build JavaFX nodes, show \texttt{Alert} dialogs and switch scenes through
+        \texttt{SceneManager}, and they return \texttt{void}, leaving nothing to assert. Unit testing
+        that layer needs the logic extracted out of the controllers first --- the same refactoring the
+        higher branch-coverage target of Activity~2 requires.
+\end{itemize}
+
+\subsection*{Conclusion}
+
+Within its scope the suite is effective: every method it targets has a happy path and at least one
+boundary or negative case asserted, the twelve tests pass deterministically and independently, and
+the measured line coverage clears the requirement with margin. Its limitation is scope, not
+quality --- the layer carrying most of the code is, in the current architecture, untestable without
+refactoring.
+
+\end{document}

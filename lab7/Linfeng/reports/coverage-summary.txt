@@ -1,0 +1,35 @@
+========================================================================================
+COVERAGE REPORT - COMP 3111 Lab 7 (Individual)
+Tool    : JaCoCo 0.8.12 (prepare-agent + report bound to the test phase)
+Command : cd app && .\mvnw.cmd test    ->  app/target/site/jacoco/index.html
+========================================================================================
+
+CLASS                         LINE COV   LINE %  BRANCH COV  BRANCH %
+----------------------------------------------------------------------------------------
+Deal                          13/31       41.9%      0/0          0.0%
+DummyDataService             125/153      81.7%     12/30        40.0%
+Listing                       34/49       69.4%      9/9        100.0%
+ListingStatus                  9/9       100.0%      0/0          0.0%
+ListingType                    4/4       100.0%      0/0          0.0%
+Notification                  10/24       41.7%      0/0          0.0%
+Review                        14/22       63.6%      0/0          0.0%
+User                          20/33       60.6%      0/0          0.0%
+UserRole                       4/4       100.0%      0/0          0.0%
+----------------------------------------------------------------------------------------
+TOTAL (whole project)        233/1382     16.9%     21/262        8.0%
+========================================================================================
+
+Classes with 0% coverage (not reachable without a JavaFX runtime):
+  - AdminDashboardController                  275 lines,  44 branches
+  - AdminLoginController                       23 lines,  10 branches
+  - BuyerDashboardController                  254 lines,  36 branches
+  - BuyerLoginController                       32 lines,  12 branches
+  - BuyerRegisterController                    51 lines,  12 branches
+  - MarketplaceApp                             10 lines,   0 branches
+  - SceneManager                               56 lines,  10 branches
+  - SellerDashboardController                 269 lines,  57 branches
+  - SellerDashboardController.new Label() {...}    1 lines,   0 branches
+  - SellerLoginController                      30 lines,  12 branches
+  - SellerRegisterController                   32 lines,  16 branches
+  - SessionManager                             10 lines,  14 branches
+  - WelcomeController                          10 lines,   0 branches
