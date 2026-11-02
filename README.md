@@ -80,6 +80,8 @@ Never `git push origin main`, never force-push any branch, and never rewrite a b
 
 **Folders.** One top-level folder per activity or lab, and each of them has its own README. Inside an activity, each member writes only in their own folder; the other members' folders and the shared files (`README.md`, `AGENTS.md`, `group-info.txt`, and the README of each activity or lab) are changed deliberately, not as a side effect.
 
+**Another member's part — ask first, no exceptions.** You must not change anything another member is responsible for without that member's explicit agreement, obtained **before** you start. This is not a formality. Three people share one repository and one grade, so an unannounced change can break work someone is in the middle of, contradict a rule their documents have already committed to, or send two versions of the same rule to the grader. The rule covers their folder inside an activity, the documents they authored (use-case specifications, diagrams, meeting minutes), and the code of their own main task inside `app/` — `app/` is shared by all three of us, so "the file is not in anyone's folder" is **not** a licence to edit their task. Get the agreement first, in writing (an issue, a chat message or a pull-request comment), and record in the pull request what changed, why, and who agreed. A change to another member's part made without that prior agreement is a rule violation: it is reverted rather than merged, and telling the owner afterwards does not make it acceptable.
+
 **What must not be committed.** Build artefacts and intermediate output (`_build/`, `__pycache__/`, `*.aux`, `*.log`, `*.toc`, `*.synctex.gz`), locally generated PDFs, editor folders, and anything holding credentials or personal data. Files that are already committed stay where they are.
 
 **Commits.** English, imperative mood, one concern per commit.
@@ -181,6 +183,8 @@ comp3111-group-project/
 永远不要 `git push origin main`，永远不要 force-push 任何分支，也不要改写已经推送过的分支。
 
 **目录。** 每个 activity 或 lab 一个顶层目录，且各自带一个 README。在 activity 内部，每个人只写自己的目录；别人的目录与共享文件（`README.md`、`AGENTS.md`、`group-info.txt`，以及各 activity / lab 的 README）必须有意识地修改，不能顺手带上。
+
+**别人的部分 —— 先问，没有例外。** 未经该成员在动工**之前**明确同意，不得改动任何由其他成员负责的内容。这不是走形式：三个人共用同一个仓库、同一个分数，一个没打招呼的改动可能打断别人正在写的东西、与其文档里已经定下的规则互相矛盾，或者把同一条规则的两种版本交给助教。范围包括：他们在 activity 下的目录、他们撰写的文档（用例规约、图表、会议纪要），以及 `app/` 中属于他们主任务的代码 —— `app/` 是三人共用的，“这个文件不在任何人的目录里”**不**构成可以改别人任务的理由。必须先取得书面同意（issue、聊天记录或 pull request 评论），并在 pull request 中写明改了什么、为什么改、由谁同意。未经事先同意就改动他人部分属于违反约定：该改动会被回退而不是合并，事后告知本人也不能让它变得可接受。
 
 **不要提交的内容。** 构建产物与中间输出（`_build/`、`__pycache__/`、`*.aux`、`*.log`、`*.toc`、`*.synctex.gz`）、本地生成的 PDF、编辑器目录，以及任何含凭证或个人数据的文件。已经提交的文件保持原样。
 

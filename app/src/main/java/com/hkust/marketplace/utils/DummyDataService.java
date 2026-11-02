@@ -69,6 +69,11 @@ public class DummyDataService {
     }
 
     private void seedData() {
+        /*
+         * 3.1.8 The seeded admin is the only ADMIN account and the only way one is created: there
+         * is no admin registration and admins never appear in the user list (BR-18).
+         * Passwords below are plaintext on purpose - the User constructor hashes them (2.1.5).
+         */
         // Admin
         User admin = new User("admin", "System Admin", "admin123", UserRole.ADMIN);
         admin.setFullName("HKUST Marketplace Admin");

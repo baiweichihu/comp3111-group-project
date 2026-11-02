@@ -27,6 +27,16 @@ This part requires, inside the repository:
 - JavaDoc for the implemented tasks;
 - supplementary notes in any format (PDF, slides, linked pages, screen recording): system characteristics, the "wow" factors, analysis of the algorithms, justifications for recommendation results, assumptions and limitations.
 
+**When the screenshots are taken.** Once, before submission — not task by task. The task sheet lists "screenshots of the execution of the application showing sample inputs and outputs" as one delivery artefact among several; progress is recorded by the backlog, the burn-down chart and the commit log, not by screenshots. Take them in the integration week, once every portal runs end to end, and retake them if the code changes afterwards.
+
+Organise them by capability rather than by task number, so that they show the system working as a whole: one complete flow (browse → listing detail → offer → deal → rating) says more than one picture per page.
+
+A single still cannot show more than one step, so:
+
+- a failed action can carry both input and output in one picture — the rejected value stays in the field and the message appears below it;
+- a successful action usually replaces the screen, so its input goes in the caption instead;
+- when a flow needs several steps, splice the pictures and label them (a), (b), … or record a short screen capture. The task sheet allows "screen capture, video clip" for the supplementary notes.
+
 ## 3. Plan of work — sprint, backlog, Gantt chart, burn-down chart
 
 ### Timeline
@@ -145,6 +155,16 @@ COMP 3111 F2026 的 Activity 2 分两部分。**文档部分**是一份由组长
 - 覆盖率报告，分支覆盖超过 65%；
 - 已实现任务的 JavaDoc；
 - 补充说明（格式不限：PDF、PPT、在线页面、录屏均可）：系统特性、亮点（WoW factors）、算法分析、推荐结果的依据、假设与局限。
+
+**截图的时机。** 交付前统一截一次，不按任务分批。任务书要求的「应用运行截图，含示例输入与输出」是交付物之一，进度留痕由 backlog、燃尽图与 commit log 负责，不靠截图。截取时间放在整合周，待三个门户的流程都能端到端跑通之后再进行；若之后又改了代码，需要重截。
+
+截图按系统能力组织，而不是按任务编号，以体现系统整体可用：一条完整流程（浏览 → 商品详情 → 报价 → 成交 → 评价）比每页一张更能说明问题。
+
+一张静态图承载不了多个动作，因此：
+
+- 失败动作可以让输入与输出出现在同一张图里 —— 被拒绝的值仍留在输入框，提示显示在下方；
+- 成功动作通常会切走当前界面，其输入写入图注；
+- 需要体现多个步骤时，把若干张图拼接并标注 (a)、(b)……，或录一段简短屏幕录像；任务书对补充说明明确允许「录屏、视频片段」。
 
 ## 三、工作安排 —— sprint、backlog、甘特图、燃尽图
 
