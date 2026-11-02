@@ -1,5 +1,7 @@
 package com.hkust.marketplace.models;
 
+import com.hkust.marketplace.utils.PasswordHasher;
+
 import java.time.LocalDateTime;
 
 /**
@@ -9,7 +11,8 @@ import java.time.LocalDateTime;
 public class User {
     private String username;
     private String fullName;
-    private String passwordHash; // In real app: never store plaintext
+    /** PBKDF2 hash of the password, never the password itself (BR-4). */
+    private String passwordHash;
     private UserRole role;
     private String residenceHall;   // Buyer optional
     private String bio;             // Seller optional
@@ -23,11 +26,25 @@ public class User {
         this.createdAt = LocalDateTime.now();
     }
 
+    /**
+     * Creates an account whose password is hashed before it is stored (BR-4).
+     *
+     * <p>{@code password} is the raw password, not a hash. Hashing happens here rather than in the
+     * register controllers so that every caller -- the seed data, buyer registration, seller
+     * registration and the tests -- keeps passing plaintext and still ends up with a hash in the
+     * store. A caller that already holds a hash must use {@link #setPasswordHash(String)} instead.
+     *
+     * @param username the unique login name, unique across all three roles
+     * @param fullName the display name
+     * @param password the raw password, hashed with {@link PasswordHasher#hash(String)}
+     * @param role     the account type
+     */
     public User(String username, String fullName, String password, UserRole role) {
         this();
         this.username = username;
         this.fullName = fullName;
-        this.passwordHash = password; // Demo only – in production hash it!
+        /* 2.1.5 Hash on the way in, so no caller can store a raw password (BR-4). */
+        this.passwordHash = PasswordHasher.hash(password);
         this.role = role;
     }
 
@@ -38,6 +55,11 @@ public class User {
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }
 
+    /*
+     * 2.1.5 / 3.3 / 3.4 setPasswordHash takes a hash, never a raw password. The two admin flows
+     * that change a password still need a setRawPassword(raw) helper that hashes first; strength
+     * checks stay in checkPasswordStrength so the rules do not end up in two places.
+     */
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
 

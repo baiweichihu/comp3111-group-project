@@ -1,46 +1,43 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.*?>
-<?import javafx.scene.image.Image?>
-<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.image.*?>
 <?import javafx.scene.layout.*?>
 
-<StackPane xmlns:fx="http://javafx.com/fxml"
-           fx:controller="com.hkust.marketplace.controllers.admin.AdminLoginController"
-           styleClass="welcome-bg" prefWidth="1200" prefHeight="780">
+<StackPane prefHeight="780" prefWidth="1200" styleClass="welcome-bg" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.hkust.marketplace.controllers.admin.AdminLoginController">
 
-    <VBox alignment="CENTER" spacing="0" maxWidth="420">
+    <!-- 3.1.1 Sign-in only: no registration entry on this screen (BR-18). The layout mirrors
+         BuyerLoginView and SellerLoginView apart from the missing sign-up link. -->
+
+    <VBox alignment="CENTER" maxWidth="420" spacing="0">
         <VBox alignment="CENTER" spacing="18" styleClass="auth-pane">
             <HBox alignment="CENTER" spacing="12">
                 <ImageView fitHeight="50" fitWidth="34" preserveRatio="true">
                     <image>
-                        <Image url="@../../images/hkust_logo.png"/>
+                        <Image url="@../../images/hkust_logo.png" />
                     </image>
                 </ImageView>
-                <Label text="Admin Login" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #2e7d32;"/>
+                <Label style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #2e7d32;" text="Admin Login" />
             </HBox>
 
-            <Label text="Administrator access only — no public registration"
-                   style="-fx-text-fill: #5a5a7a; -fx-font-size: 13px;" wrapText="true"/>
+            <Label style="-fx-text-fill: #5a5a7a; -fx-font-size: 13px;" text="Administrator access only — no public registration" wrapText="true" />
 
             <VBox spacing="6">
-                <Label text="Username" style="-fx-font-weight: 600;"/>
-                <TextField fx:id="usernameField" promptText="admin" prefHeight="40"/>
+                <Label style="-fx-font-weight: 600;" text="Username" />
+                <TextField fx:id="usernameField" prefHeight="40" promptText="admin" />
             </VBox>
             <VBox spacing="6">
-                <Label text="Password" style="-fx-font-weight: 600;"/>
-                <PasswordField fx:id="passwordField" promptText="Enter password" prefHeight="40"/>
+                <Label style="-fx-font-weight: 600;" text="Password" />
+                <!-- 3.1.7 Enter in the password field runs the same handler as the button. The
+                     username field deliberately has none, so the two paths cannot diverge. -->
+                <PasswordField fx:id="passwordField" onAction="#handleLogin" prefHeight="40" promptText="Enter password" />
             </VBox>
 
-            <Label fx:id="errorLabel" text="" style="-fx-text-fill: #c62828; -fx-font-size: 13px;"
-                   wrapText="true" managed="false" visible="false"/>
+            <Label fx:id="errorLabel" managed="false" style="-fx-text-fill: #c62828; -fx-font-size: 13px;" text="" visible="false" wrapText="true" />
 
-            <Button text="Login as Admin" styleClass="btn-success" onAction="#handleLogin"
-                    prefWidth="Infinity" prefHeight="42"/>
+            <Button onAction="#handleLogin" prefHeight="42" prefWidth="Infinity" styleClass="btn-success" text="Login as Admin" />
 
-            <Hyperlink text="← Back to Welcome" onAction="#goWelcome"/>
+            <Hyperlink onAction="#goWelcome" text="← Back to Welcome" />
         </VBox>
-        <Label text="Seeded credential: admin / admin123"
-               style="-fx-text-fill: #a0b8d0; -fx-font-size: 12px; -fx-padding: 12 0 0 0;"/>
     </VBox>
 </StackPane>
