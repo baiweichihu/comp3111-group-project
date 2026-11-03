@@ -143,13 +143,17 @@ public class DummyDataService {
 
         // Sample notifications
         notifications.add(new Notification("alice", "Offer Accepted",
-                "Charlie accepted your offer of HK$160 for Calculus Textbook.", "Offer"));
+                "Charlie accepted your offer of HK$160 for Calculus Textbook.",
+                NotificationCategory.OFFER));
         notifications.add(new Notification("charlie", "New Offer Received",
-                "Alice offered HK$160 for your Calculus Textbook.", "Offer"));
+                "Alice offered HK$160 for your Calculus Textbook.",
+                NotificationCategory.OFFER));
         notifications.add(new Notification("diana", "Listing Pending",
-                "Your Mini Fridge listing is awaiting admin review.", "System"));
+                "Your Mini Fridge listing is awaiting admin review.",
+                NotificationCategory.LISTING));
         notifications.add(new Notification("admin", "New Listing Submitted",
-                "Diana submitted 'Mini Fridge' for review.", "System"));
+                "Diana submitted 'Mini Fridge' for review.",
+                NotificationCategory.SUBMISSION));
 
         // Sample review
         Review r1 = new Review();
@@ -257,6 +261,17 @@ public class DummyDataService {
         return new ArrayList<>(deals);
     }
 
+    /* 1.2.4 Every deal the user took part in, on either side (UC-A2 step 6, admin user detail). */
+    public List<Deal> getDealsForUser(String username) {
+        if (username == null) {
+            return new ArrayList<>();
+        }
+        return deals.stream()
+                .filter(d -> username.equalsIgnoreCase(d.getBuyerUsername())
+                        || username.equalsIgnoreCase(d.getSellerUsername()))
+                .collect(Collectors.toList());
+    }
+
     public void addDeal(Deal deal) {
         if (deal.getId() == null) {
             deal.setId("D" + dealIdCounter.getAndIncrement());
@@ -288,6 +303,26 @@ public class DummyDataService {
 
     public List<Review> getAllReviews() {
         return new ArrayList<>(reviews);
+    }
+
+    /* 1.2.14 Reviews a seller received, hidden ones included, because the admin must see them (BR-28). */
+    public List<Review> getReviewsReceivedBy(String username) {
+        if (username == null) {
+            return new ArrayList<>();
+        }
+        return reviews.stream()
+                .filter(r -> username.equalsIgnoreCase(r.getSellerUsername()))
+                .collect(Collectors.toList());
+    }
+
+    /* 1.2.4 Reviews a user wrote as a buyer (UC-A2 step 6, admin user detail). */
+    public List<Review> getReviewsWrittenBy(String username) {
+        if (username == null) {
+            return new ArrayList<>();
+        }
+        return reviews.stream()
+                .filter(r -> username.equalsIgnoreCase(r.getBuyerUsername()))
+                .collect(Collectors.toList());
     }
 
     public void addReview(Review r) {

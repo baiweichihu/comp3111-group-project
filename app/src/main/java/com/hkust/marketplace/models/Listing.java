@@ -23,6 +23,8 @@ public class Listing {
     private String sellerFullName;
     private LocalDateTime postedAt;
     private LocalDateTime reviewedAt;
+    /* 1.1.4 Administrator who approved or rejected the submission (UC-A1 step 4.1.10). */
+    private String reviewedBy;
     private String rejectionReason;
     private int viewCount;
     private List<String> photoPaths = new ArrayList<>(); // Demo: placeholder paths
@@ -76,6 +78,9 @@ public class Listing {
     public LocalDateTime getReviewedAt() { return reviewedAt; }
     public void setReviewedAt(LocalDateTime reviewedAt) { this.reviewedAt = reviewedAt; }
 
+    public String getReviewedBy() { return reviewedBy; }
+    public void setReviewedBy(String reviewedBy) { this.reviewedBy = reviewedBy; }
+
     public String getRejectionReason() { return rejectionReason; }
     public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
 
@@ -100,6 +105,19 @@ public class Listing {
             case SELL -> "For Sale";
             case LEND -> "For Lending";
             case GIVEAWAY -> "Giveaway";
+        };
+    }
+
+    public String getStatusDisplay() {
+        return switch (status) {
+            case PENDING_REVIEW -> "Pending Review";
+            case LIVE -> "Live";
+            case REJECTED -> "Rejected";
+            case RESERVED -> "Reserved";
+            case SOLD -> "Sold";
+            case LENT -> "Lent";
+            case GIVEN -> "Given";
+            case REMOVED -> "Removed";
         };
     }
 }

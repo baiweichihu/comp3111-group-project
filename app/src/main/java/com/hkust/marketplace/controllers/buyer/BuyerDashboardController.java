@@ -324,7 +324,7 @@ public class BuyerDashboardController {
                 Label msg = new Label(n.getMessage());
                 msg.setStyle("-fx-text-fill: #5a5a7a; -fx-font-size: 13px;");
                 msg.setWrapText(true);
-                Label meta = new Label(n.getCategory() + " · " +
+                Label meta = new Label(n.getCategoryLabel() + " · " +
                         n.getTimestamp().format(DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm")));
                 meta.setStyle("-fx-text-fill: #9aa0b0; -fx-font-size: 11px;");
                 item.getChildren().addAll(title, msg, meta);
