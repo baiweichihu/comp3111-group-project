@@ -26,18 +26,22 @@ Use Case / Brief Description / Use-case Diagram
 
 ---
 
-## R3 · 用例按业务流程合并，不按屏幕拆
+## R3 · 一个 task 一个用例
 
-依据COMP3111课上练习九 `E09.pdf`：Citygas 一个完整计费系统，答案只有 3 个用例（`Bill Customer` / `Process Payment` / `Terminate Account`）。
+2026-11-03 的 Activity 1 评分反馈否掉了先前「按业务目标合并」的做法：
 
-- 一个用例 = actor 的**一个业务目标**，不是一屏、不是一个子任务。
-- 同一流程内的变体用 Basic Flow 的分支表达，**不拆成多个用例**。
-- 一个用例**可以服务多个 actor**（Citygas 的 `Bill Customer` 就是）。
-- 屏幕类操作（浏览、查看详情、查看通知、查看历史、改资料）**不单独成用例**，是别的用例的步骤。
-- 用例之间**允许有先后依赖**（没有已成交的交易就没法评价卖家）。依赖写成 Precondition，不是合并或拆分的理由。
-- 「有的客户会做、有的不会做」= Basic Flow 的一个分支或一条 Alternative Flow，不是新用例。
-- 判据只有四条，全中才拆：① 有自己的触发事件；② 结束时留下一个单独可观测的业务结果；③ 能脱离别的用例单独开始并单独结束；④ 不是另一个用例的某一步。
-- 本项目据此把「挂牌」与「议价 + 交接」分成两个用例：`UC-S1 Provide Item` 在物品挂牌后结束，`UC-C5 Fulfil Deal` 从一条请求存在开始、到 deal 进入终态结束。两者是 Buyer 与 Seller 之间的同一场交易，所以 `Fulfil Deal` 为双方共享的一个椭圆。
+> Your use case diagram is not correct; you have merged a lot of actions into 1 action, which is not correct; also seller->rate seller should not be an action.
+
+用例粒度据此改为任务粒度。
+
+- 一个 `requirements.md` 里的 task 对应图上一个椭圆。共 26 个：25 个 task，加 `Chat`（Project Brief 有要求、无 task 编号）。
+- 两个 task **不共用一个椭圆**。评价卖家（1.9）与处理已收到的评价（2.8）都涉及同一条 review 记录，但分属两个 actor 的两个目标，是两个椭圆。
+- 一个 task **不拆成两个椭圆**。task 内部的步骤是 Basic Flow 的分支：2.3 的三种挂牌类型、1.4 的 offer / borrow / claim、3.2 的队列 / 详情 / 通过 / 拒绝 / 理由。
+- 用例之间**不画任何关系**（R1）。先后依赖写成 Precondition。
+- **只有发起该用例的 actor 与它相连。** 被动参与的一方另立属于自身目标的用例：卖家不连 `Rate Seller`，而连 `Handle Reviews`。
+- 共享用例只剩 `Chat`：一个椭圆，Buyer 与 Seller 各连一条。
+- 四条判据（有自己的触发事件、留下可观测结果、可脱离别的用例独立开始与结束、不是别的用例的一步）只用于判断一个 task 内部是否还要细分，**不再用于把多个 task 合成一个椭圆**。评分单位是 task，粒度以 task 为准。
+- 规约仍按角色与业务目标组织（6 / 6 / 5 份），一份规约覆盖多个椭圆。椭圆到规约章节的对应写在 `Linfeng/use-case-list.md` 与提交件第 1 节的表里。
 
 ---
 

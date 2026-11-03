@@ -165,27 +165,45 @@ This submission PDF, assembly and typesetting & --- & LI Linfeng \\
 \clearpage
 \part{Team deliverables}
 \section{Use-case diagram}\label{sec:usecase}
-The system has three actors --- Buyer, Seller, and Admin --- and ten use cases. A
-use case is one business goal of an actor, not one screen: six of the ten are played by more
-than one actor, and each of those is drawn as a single oval with an association from every
-actor that takes part in it.
+The system has three actors --- Buyer, Seller, and Admin --- and twenty-six use
+cases: one for each of the twenty-five tasks of the brief, plus Chat, which the Project Brief
+requires and no task number covers. Twenty-five of the ovals belong to a single actor. Chat is
+the only shared one; it appears once, with an association from the buyer and one from the
+seller. The last column of the table gives the section and the activity that specify each
+oval.
 \par\addvspace{3pt}{\small
-\begin{tabular}{@{}p{1.45cm}>{\raggedright\arraybackslash}p{3.25cm}%
->{\raggedright\arraybackslash\hyphenpenalty=10000\exhyphenpenalty=10000}p{3.45cm}%
->{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.3cm}@{}}
+\begin{tabular}{@{}p{1.35cm}>{\raggedright\arraybackslash}p{3.3cm}%
+>{\raggedright\arraybackslash}p{2.35cm}p{1.35cm}%
+>{\raggedright\arraybackslash\hyphenpenalty=10000\exhyphenpenalty=10000}p{6.2cm}@{}}
 \toprule
-\textbf{ID} & \textbf{Use case} & \textbf{Actors} & \textbf{Tasks covered} & \textbf{Specified in} \\
+\textbf{ID} & \textbf{Use case} & \textbf{Actor} & \textbf{Task} & \textbf{Where it is specified} \\
 \midrule
-\texttt{UC-C1} & Manage Account & Buyer, Seller, Admin & 1.1, 1.2, 1.6; 2.1, 2.2, 2.6; 3.1, 3.4 & 6.1, 7.1, 8.1 \\
-\texttt{UC-C2} & View Notifications & Buyer, Seller, Admin & 1.7; 2.7; 3.6 & 6.2, 7.2, 8.2 \\
-\texttt{UC-C3} & Chat & Buyer, Seller & Project Brief; 2.5 & 6.3, 7.3 \\
-\texttt{UC-C4} & Rate Seller & Buyer, Seller & 1.9; 2.9 & 6.4, 7.4 \\
-\texttt{UC-C5} & Fulfil Deal & Buyer, Seller & 1.5, 1.8; 2.5 & 6.5, 7.5 \\
-\texttt{UC-B1} & Acquire Item & Buyer & 1.3, 1.4 & 6.6 \\
-\texttt{UC-S1} & Provide Item & Seller & 2.3, 2.4, 2.8 & 7.6 \\
-\texttt{UC-A1} & Administer Listings & Admin & 3.2, 3.7 & 8.3 \\
-\texttt{UC-A2} & Administer Users & Admin & 3.3 & 8.4 \\
-\texttt{UC-A3} & Monitor Platform & Admin & 3.5, 3.8, Project Brief & 8.5 \\
+\texttt{UC-B01} & Register & Buyer & 1.1 & 6.1, REGISTER \\
+\texttt{UC-B02} & Log In & Buyer & 1.2 & 6.1, SIGN IN \\
+\texttt{UC-B03} & Browse Listings & Buyer & 1.3 & 6.6, steps 1--4 \\
+\texttt{UC-B04} & Send Offer or Claim & Buyer & 1.4 & 6.6, step 5 \\
+\texttt{UC-B05} & Track My Deals & Buyer & 1.5 & 6.5, MY DEALS \\
+\texttt{UC-B06} & Manage Profile & Buyer & 1.6 & 6.1, EDIT PROFILE \\
+\texttt{UC-B07} & View Notifications & Buyer & 1.7 & 6.2 \\
+\texttt{UC-B08} & View Deal History & Buyer & 1.8 & 6.5, HISTORY \\
+\texttt{UC-B09} & Rate Seller & Buyer & 1.9 & 6.4 \\
+\texttt{UC-S01} & Register & Seller & 2.1 & 7.1, REGISTER \\
+\texttt{UC-S02} & Log In & Seller & 2.2 & 7.1, SIGN IN \\
+\texttt{UC-S03} & Create Listing & Seller & 2.3 & 7.6, CREATE \\
+\texttt{UC-S04} & Manage My Listings & Seller & 2.4 & 7.6, MAINTAIN \\
+\texttt{UC-S05} & Manage Profile & Seller & 2.5 & 7.1, EDIT PROFILE \\
+\texttt{UC-S06} & View Notifications & Seller & 2.6 & 7.2 \\
+\texttt{UC-S07} & View Statistics & Seller & 2.7 & 7.6, VIEW STATS \\
+\texttt{UC-S08} & Handle Reviews & Seller & 2.8 & 7.4 \\
+\texttt{UC-A01} & Log In & Admin & 3.1 & 8.1, SIGN IN \\
+\texttt{UC-A02} & Review a Listing & Admin & 3.2 & 8.3, REVIEW \\
+\texttt{UC-A03} & Manage Users & Admin & 3.3 & 8.4 \\
+\texttt{UC-A04} & Manage Own Profile & Admin & 3.4 & 8.1, EDIT PROFILE \\
+\texttt{UC-A05} & View All Deals & Admin & 3.5 & 8.5, DEALS \\
+\texttt{UC-A06} & View Notifications & Admin & 3.6 & 8.2 \\
+\texttt{UC-A07} & Manage All Listings & Admin & 3.7 & 8.3, BROWSE ALL \\
+\texttt{UC-A08} & View Seller Ratings & Admin & 3.8 & 8.5, RATINGS \\
+\texttt{UC-X01} & Chat & Buyer, Seller & Brief & 6.3, 7.3 \\
 \bottomrule
 \end{tabular}
 }\par\addvspace{8pt}
@@ -199,9 +217,11 @@ inside the use case that owns it.
 \clearpage
 \begin{figure}[H]
   \centering
-  \includegraphics[height=0.80\textheight,keepaspectratio]{_build/use-case-diagram-crop.png}
-  \caption{Use-case diagram of the HKUST Marketplace: three actors and ten use cases. Each
-  association is drawn as an arrow from the actor to the use case.}
+  \includegraphics[width=\textwidth,height=0.86\textheight,keepaspectratio]{_build/use-case-diagram-crop.png}
+  \caption{Use-case diagram of the HKUST Marketplace: three actors and twenty-six use cases,
+  one per task of the brief plus Chat. Each association is drawn as an arrow from the actor to
+  the use case. The three frames are the same system, drawn once per actor so that every actor
+  stays outside the system boundary.}
   \label{fig:usecase}
 \end{figure}
 \clearpage
@@ -320,18 +340,21 @@ ListingReportStatus & Open, Dismissed, Actioned \\
 \subsection{The template}
 Style 1 from the course handout. A specification has a basic flow and alternative flows. Extension points are written in \texttt{\{braces\}}. There is no Subflows section.\par
 Every specification in this project also has Actor, Preconditions, and Postconditions, so the three members describe use cases the same way. Alternative flows are marked \textbf{variant} (a normal choice or a different success path) or \textbf{exception} (a rejection or a failure).\par
-\subsection{Granularity: one oval per business goal}
-A use case is one business goal of an actor, not one screen and not one sub-task.
-An interaction is written as a use case of its own only when it has its own trigger, leaves
-its own observable result, can start and end on its own, and is not a step of another use
-case. Screen-level actions --- browsing, opening a detail page, reading notifications, editing
-the profile --- are steps inside a use case. A variant that only some actors perform is a
-branch of the basic flow or an alternative flow, not an additional oval. A use case may serve
-more than one actor, and use cases may depend on one another; such a dependency is written as
-a precondition, never as a relation between two ovals.
+\subsection{Granularity: one oval per task}
+The diagram carries one oval per task of the brief, plus Chat. A task is never
+split between two ovals and two tasks never share one: rating a seller (Task 1.9) and
+handling the reviews a seller receives (Task 2.8) are the goals of two different actors and
+are therefore two ovals, even though both concern one review record. The steps that a task is
+made of stay inside its oval --- the three listing types of Task 2.3, the offer, the borrow
+request and the claim of Task 1.4, and the queue, the detail view, the approval, the rejection
+and the reason field of Task 3.2 are branches of one flow each.
+
+The specifications group the ovals of one actor into one document per business goal, so a
+single specification covers several ovals; the last column of the table in Section~1 gives the
+correspondence between an oval and the section that specifies it.
 \subsection{No relationships between use cases}
-The ten use cases of Figure~\ref{fig:usecase} are independent: there is no
-\texttt{<<include>>}, no \texttt{<<extend>>}, and no generalization between them, and no
+The twenty-six use cases of Figure~\ref{fig:usecase} are independent: there is
+no \texttt{<<include>>}, no \texttt{<<extend>>}, and no generalization between them, and no
 subflow section is written. Every specification keeps the same extra headings --- Actor,
 Preconditions, Postconditions --- and every alternative flow is marked \emph{variant} or
 \emph{exception}, so the three parts describe use cases the same way.

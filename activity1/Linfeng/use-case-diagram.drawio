@@ -1,259 +1,403 @@
-<mxfile host="app.diagrams.net" agent="CodeBuddy" version="24.7.17" type="device">
+<mxfile host="app.diagrams.net" agent="build_use_case_diagram.py" version="24.7.17" type="device">
   <diagram id="uc-all" name="1-All roles">
-    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="1060" math="0" shadow="0">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="990" pageHeight="810" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="all-title" value="HKUST Marketplace — Use-Case Diagram (Activity 1)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="60" y="36" width="640" height="30" as="geometry" />
+          <mxGeometry x="90" y="24" width="640" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="all-sub" value="3 actors · 10 use cases" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontColor=#52606D;" vertex="1" parent="1">
-          <mxGeometry x="60" y="68" width="640" height="20" as="geometry" />
+        <mxCell id="all-sub" value="3 actors · 26 use cases · one use case per task" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontColor=#52606D;" vertex="1" parent="1">
+          <mxGeometry x="90" y="56" width="640" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="all-sys" value="HKUST Marketplace" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#4D4D4D;strokeWidth=2;verticalAlign=top;align=center;fontStyle=1;fontSize=14;spacingTop=8;" vertex="1" parent="1">
-          <mxGeometry x="470" y="100" width="320" height="900" as="geometry" />
+        <mxCell id="all-sys-buyer" value="HKUST Marketplace" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#4D4D4D;strokeWidth=2;verticalAlign=top;align=center;fontStyle=1;fontSize=14;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="130" y="130" width="190" height="650" as="geometry" />
+        </mxCell>
+        <mxCell id="all-sys-seller" value="HKUST Marketplace" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#4D4D4D;strokeWidth=2;verticalAlign=top;align=center;fontStyle=1;fontSize=14;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="450" y="130" width="190" height="650" as="geometry" />
+        </mxCell>
+        <mxCell id="all-sys-admin" value="HKUST Marketplace" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#4D4D4D;strokeWidth=2;verticalAlign=top;align=center;fontStyle=1;fontSize=14;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="770" y="130" width="190" height="650" as="geometry" />
         </mxCell>
         <mxCell id="all-buyer" value="Buyer" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=13;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="190" y="290" width="40" height="70" as="geometry" />
+          <mxGeometry x="50" y="403" width="40" height="70" as="geometry" />
         </mxCell>
         <mxCell id="all-seller" value="Seller" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=13;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="190" y="430" width="40" height="70" as="geometry" />
+          <mxGeometry x="370" y="374" width="40" height="70" as="geometry" />
         </mxCell>
         <mxCell id="all-admin" value="Admin" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=13;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="190" y="640" width="40" height="70" as="geometry" />
+          <mxGeometry x="690" y="345" width="40" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="all-c1" value="UC-C1  Manage Account" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="140" width="220" height="64" as="geometry" />
+        <mxCell id="all-uc-x01" value="UC-X01&lt;br&gt;Chat" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="150" y="150" width="150" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="all-c2" value="UC-C2  View Notifications" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="228" width="220" height="64" as="geometry" />
+        <mxCell id="all-uc-b01" value="UC-B01&lt;br&gt;Register" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="150" y="208" width="150" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="all-c3" value="UC-C3  Chat" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="316" width="220" height="64" as="geometry" />
+        <mxCell id="all-uc-b02" value="UC-B02&lt;br&gt;Log In" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="150" y="266" width="150" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="all-c4" value="UC-C4  Rate Seller" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="404" width="220" height="64" as="geometry" />
+        <mxCell id="all-uc-b03" value="UC-B03&lt;br&gt;Browse Listings" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="150" y="324" width="150" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="all-c5" value="UC-C5  Fulfil Deal" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="492" width="220" height="64" as="geometry" />
+        <mxCell id="all-uc-b04" value="UC-B04&lt;br&gt;Send Offer or Claim" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="150" y="382" width="150" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="all-b1" value="UC-B1  Acquire Item" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="580" width="220" height="64" as="geometry" />
+        <mxCell id="all-uc-b05" value="UC-B05&lt;br&gt;Track My Deals" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="150" y="440" width="150" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="all-s1" value="UC-S1  Provide Item" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="668" width="220" height="64" as="geometry" />
+        <mxCell id="all-uc-b06" value="UC-B06&lt;br&gt;Manage Profile" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="150" y="498" width="150" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="all-a1" value="UC-A1  Administer Listings" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="756" width="220" height="64" as="geometry" />
+        <mxCell id="all-uc-b07" value="UC-B07&lt;br&gt;View Notifications" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="150" y="556" width="150" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="all-a2" value="UC-A2  Administer Users" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="844" width="220" height="64" as="geometry" />
+        <mxCell id="all-uc-b08" value="UC-B08&lt;br&gt;View Deal History" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="150" y="614" width="150" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="all-a3" value="UC-A3  Monitor Platform" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="932" width="220" height="64" as="geometry" />
+        <mxCell id="all-uc-b09" value="UC-B09&lt;br&gt;Rate Seller" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="150" y="672" width="150" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="all-e01" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-buyer" target="all-c1">
+        <mxCell id="all-uc-s01" value="UC-S01&lt;br&gt;Register" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="470" y="208" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="all-uc-s02" value="UC-S02&lt;br&gt;Log In" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="470" y="266" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="all-uc-s03" value="UC-S03&lt;br&gt;Create Listing" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="470" y="324" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="all-uc-s04" value="UC-S04&lt;br&gt;Manage My Listings" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="470" y="382" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="all-uc-s05" value="UC-S05&lt;br&gt;Manage Profile" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="470" y="440" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="all-uc-s06" value="UC-S06&lt;br&gt;View Notifications" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="470" y="498" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="all-uc-s07" value="UC-S07&lt;br&gt;View Statistics" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="470" y="556" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="all-uc-s08" value="UC-S08&lt;br&gt;Handle Reviews" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="470" y="614" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="all-uc-a01" value="UC-A01&lt;br&gt;Log In" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="790" y="150" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="all-uc-a02" value="UC-A02&lt;br&gt;Review a Listing" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="790" y="208" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="all-uc-a03" value="UC-A03&lt;br&gt;Manage Users" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="790" y="266" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="all-uc-a04" value="UC-A04&lt;br&gt;Manage Own Profile" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="790" y="324" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="all-uc-a05" value="UC-A05&lt;br&gt;View All Deals" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="790" y="382" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="all-uc-a06" value="UC-A06&lt;br&gt;View Notifications" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="790" y="440" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="all-uc-a07" value="UC-A07&lt;br&gt;Manage All Listings" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="790" y="498" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="all-uc-a08" value="UC-A08&lt;br&gt;View Seller Ratings" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="790" y="556" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="all-e01" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-buyer" target="all-uc-x01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="all-e02" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-buyer" target="all-c2">
+        <mxCell id="all-e02" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-buyer" target="all-uc-b01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="all-e03" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-buyer" target="all-c3">
+        <mxCell id="all-e03" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-buyer" target="all-uc-b02">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="all-e04" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-buyer" target="all-c4">
+        <mxCell id="all-e04" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-buyer" target="all-uc-b03">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="all-e05" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-buyer" target="all-c5">
+        <mxCell id="all-e05" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-buyer" target="all-uc-b04">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="all-e06" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-buyer" target="all-b1">
+        <mxCell id="all-e06" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-buyer" target="all-uc-b05">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="all-e07" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-seller" target="all-c1">
+        <mxCell id="all-e07" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-buyer" target="all-uc-b06">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="all-e08" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-seller" target="all-c2">
+        <mxCell id="all-e08" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-buyer" target="all-uc-b07">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="all-e09" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-seller" target="all-c3">
+        <mxCell id="all-e09" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-buyer" target="all-uc-b08">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="all-e10" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-seller" target="all-c4">
+        <mxCell id="all-e10" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-buyer" target="all-uc-b09">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="all-e11" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-seller" target="all-c5">
+        <mxCell id="all-e11" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-seller" target="all-uc-x01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="all-e12" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-seller" target="all-s1">
+        <mxCell id="all-e12" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-seller" target="all-uc-s01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="all-e13" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-admin" target="all-c1">
+        <mxCell id="all-e13" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-seller" target="all-uc-s02">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="all-e14" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-admin" target="all-c2">
+        <mxCell id="all-e14" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-seller" target="all-uc-s03">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="all-e15" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-admin" target="all-a1">
+        <mxCell id="all-e15" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-seller" target="all-uc-s04">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="all-e16" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-admin" target="all-a2">
+        <mxCell id="all-e16" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-seller" target="all-uc-s05">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="all-e17" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-admin" target="all-a3">
+        <mxCell id="all-e17" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-seller" target="all-uc-s06">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="all-e18" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-seller" target="all-uc-s07">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="all-e19" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-seller" target="all-uc-s08">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="all-e20" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-admin" target="all-uc-a01">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="all-e21" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-admin" target="all-uc-a02">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="all-e22" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-admin" target="all-uc-a03">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="all-e23" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-admin" target="all-uc-a04">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="all-e24" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-admin" target="all-uc-a05">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="all-e25" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-admin" target="all-uc-a06">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="all-e26" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-admin" target="all-uc-a07">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="all-e27" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="all-admin" target="all-uc-a08">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
   <diagram id="uc-buyer" name="2-Buyer">
-    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="760" math="0" shadow="0">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="560" pageHeight="780" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="b-title" value="Buyer — use cases" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="60" y="36" width="480" height="30" as="geometry" />
+          <mxGeometry x="50" y="24" width="480" height="30" as="geometry" />
         </mxCell>
         <mxCell id="b-sys" value="HKUST Marketplace" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#4D4D4D;strokeWidth=2;verticalAlign=top;align=center;fontStyle=1;fontSize=14;spacingTop=8;" vertex="1" parent="1">
-          <mxGeometry x="470" y="100" width="320" height="570" as="geometry" />
+          <mxGeometry x="120" y="110" width="400" height="630" as="geometry" />
         </mxCell>
         <mxCell id="b-actor" value="Buyer" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=13;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="190" y="360" width="40" height="70" as="geometry" />
+          <mxGeometry x="50" y="403" width="40" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="b-c1" value="UC-C1  Manage Account" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="140" width="220" height="64" as="geometry" />
+        <mxCell id="b-uc-x01" value="Chat" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="150" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="b-c2" value="UC-C2  View Notifications" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="228" width="220" height="64" as="geometry" />
+        <mxCell id="b-uc-b01" value="Register" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="208" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="b-c3" value="UC-C3  Chat" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="316" width="220" height="64" as="geometry" />
+        <mxCell id="b-uc-b02" value="Log In" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="266" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="b-c4" value="UC-C4  Rate Seller" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="404" width="220" height="64" as="geometry" />
+        <mxCell id="b-uc-b03" value="Browse Listings" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="324" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="b-c5" value="UC-C5  Fulfil Deal" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="492" width="220" height="64" as="geometry" />
+        <mxCell id="b-uc-b04" value="Send Offer or Claim" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="382" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="b-b1" value="UC-B1  Acquire Item" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="580" width="220" height="64" as="geometry" />
+        <mxCell id="b-uc-b05" value="Track My Deals" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="440" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="b-e1" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b-actor" target="b-c1">
+        <mxCell id="b-uc-b06" value="Manage Profile" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="498" width="200" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="b-uc-b07" value="View Notifications" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="556" width="200" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="b-uc-b08" value="View Deal History" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="614" width="200" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="b-uc-b09" value="Rate Seller" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="672" width="200" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="b-e01" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b-actor" target="b-uc-x01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="b-e2" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b-actor" target="b-c2">
+        <mxCell id="b-e02" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b-actor" target="b-uc-b01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="b-e3" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b-actor" target="b-c3">
+        <mxCell id="b-e03" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b-actor" target="b-uc-b02">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="b-e4" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b-actor" target="b-c4">
+        <mxCell id="b-e04" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b-actor" target="b-uc-b03">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="b-e5" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b-actor" target="b-c5">
+        <mxCell id="b-e05" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b-actor" target="b-uc-b04">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="b-e6" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b-actor" target="b-b1">
+        <mxCell id="b-e06" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b-actor" target="b-uc-b05">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="b-e07" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b-actor" target="b-uc-b06">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="b-e08" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b-actor" target="b-uc-b07">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="b-e09" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b-actor" target="b-uc-b08">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="b-e10" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b-actor" target="b-uc-b09">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
   <diagram id="uc-seller" name="3-Seller">
-    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="760" math="0" shadow="0">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="560" pageHeight="722" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="s-title" value="Seller — use cases" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="60" y="36" width="480" height="30" as="geometry" />
+          <mxGeometry x="50" y="24" width="480" height="30" as="geometry" />
         </mxCell>
         <mxCell id="s-sys" value="HKUST Marketplace" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#4D4D4D;strokeWidth=2;verticalAlign=top;align=center;fontStyle=1;fontSize=14;spacingTop=8;" vertex="1" parent="1">
-          <mxGeometry x="470" y="100" width="320" height="570" as="geometry" />
+          <mxGeometry x="120" y="110" width="400" height="572" as="geometry" />
         </mxCell>
         <mxCell id="s-actor" value="Seller" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=13;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="190" y="360" width="40" height="70" as="geometry" />
+          <mxGeometry x="50" y="374" width="40" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="s-c1" value="UC-C1  Manage Account" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="140" width="220" height="64" as="geometry" />
+        <mxCell id="s-uc-x01" value="Chat" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="150" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="s-c2" value="UC-C2  View Notifications" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="228" width="220" height="64" as="geometry" />
+        <mxCell id="s-uc-s01" value="Register" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="208" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="s-c3" value="UC-C3  Chat" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="316" width="220" height="64" as="geometry" />
+        <mxCell id="s-uc-s02" value="Log In" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="266" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="s-c4" value="UC-C4  Rate Seller" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="404" width="220" height="64" as="geometry" />
+        <mxCell id="s-uc-s03" value="Create Listing" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="324" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="s-c5" value="UC-C5  Fulfil Deal" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="492" width="220" height="64" as="geometry" />
+        <mxCell id="s-uc-s04" value="Manage My Listings" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="382" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="s-s1" value="UC-S1  Provide Item" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="580" width="220" height="64" as="geometry" />
+        <mxCell id="s-uc-s05" value="Manage Profile" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="440" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="s-e1" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s-actor" target="s-c1">
+        <mxCell id="s-uc-s06" value="View Notifications" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="498" width="200" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="s-uc-s07" value="View Statistics" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="556" width="200" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="s-uc-s08" value="Handle Reviews" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="614" width="200" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="s-e01" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s-actor" target="s-uc-x01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="s-e2" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s-actor" target="s-c2">
+        <mxCell id="s-e02" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s-actor" target="s-uc-s01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="s-e3" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s-actor" target="s-c3">
+        <mxCell id="s-e03" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s-actor" target="s-uc-s02">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="s-e4" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s-actor" target="s-c4">
+        <mxCell id="s-e04" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s-actor" target="s-uc-s03">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="s-e5" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s-actor" target="s-c5">
+        <mxCell id="s-e05" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s-actor" target="s-uc-s04">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="s-e6" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s-actor" target="s-s1">
+        <mxCell id="s-e06" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s-actor" target="s-uc-s05">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s-e07" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s-actor" target="s-uc-s06">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s-e08" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s-actor" target="s-uc-s07">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s-e09" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s-actor" target="s-uc-s08">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
   <diagram id="uc-admin" name="4-Admin">
-    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="760" math="0" shadow="0">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="560" pageHeight="664" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="d-title" value="Admin — use cases" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="60" y="36" width="480" height="30" as="geometry" />
+        <mxCell id="a-title" value="Admin — use cases" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="24" width="480" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="d-sys" value="HKUST Marketplace" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#4D4D4D;strokeWidth=2;verticalAlign=top;align=center;fontStyle=1;fontSize=14;spacingTop=8;" vertex="1" parent="1">
-          <mxGeometry x="470" y="100" width="320" height="500" as="geometry" />
+        <mxCell id="a-sys" value="HKUST Marketplace" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#4D4D4D;strokeWidth=2;verticalAlign=top;align=center;fontStyle=1;fontSize=14;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="120" y="110" width="400" height="514" as="geometry" />
         </mxCell>
-        <mxCell id="d-actor" value="Admin" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=13;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="190" y="315" width="40" height="70" as="geometry" />
+        <mxCell id="a-actor" value="Admin" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="345" width="40" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="d-c1" value="UC-C1  Manage Account" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="140" width="220" height="64" as="geometry" />
+        <mxCell id="a-uc-a01" value="Log In" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="150" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="d-c2" value="UC-C2  View Notifications" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="232" width="220" height="64" as="geometry" />
+        <mxCell id="a-uc-a02" value="Review a Listing" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="208" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="d-a1" value="UC-A1  Administer Listings" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="324" width="220" height="64" as="geometry" />
+        <mxCell id="a-uc-a03" value="Manage Users" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="266" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="d-a2" value="UC-A2  Administer Users" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="416" width="220" height="64" as="geometry" />
+        <mxCell id="a-uc-a04" value="Manage Own Profile" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="324" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="d-a3" value="UC-A3  Monitor Platform" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="520" y="508" width="220" height="64" as="geometry" />
+        <mxCell id="a-uc-a05" value="View All Deals" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="382" width="200" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="d-e1" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="d-actor" target="d-c1">
+        <mxCell id="a-uc-a06" value="View Notifications" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="440" width="200" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="a-uc-a07" value="Manage All Listings" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="498" width="200" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="a-uc-a08" value="View Seller Ratings" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="220" y="556" width="200" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="a-e01" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="a-actor" target="a-uc-a01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="d-e2" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="d-actor" target="d-c2">
+        <mxCell id="a-e02" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="a-actor" target="a-uc-a02">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="d-e3" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="d-actor" target="d-a1">
+        <mxCell id="a-e03" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="a-actor" target="a-uc-a03">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="d-e4" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="d-actor" target="d-a2">
+        <mxCell id="a-e04" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="a-actor" target="a-uc-a04">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="d-e5" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="d-actor" target="d-a3">
+        <mxCell id="a-e05" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="a-actor" target="a-uc-a05">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a-e06" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="a-actor" target="a-uc-a06">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a-e07" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="a-actor" target="a-uc-a07">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a-e08" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="a-actor" target="a-uc-a08">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
