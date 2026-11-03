@@ -1,27 +1,43 @@
 package com.hkust.marketplace.models;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 public class Notification {
     private String id;
     private String username; // recipient
     private String title;
     private String message;
-    private String category; // Offer, Chat, System, Rating, etc.
+    /* 1.1.8 One closed vocabulary for all three actors; an administrator receives four of the ten. */
+    private NotificationCategory category;
     private LocalDateTime timestamp;
     private boolean read;
 
     public Notification() {
         this.timestamp = LocalDateTime.now();
         this.read = false;
+        this.category = NotificationCategory.SYSTEM;
     }
 
-    public Notification(String username, String title, String message, String category) {
+    /**
+     * Creates a notification with one of the ten categories.
+     *
+     * <p>The category is an enumeration rather than a string so that the four categories the
+     * administrator receives can be filtered without comparing text, and so that a typo cannot
+     * create a category that no filter matches.
+     *
+     * @param username recipient of the notification
+     * @param title    one-line summary
+     * @param message  body text
+     * @param category one of {@link NotificationCategory}; must not be null
+     * @throws NullPointerException if {@code category} is null
+     */
+    public Notification(String username, String title, String message, NotificationCategory category) {
         this();
         this.username = username;
         this.title = title;
         this.message = message;
-        this.category = category;
+        this.category = Objects.requireNonNull(category, "category");
     }
 
     // Getters & Setters
@@ -37,8 +53,11 @@ public class Notification {
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
 
-    public String getCategory() { return category; }
-    public void setCategory(String category) { this.category = category; }
+    public NotificationCategory getCategory() { return category; }
+    public void setCategory(NotificationCategory category) { this.category = category; }
+
+    /* Wording the screens print; the constant name itself is not for display. */
+    public String getCategoryLabel() { return category == null ? "-" : category.getLabel(); }
 
     public LocalDateTime getTimestamp() { return timestamp; }
     public void setTimestamp(LocalDateTime timestamp) { this.timestamp = timestamp; }

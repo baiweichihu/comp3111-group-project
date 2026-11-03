@@ -197,7 +197,8 @@ public class SellerDashboardController {
             // Notify admin
             DummyDataService.getInstance().addNotification(new Notification(
                     "admin", "New Listing Submitted",
-                    user.getFullName() + " submitted '" + listing.getTitle() + "' for review.", "System"));
+                    user.getFullName() + " submitted '" + listing.getTitle() + "' for review.",
+                    NotificationCategory.SUBMISSION));
             new Alert(Alert.AlertType.INFORMATION,
                     "Listing submitted! Status: Pending Review.\nAdmin will review shortly.\n(Demo – in-memory only)").showAndWait();
             showMyListings();
@@ -344,7 +345,7 @@ public class SellerDashboardController {
                 Label m = new Label(n.getMessage());
                 m.setWrapText(true);
                 m.setStyle("-fx-text-fill: #5a5a7a; -fx-font-size: 13px;");
-                Label meta = new Label(n.getCategory() + " · " +
+                Label meta = new Label(n.getCategoryLabel() + " · " +
                         n.getTimestamp().format(DateTimeFormatter.ofPattern("dd MMM HH:mm")));
                 meta.setStyle("-fx-text-fill: #9aa0b0; -fx-font-size: 11px;");
                 item.getChildren().addAll(t, m, meta);
