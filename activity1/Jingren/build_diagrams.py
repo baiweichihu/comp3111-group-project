@@ -443,7 +443,7 @@ def build_classes():
         ("OfferStatus", ["Pending", "Countered", "Accepted", "Declined", "Withdrawn"]),
         ("DealType", ["Bought", "Borrowed", "Received"]),
         ("DealStatus", ["InProgress", "Completed", "Returned", "Cancelled"]),
-        ("NotificationCategory", ["Offer", "Chat", "Reminder", "Listing", "Rating", "Account", "System"]),
+        ("NotificationCategory", ["Offer", "Chat", "Reminder", "Listing", "Rating", "Account", "System", "Submission", "Moderation", "Deal"]),
     ]
     for name, lits in enums:
         add(
