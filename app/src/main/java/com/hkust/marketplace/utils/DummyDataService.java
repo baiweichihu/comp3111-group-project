@@ -141,7 +141,7 @@ public class DummyDataService {
         d1.setBuyerUsername("alice");
         d1.setSellerUsername("charlie");
         d1.setDealType(ListingType.SELL);
-        d1.setStatus("Accepted");
+        d1.setStatus(DealStatus.COMPLETED);
         d1.setOfferPrice(160.0);
         deals.add(d1);
 
@@ -239,7 +239,7 @@ public class DummyDataService {
         }
 
         for (Deal deal : getDealsForUser(username)) {
-            if ("InProgress".equalsIgnoreCase(deal.getStatus())) {
+            if (deal.getStatus() == DealStatus.IN_PROGRESS) {
                 blockers.add("Deal " + deal.getId() + " (" + deal.getListingTitle()
                         + ") is still in progress.");
             }
@@ -348,11 +348,10 @@ public class DummyDataService {
     }
 
     /* 3.3.2 UC-A2 step 2: finished deals on either side of the trade; a null username yields zero.
-     * The seed data records a settled deal as "Accepted" rather than "Completed", so that is the
-     * value compared here (1.1.10). */
+     * 1.1.10 turned the free string into DealStatus, so a settled trade is COMPLETED. */
     public long countFinishedDealsForUser(String username) {
         return getDealsForUser(username).stream()
-                .filter(d -> "Accepted".equalsIgnoreCase(d.getStatus()))
+                .filter(d -> d.getStatus() == DealStatus.COMPLETED)
                 .count();
     }
 

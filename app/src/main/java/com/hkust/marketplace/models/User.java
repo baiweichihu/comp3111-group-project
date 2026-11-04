@@ -9,6 +9,12 @@ import java.time.LocalDateTime;
  * TODO: Replace with real entity + repository when backend is added.
  */
 public class User {
+    /*
+     * 9.3.12 The record identifier, and the column listings, deals and reviews point at. The username
+     * below is only the login name and the text a screen prints: BR-27 lets a deleted name be
+     * registered again, so tying records to it would hand a new account the history of an old one.
+     */
+    private String id;
     private String username;
     private String fullName;
     /** PBKDF2 hash of the password, never the password itself (BR-4). */
@@ -49,6 +55,9 @@ public class User {
     }
 
     // Getters & Setters
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
+
     public String getUsername() { return username; }
     public void setUsername(String username) { this.username = username; }
 

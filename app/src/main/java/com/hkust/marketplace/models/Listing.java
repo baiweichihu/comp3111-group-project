@@ -19,6 +19,9 @@ public class Listing {
     private Double price;              // Only for SELL
     private Integer lendingDays;       // Only for LEND
     private String meetupLocation;
+    /* 9.3.12 The owner, while that account exists. The two text fields after it are what a screen
+     * prints and what still reads after the account is gone (BR-27). */
+    private String sellerId;
     private String sellerUsername;
     private String sellerFullName;
     private LocalDateTime postedAt;
@@ -26,6 +29,16 @@ public class Listing {
     /* 1.1.4 Administrator who approved or rejected the submission (UC-A1 step 4.1.10). */
     private String reviewedBy;
     private String rejectionReason;
+    /* 1.1.1 / BR-19 Why a live listing was taken down, kept apart from the rejection reason: a
+     * rejection says why a submission never went live, a removal says why a live listing is gone,
+     * and approving a resubmission does not clear the first. */
+    private String removedReason;
+    private LocalDateTime removedAt;
+    private String removedBy;
+    /* 1.1.3 / BR-22 Set when an administrator posts a listing on a seller's behalf, so the origin of
+     * the listing is attributable. */
+    private boolean createdByAdmin;
+    private String createdBy;
     private int viewCount;
     private List<String> photoPaths = new ArrayList<>(); // Demo: placeholder paths
 
@@ -66,6 +79,9 @@ public class Listing {
     public String getMeetupLocation() { return meetupLocation; }
     public void setMeetupLocation(String meetupLocation) { this.meetupLocation = meetupLocation; }
 
+    public String getSellerId() { return sellerId; }
+    public void setSellerId(String sellerId) { this.sellerId = sellerId; }
+
     public String getSellerUsername() { return sellerUsername; }
     public void setSellerUsername(String sellerUsername) { this.sellerUsername = sellerUsername; }
 
@@ -83,6 +99,21 @@ public class Listing {
 
     public String getRejectionReason() { return rejectionReason; }
     public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
+
+    public String getRemovedReason() { return removedReason; }
+    public void setRemovedReason(String removedReason) { this.removedReason = removedReason; }
+
+    public LocalDateTime getRemovedAt() { return removedAt; }
+    public void setRemovedAt(LocalDateTime removedAt) { this.removedAt = removedAt; }
+
+    public String getRemovedBy() { return removedBy; }
+    public void setRemovedBy(String removedBy) { this.removedBy = removedBy; }
+
+    public boolean isCreatedByAdmin() { return createdByAdmin; }
+    public void setCreatedByAdmin(boolean createdByAdmin) { this.createdByAdmin = createdByAdmin; }
+
+    public String getCreatedBy() { return createdBy; }
+    public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
 
     public int getViewCount() { return viewCount; }
     public void setViewCount(int viewCount) { this.viewCount = viewCount; }

@@ -22,7 +22,11 @@ public class Offer {
     private String id;
     private String listingId;
     private String listingTitle;
+    /* 9.3.12 The two accounts, while they exist; the usernames beside them are what a screen prints
+     * and what still reads after an account is gone (BR-27). */
+    private String buyerId;
     private String buyerUsername;
+    private String sellerId;
     private String sellerUsername;
     /** Whether the listing is a sale, a lend or a giveaway, which decides what {@link #price} and
      *  {@link #borrowStart} mean. */
@@ -47,8 +51,14 @@ public class Offer {
     public String getListingTitle() { return listingTitle; }
     public void setListingTitle(String listingTitle) { this.listingTitle = listingTitle; }
 
+    public String getBuyerId() { return buyerId; }
+    public void setBuyerId(String buyerId) { this.buyerId = buyerId; }
+
     public String getBuyerUsername() { return buyerUsername; }
     public void setBuyerUsername(String buyerUsername) { this.buyerUsername = buyerUsername; }
+
+    public String getSellerId() { return sellerId; }
+    public void setSellerId(String sellerId) { this.sellerId = sellerId; }
 
     public String getSellerUsername() { return sellerUsername; }
     public void setSellerUsername(String sellerUsername) { this.sellerUsername = sellerUsername; }

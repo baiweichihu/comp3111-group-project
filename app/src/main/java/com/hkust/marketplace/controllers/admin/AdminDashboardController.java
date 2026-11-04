@@ -244,7 +244,7 @@ public class AdminDashboardController {
         List<String> deals = DummyDataService.getInstance().getDealsForUser(u.getUsername()).stream()
                 .map(d -> d.getListingTitle() + " · "
                         + (u.getUsername().equalsIgnoreCase(d.getBuyerUsername()) ? "as buyer" : "as seller")
-                        + " · " + d.getStatus())
+                        + " · " + d.getStatusDisplay())
                 .toList();
         List<String> received = DummyDataService.getInstance().getReviewsReceivedBy(u.getUsername()).stream()
                 .map(r -> "★".repeat(Math.max(0, r.getRating())) + " by @" + r.getBuyerUsername()
