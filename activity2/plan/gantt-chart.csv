@@ -18,7 +18,7 @@ task_id,activity,owner,start_date,end_date,duration_days,status
 2.8,,,,,
 3.1,Admin Login,Linfeng,2026-11-02,2026-11-02,1,Done
 3.2,Listing Review and Approval,Linfeng,2026-11-03,2026-11-04,2,Done
-3.3,,,,,
+3.3,Manage Users,Linfeng,2026-11-04,2026-11-04,1,Done
 3.4,,,,,
 3.5,,,,,
 3.6,,,,,
