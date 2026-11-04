@@ -1,6 +1,7 @@
 package com.hkust.marketplace.utils;
 
 import com.hkust.marketplace.models.*;
+import com.hkust.marketplace.validation.PasswordPolicy;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -32,37 +33,14 @@ public class DummyDataService {
     private final AtomicInteger offerIdCounter = new AtomicInteger(1);
     private final AtomicInteger auditIdCounter = new AtomicInteger(1);
 
-    // Predefined HKUST locations
-    public static final List<String> HKUST_LOCATIONS = List.of(
-            "Academic Building (LG1)",
-            "Library",
-            "Student Centre",
-            "Hall 1 Lobby",
-            "Hall 2 Lobby",
-            "Hall 3 Lobby",
-            "Hall 4 Lobby",
-            "Hall 5 Lobby",
-            "Hall 6 Lobby",
-            "Hall 7 Lobby",
-            "Hall 8 Lobby",
-            "Hall 9 Lobby",
-            "UG Hall 1",
-            "UG Hall 2",
-            "North Gate",
-            "South Gate",
-            "Shaw Auditorium",
-            "Coffee Shop (LG5)",
-            "Sports Hall"
-    );
-
-    public static final List<String> CATEGORIES = List.of(
-            "Textbooks", "Electronics", "Furniture", "Clothing",
-            "Stationery", "Sports Equipment", "Kitchenware", "Others"
-    );
-
-    public static final List<String> CONDITIONS = List.of(
-            "New", "Like New", "Used", "For Parts"
-    );
+    /*
+     * 9.4.7 The vocabularies live in ReferenceData. These three names stay as aliases only because
+     * the buyer and seller screens still read them here; 9.6.5 removes them together with this
+     * class.
+     */
+    public static final List<String> HKUST_LOCATIONS = ReferenceData.HKUST_LOCATIONS;
+    public static final List<String> CATEGORIES = ReferenceData.CATEGORIES;
+    public static final List<String> CONDITIONS = ReferenceData.CONDITIONS;
 
     private DummyDataService() {
         seedData();
@@ -476,16 +454,11 @@ public class DummyDataService {
         reviews.add(r);
     }
 
-    // Password strength helper (demo)
+    /*
+     * 9.4.7 The rule now lives in PasswordPolicy. This method only keeps the old "OK" convention
+     * alive for the two registration screens, which still call it; 9.6.5 removes it with the class.
+     */
     public static String checkPasswordStrength(String password) {
-        if (password == null || password.isEmpty()) return "Password cannot be empty.";
-        if (password.length() < 8) return "Password must be at least 8 characters.";
-        boolean hasUpper = password.chars().anyMatch(Character::isUpperCase);
-        boolean hasLower = password.chars().anyMatch(Character::isLowerCase);
-        boolean hasDigit = password.chars().anyMatch(Character::isDigit);
-        if (!hasUpper || !hasLower || !hasDigit) {
-            return "Password should contain uppercase, lowercase and a digit.";
-        }
-        return "OK";
+        return PasswordPolicy.validate(password).orElse("OK");
     }
 }

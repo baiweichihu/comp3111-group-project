@@ -1,7 +1,5 @@
 package com.hkust.marketplace.validation;
 
-import com.hkust.marketplace.utils.DummyDataService;
-
 import java.util.Optional;
 
 /**
@@ -12,9 +10,9 @@ import java.util.Optional;
  * when the value passes. Nothing here opens a dialog or touches the data store, so the rules can
  * be exercised by tests and reused by both flows without being written twice.
  *
- * <p>The password rule itself is not duplicated here: it stays in {@code
- * DummyDataService.checkPasswordStrength}, which the two registration screens already call. This
- * class only turns its string result into the same {@code Optional} shape as the full-name check.
+ * <p>The password rule itself is not duplicated here: it lives in {@link PasswordPolicy}, which
+ * every flow that hashes a password calls. This class only exposes it next to the full-name check,
+ * so a form collects its field messages from one place.
  *
  * <p>The class is stateless and cannot be instantiated.
  */
@@ -58,7 +56,6 @@ public final class UserValidator {
      * @return the message naming the failed rule, or empty when the password is acceptable
      */
     public static Optional<String> validateNewPassword(String rawPassword) {
-        String result = DummyDataService.checkPasswordStrength(rawPassword);
-        return "OK".equals(result) ? Optional.empty() : Optional.of(result);
+        return PasswordPolicy.validate(rawPassword);
     }
 }

@@ -67,7 +67,7 @@ public class User {
     /*
      * 2.1.5 / 3.3 / 3.4 setPasswordHash takes a hash, never a raw password. The two admin flows
      * that change a password still need a setRawPassword(raw) helper that hashes first; strength
-     * checks stay in checkPasswordStrength so the rules do not end up in two places.
+     * checks stay in PasswordPolicy so the rules do not end up in two places.
      */
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
