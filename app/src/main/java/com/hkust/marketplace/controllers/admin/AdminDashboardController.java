@@ -607,12 +607,8 @@ public class AdminDashboardController {
             row.setAlignment(Pos.CENTER_LEFT);
             row.setPadding(new Insets(12));
 
-            /*
-             * TODO 3.3.2 已按 UC-A2 步 2 的八项落地：fullName + username、role、账号状态、注册时间、
-             * 各状态挂牌数（listingStatusSummary）、已完成交易数 + 卖家平均评分（dealAndRatingSummary）。
-             * 待办：3.3.4 的 showUserDetails(User) 已经实现，本页仍缺进入它的入口（整行点击或 Details 按钮），
-             * 挂上去即可复用，不要重写详情视图。
-             */
+            /* 3.3.2 UC-A2 step 2: the eight fields of a row -- name and username, role, account state,
+             * registration date, listings by status, finished deals and the seller rating. */
             VBox info = new VBox(3);
             HBox.setHgrow(info, Priority.ALWAYS);
             Label name = new Label(u.getFullName() + " (@" + u.getUsername() + ")");

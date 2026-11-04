@@ -289,13 +289,9 @@ public class DummyDataService {
                 .collect(Collectors.toList());
     }
 
-    /*
-     * TODO 3.3.2 目标：按状态统计某卖家的挂牌数，供用户列表的 "listings by status" 一栏使用（UC-A2 步 2）。
-     * 用到的字段 / 方法：getListingsBySeller(username) 后按 Listing.getStatus() 过滤计数。
-     * 分支与出口：username 为 null → 0；status 为 null → 不限状态、只数总数（单参重载走这一支）；无匹配 → 0。
-     * 参数只收 ListingStatus 不收 Predicate：第 9 节换成 SQL 后，条件必须能直接落成 WHERE 子句。
-     * 依赖条目：1.2.4。
-     */
+    /* 3.3.2 UC-A2 step 2: listings of one seller in one status; a null status counts every status.
+     * The parameter is a ListingStatus rather than a Predicate so the filter can become a WHERE
+     * clause unchanged (1.2.4). */
     public long countListingsBySeller(String username, ListingStatus status) {
         if (username == null) {
             return 0;
@@ -351,15 +347,9 @@ public class DummyDataService {
                 .collect(Collectors.toList());
     }
 
-    /*
-     * TODO 3.3.2 目标：返回某用户已完成的交易条数，买卖两侧都算（UC-A2 步 2 "number of finished deals"）。
-     * 用到的字段 / 方法：getDealsForUser(username) 后按 Deal.getStatus() 过滤已完成状态。
-     * 状态取值：本项目的种子数据把成交后的 deal 记为 "Accepted"（seedData 里 d1），没有 "Completed"，
-     * 所以这一处判定写 "Accepted"。1.1.10 把 Deal.status 改成 DealStatus 枚举后，只改这一处的比较，
-     * 不要留两套字面量。
-     * 分支与出口：username 为 null → getDealsForUser 返回空表 → 0；无已完成交易 → 0。
-     * 依赖条目：1.2.4、1.1.10。
-     */
+    /* 3.3.2 UC-A2 step 2: finished deals on either side of the trade; a null username yields zero.
+     * The seed data records a settled deal as "Accepted" rather than "Completed", so that is the
+     * value compared here (1.1.10). */
     public long countFinishedDealsForUser(String username) {
         return getDealsForUser(username).stream()
                 .filter(d -> "Accepted".equalsIgnoreCase(d.getStatus()))
