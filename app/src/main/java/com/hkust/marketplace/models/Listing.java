@@ -100,7 +100,12 @@ public class Listing {
         }
     }
 
+    /* 3.3.3 ListingType.getLabel() is the short word the filters show ("Sell"); screens read better
+     * with the longer phrase, so the wording stays here rather than in the enumeration. */
     public String getTypeDisplay() {
+        if (type == null) {
+            return "-";
+        }
         return switch (type) {
             case SELL -> "For Sale";
             case LEND -> "For Lending";
@@ -109,15 +114,6 @@ public class Listing {
     }
 
     public String getStatusDisplay() {
-        return switch (status) {
-            case PENDING_REVIEW -> "Pending Review";
-            case LIVE -> "Live";
-            case REJECTED -> "Rejected";
-            case RESERVED -> "Reserved";
-            case SOLD -> "Sold";
-            case LENT -> "Lent";
-            case GIVEN -> "Given";
-            case REMOVED -> "Removed";
-        };
+        return status == null ? "-" : status.getLabel();
     }
 }
