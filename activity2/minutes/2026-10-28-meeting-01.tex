@@ -1,0 +1,121 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[a4paper,left=2.2cm,right=2.2cm,top=1.9cm,bottom=1.7cm,headheight=17pt,headsep=8pt,footskip=0.8cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Pagella}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{Latin Modern Mono}[Scale=0.88]
+\usepackage{xcolor}
+\definecolor{hkblue}{HTML}{003974}
+\definecolor{hkgold}{HTML}{A68137}
+\definecolor{hkdeepgold}{HTML}{7A5C22}
+\definecolor{graytxt}{HTML}{565656}
+\definecolor{lightrule}{HTML}{D9D6D1}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{colorlinks=true,linkcolor=hkblue,urlcolor=hkblue,
+  pdftitle={COMP 3111 Group 49 - Minutes of the 1st Project Scrum Meeting},
+  pdfauthor={LI Linfeng, ZHANG Jingren, TSUI Wai Kin},
+  pdfsubject={COMP 3111 Activity 2 - Meeting Minutes}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{5pt}
+\setlist[enumerate,1]{label=\thesection.\arabic*.,leftmargin=1.55em,itemsep=2pt,topsep=3pt,parsep=0pt}
+\setlist[enumerate,2]{label=(\roman*),leftmargin=1.5em,itemsep=1.5pt,topsep=2pt,parsep=0pt}
+
+\titleformat{\section}
+  {\normalfont\sffamily\large\bfseries\color{hkblue}}{\thesection.}{0.5em}{}
+  [{\vspace{-0.42em}\color{hkgold}\rule{\textwidth}{0.7pt}}]
+\titlespacing*{\section}{0pt}{10pt}{6.5pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{lightrule}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\sffamily\footnotesize\color{graytxt}Group 49}
+\fancyhead[R]{\sffamily\footnotesize\color{graytxt}\thepage/\pageref{lastpage}}
+
+\newcommand{\info}[2]{\noindent
+  \begin{tabularx}{\textwidth}{@{}>{\sffamily\bfseries}p{1.85cm}X@{}}
+    #1 & #2
+  \end{tabularx}\par\vspace{0.5pt}}
+
+\newcommand{\thead}[1]{{\sffamily\bfseries\footnotesize\color{hkblue}#1}}
+
+\begin{document}
+
+\thispagestyle{empty}
+
+\begin{flushleft}
+{\sffamily\footnotesize\color{graytxt}Group 49\quad\textperiodcentered\quad HKUST Marketplace}\par
+\vspace{7pt}
+{\sffamily\normalsize COMP 3111: Introduction to Software Engineering\par}
+\vspace{1pt}
+{\sffamily\Large\bfseries\color{hkblue} Minutes of the 1st Project Scrum Meeting\par}
+\vspace{1pt}
+{\sffamily\large\color{hkdeepgold} HKUST Marketplace\par}
+\vspace{4pt}
+{\color{hkgold}\rule{\textwidth}{1pt}}
+\end{flushleft}
+
+\vspace{4pt}
+
+\info{Date:}{October 28, 2026}
+\info{Time:}{10:10 p.m.}
+\info{Place:}{Zoom (online)}
+\info{Attending:}{LI Linfeng, TSUI Wai Kin}
+\info{Absent:}{ZHANG Jingren}
+\info{Recorder:}{LI Linfeng}
+
+\section{Report on progress during the past week}
+
+\noindent
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm} X >{\raggedleft\arraybackslash}p{1.9cm}@{}}
+\toprule
+\thead{Name} & \thead{Tasks worked on in the past week} & \thead{Total hours}\\
+\midrule
+\rule{0pt}{2.1ex}LI Linfeng & Wrote the Lab 7 unit test class \texttt{AdminPortalDataTest}, which tests the \texttt{DummyDataService} queries and the model methods the Admin screens rely on, and documented how the tests avoid the shared demo data & \rule{0pt}{2.1ex}3\\
+\rule{0pt}{2.1ex}TSUI Wai Kin & No task reported this week & \rule{0pt}{2.1ex}---\\
+\rule{0pt}{2.1ex}ZHANG Jingren & Absent & \rule{0pt}{2.1ex}---\\
+\bottomrule
+\end{tabularx}
+
+\section{Discussion of impediments and resolution}
+
+\begin{enumerate}
+  \item The team reviewed what Activity 2 requires and agreed on the deliverables: the Gantt chart, the Sprint 2 backlog with its burn-down chart, at least three sets of meeting minutes and representative Git commit logs on GitHub, all in one PDF and submitted with the source code.
+  \item The team agreed to finish all coding one week before the deadline, leaving the last week for testing and for the demonstration.
+  \item Two items were left open and carried over as follow-ups:
+  \begin{enumerate}
+    \item the goals for the coming week (Section 3) are filled in by each member for his own part;
+    \item the next meeting is fixed through the When2Meet poll, whose link is circulated after this meeting.
+  \end{enumerate}
+\end{enumerate}
+
+\section{Goals for the coming week}
+
+\noindent
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm} X@{}}
+\toprule
+\thead{Name} & \thead{Tasks that will be worked on in the coming week}\\
+\midrule
+LI Linfeng & Complete most of the code implementation and the corresponding unit tests\\
+TSUI Wai Kin & \rule[-9.5pt]{0pt}{23pt}\textcolor{lightrule}{\dotfill}\\
+ZHANG Jingren & \rule[-9.5pt]{0pt}{23pt}\textcolor{lightrule}{\dotfill}\\
+\bottomrule
+\end{tabularx}
+
+\section{Meeting adjournment and next meeting}
+
+The meeting was adjourned at 10:30 p.m. The next meeting will be held on a date and time to be fixed through the When2Meet poll.
+
+\label{lastpage}
+
+\end{document}
