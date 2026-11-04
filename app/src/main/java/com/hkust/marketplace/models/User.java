@@ -63,6 +63,23 @@ public class User {
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
 
+    /**
+     * Stores a password handed in as the user typed it, hashing it here (BR-4).
+     *
+     * <p>Used by the two admin flows that write a password on someone's behalf: resetting another
+     * account's password (UC-A2 step 8.1.5) and changing the administrator's own password
+     * (UC-C1). Strength is checked by the caller before this is called -- {@link
+     * com.hkust.marketplace.validation.UserValidator#validateNewPassword(String)} in the first
+     * case -- so that the policy stays in one place.
+     *
+     * @param rawPassword the plaintext password, never a hash
+     * @throws IllegalArgumentException if {@code rawPassword} is null or empty, which the caller
+     *                                  rules out by refusing to save an empty password field
+     */
+    public void setRawPassword(String rawPassword) {
+        this.passwordHash = PasswordHasher.hash(rawPassword);
+    }
+
     public UserRole getRole() { return role; }
     public void setRole(UserRole role) { this.role = role; }
 

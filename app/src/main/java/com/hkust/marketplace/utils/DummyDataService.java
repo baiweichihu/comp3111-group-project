@@ -22,11 +22,15 @@ public class DummyDataService {
     private final List<Deal> deals = new ArrayList<>();
     private final List<Notification> notifications = new ArrayList<>();
     private final List<Review> reviews = new ArrayList<>();
+    private final List<Offer> offers = new ArrayList<>();
+    private final List<AuditEntry> auditEntries = new ArrayList<>();
 
     private final AtomicInteger listingIdCounter = new AtomicInteger(100);
     private final AtomicInteger dealIdCounter = new AtomicInteger(500);
     private final AtomicInteger notifIdCounter = new AtomicInteger(1);
     private final AtomicInteger reviewIdCounter = new AtomicInteger(1);
+    private final AtomicInteger offerIdCounter = new AtomicInteger(1);
+    private final AtomicInteger auditIdCounter = new AtomicInteger(1);
 
     // Predefined HKUST locations
     public static final List<String> HKUST_LOCATIONS = List.of(
@@ -198,6 +202,14 @@ public class DummyDataService {
         users.put(user.getUsername().toLowerCase(), user);
     }
 
+    /* 1.2.1 Stores an edited account: new full name and, when one was set, the new hash (BR-26). */
+    public void updateUser(User user) {
+        if (user == null || user.getUsername() == null) {
+            return;
+        }
+        users.put(user.getUsername().toLowerCase(), user);
+    }
+
     public Collection<User> getAllUsers() {
         return users.values();
     }
@@ -206,6 +218,52 @@ public class DummyDataService {
         return users.values().stream()
                 .filter(u -> u.getRole() == role)
                 .collect(Collectors.toList());
+    }
+
+    /* 1.2.2 Permanent removal of an account (BR-27). Listings, deals and reviews are left alone:
+     * they survive the deletion and keep the username that is written on them. */
+    public void removeUser(String username) {
+        if (username == null) {
+            return;
+        }
+        users.remove(username.toLowerCase());
+    }
+
+    /* 3.3.9 BR-27 / UC-A2 A7: the records that block a permanent deletion, one readable line each,
+     * so the controller only prints what it is given. The order is fixed as deals, then listings,
+     * then offers, so a test can assert on the list without sorting it. */
+    public List<String> findUserDeletionBlockers(String username) {
+        List<String> blockers = new ArrayList<>();
+        if (username == null) {
+            return blockers;
+        }
+
+        for (Deal deal : getDealsForUser(username)) {
+            if ("InProgress".equalsIgnoreCase(deal.getStatus())) {
+                blockers.add("Deal " + deal.getId() + " (" + deal.getListingTitle()
+                        + ") is still in progress.");
+            }
+        }
+
+        for (Listing listing : getListingsBySeller(username)) {
+            ListingStatus status = listing.getStatus();
+            if (status == ListingStatus.LIVE || status == ListingStatus.PENDING_REVIEW
+                    || status == ListingStatus.RESERVED || status == ListingStatus.LENT) {
+                blockers.add("Listing " + listing.getId() + " (" + listing.getTitle()
+                        + ") is " + status.getLabel() + ".");
+            }
+        }
+
+        for (Offer offer : getOffersForUser(username)) {
+            OfferStatus status = offer.getStatus();
+            if (status == OfferStatus.PENDING || status == OfferStatus.COUNTERED
+                    || status == OfferStatus.ACCEPTED) {
+                blockers.add("Offer " + offer.getId() + " on " + offer.getListingTitle()
+                        + " is " + status.getLabel() + ".");
+            }
+        }
+
+        return blockers;
     }
 
     // ========== Listing methods ==========
@@ -229,6 +287,27 @@ public class DummyDataService {
         return listings.values().stream()
                 .filter(l -> l.getSellerUsername().equalsIgnoreCase(username))
                 .collect(Collectors.toList());
+    }
+
+    /*
+     * TODO 3.3.2 目标：按状态统计某卖家的挂牌数，供用户列表的 "listings by status" 一栏使用（UC-A2 步 2）。
+     * 用到的字段 / 方法：getListingsBySeller(username) 后按 Listing.getStatus() 过滤计数。
+     * 分支与出口：username 为 null → 0；status 为 null → 不限状态、只数总数（单参重载走这一支）；无匹配 → 0。
+     * 参数只收 ListingStatus 不收 Predicate：第 9 节换成 SQL 后，条件必须能直接落成 WHERE 子句。
+     * 依赖条目：1.2.4。
+     */
+    public long countListingsBySeller(String username, ListingStatus status) {
+        if (username == null) {
+            return 0;
+        }
+        return getListingsBySeller(username).stream()
+                .filter(l -> status == null || l.getStatus() == status)
+                .count();
+    }
+
+    /* 1.2.4 Listings of a seller in any status; the total the seller dashboard shows. */
+    public long countListingsBySeller(String username) {
+        return countListingsBySeller(username, null);
     }
 
     public Listing findListing(String id) {
@@ -272,11 +351,78 @@ public class DummyDataService {
                 .collect(Collectors.toList());
     }
 
+    /*
+     * TODO 3.3.2 目标：返回某用户已完成的交易条数，买卖两侧都算（UC-A2 步 2 "number of finished deals"）。
+     * 用到的字段 / 方法：getDealsForUser(username) 后按 Deal.getStatus() 过滤已完成状态。
+     * 状态取值：本项目的种子数据把成交后的 deal 记为 "Accepted"（seedData 里 d1），没有 "Completed"，
+     * 所以这一处判定写 "Accepted"。1.1.10 把 Deal.status 改成 DealStatus 枚举后，只改这一处的比较，
+     * 不要留两套字面量。
+     * 分支与出口：username 为 null → getDealsForUser 返回空表 → 0；无已完成交易 → 0。
+     * 依赖条目：1.2.4、1.1.10。
+     */
+    public long countFinishedDealsForUser(String username) {
+        return getDealsForUser(username).stream()
+                .filter(d -> "Accepted".equalsIgnoreCase(d.getStatus()))
+                .count();
+    }
+
     public void addDeal(Deal deal) {
         if (deal.getId() == null) {
             deal.setId("D" + dealIdCounter.getAndIncrement());
         }
         deals.add(deal);
+    }
+
+    // ========== Offer methods ==========
+    public void addOffer(Offer offer) {
+        if (offer.getId() == null) {
+            offer.setId("O" + offerIdCounter.getAndIncrement());
+        }
+        offers.add(offer);
+    }
+
+    public List<Offer> getAllOffers() {
+        return new ArrayList<>(offers);
+    }
+
+    /* 3.7 / BR-23 A takedown turns every open offer on the listing into Declined, so the lookup is
+     * by listing rather than by user. */
+    public List<Offer> getOffersForListing(String listingId) {
+        if (listingId == null) {
+            return new ArrayList<>();
+        }
+        return offers.stream()
+                .filter(o -> listingId.equals(o.getListingId()))
+                .collect(Collectors.toList());
+    }
+
+    /* 3.3.9 / 1.2.x Every offer the user takes part in, on either side: the buyer made it or the
+     * seller received it. BR-27 blocks a deletion on both sides alike. */
+    public List<Offer> getOffersForUser(String username) {
+        if (username == null) {
+            return new ArrayList<>();
+        }
+        return offers.stream()
+                .filter(o -> username.equalsIgnoreCase(o.getBuyerUsername())
+                        || username.equalsIgnoreCase(o.getSellerUsername()))
+                .collect(Collectors.toList());
+    }
+
+    // ========== Audit methods ==========
+    /* 1.2.x BR-27 step 8.4.4 A deletion leaves no row to point at, so the trail is kept here. The
+     * entries are append-only; nothing in the application edits or removes one. */
+    public void addAuditEntry(AuditEntry entry) {
+        if (entry == null) {
+            return;
+        }
+        if (entry.getId() == null) {
+            entry.setId("AU" + auditIdCounter.getAndIncrement());
+        }
+        auditEntries.add(entry);
+    }
+
+    public List<AuditEntry> getAuditEntries() {
+        return new ArrayList<>(auditEntries);
     }
 
     // ========== Notification methods ==========
@@ -285,6 +431,15 @@ public class DummyDataService {
                 .filter(n -> n.getUsername().equalsIgnoreCase(username))
                 .sorted(Comparator.comparing(Notification::getTimestamp).reversed())
                 .collect(Collectors.toList());
+    }
+
+    /* 1.2.19 BR-27 also removes the notifications of a deleted account; offers and chat threads
+     * would go the same way once those models exist. */
+    public void removeNotificationsFor(String username) {
+        if (username == null) {
+            return;
+        }
+        notifications.removeIf(n -> username.equalsIgnoreCase(n.getUsername()));
     }
 
     public void addNotification(Notification n) {

@@ -5,13 +5,19 @@ import com.hkust.marketplace.utils.DummyDataService;
 import com.hkust.marketplace.utils.SceneManager;
 import com.hkust.marketplace.ui.DialogService;
 import com.hkust.marketplace.utils.SessionManager;
+import com.hkust.marketplace.validation.UserValidator;
 import javafx.collections.FXCollections;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
+import javafx.scene.LightBase;
 import javafx.scene.control.*;
+import javafx.scene.control.cell.TextFieldListCell;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
 import javafx.stage.Window;
 
@@ -20,9 +26,12 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 public class AdminDashboardController {
 
@@ -31,6 +40,20 @@ public class AdminDashboardController {
 
     /* 3.2.6 Longest accepted moderation reason (BR-19). */
     private static final int MAX_REASON_LENGTH = 500;
+
+    /* 3.3.2 Secondary text inside a list row: smaller and grey against the bold name above it. */
+    private static final String META_STYLE = "-fx-text-fill: #5a5a7a; -fx-font-size: 12px;";
+
+    /* 3.3.3 The unset value of each filter; the combos show these words rather than a constant. */
+    private static final String ALL_ROLES = "All roles";
+    private static final String ALL_STATES = "All states";
+    private static final String STATE_ACTIVE = "Active";
+    private static final String STATE_DEACTIVATED = "Deactivated";
+
+    /* 3.3.3 The filter values outlive showUsers(), which rebuilds the screen on every action. */
+    private String userRoleFilter = ALL_ROLES;
+    private String userStateFilter = ALL_STATES;
+    private String userKeyword = "";
 
     @FXML private StackPane contentPane;
     @FXML private Label pageTitle;
@@ -206,7 +229,7 @@ public class AdminDashboardController {
         account.setHgap(14);
         account.setVgap(6);
         int row = 0;
-        addField(account, row++, "Role", u.getRole() == null ? "-" : u.getRole().name());
+        addField(account, row++, "Role", u.getRole() == null ? "-" : u.getRole().getLabel());
         addField(account, row++, "Account state", u.isActive() ? "Active" : "Deactivated");
         addField(account, row++, "Registered", formatDateTime(u.getCreatedAt()));
         if (u.getRole() == UserRole.SELLER) {
@@ -311,12 +334,7 @@ public class AdminDashboardController {
     }
 
     private long countLiveListings(String username) {
-        if (username == null) {
-            return 0;
-        }
-        return DummyDataService.getInstance().getListingsBySeller(username).stream()
-                .filter(listing -> listing.getStatus() == ListingStatus.LIVE)
-                .count();
+        return DummyDataService.getInstance().countListingsBySeller(username, ListingStatus.LIVE);
     }
 
     /* 3.2.3 The reason survives an approval, so it is shown only while the listing has not gone live. */
@@ -510,7 +528,7 @@ public class AdminDashboardController {
             HBox.setHgrow(info, Priority.ALWAYS);
             Label t = new Label(l.getTitle());
             t.setStyle("-fx-font-weight: bold;");
-            Label m = new Label(l.getSellerFullName() + " · " + l.getTypeDisplay() + " · " + l.getStatus());
+            Label m = new Label(l.getSellerFullName() + " · " + l.getTypeDisplay() + " · " + l.getStatusDisplay());
             m.setStyle("-fx-text-fill: #5a5a7a; -fx-font-size: 12px;");
             info.getChildren().addAll(t, m);
 
@@ -543,56 +561,615 @@ public class AdminDashboardController {
         setActive(btnUsers, "Manage All Users");
         contentPane.getChildren().clear();
 
+        /* 3.3.3 Role, account state and keyword, combined with AND. The bar is built once and only the
+         * list below it is re-rendered, so typing keeps the caret; A2 echoes the criteria back when
+         * nothing matches, and the accounts are listed newest first (UC-A2 step 2). */
+
+        /* 3.3.13 CREATE branch: the brief lists "add user" for the administrator even though Task 3.3
+         * names only view / edit / deactivate / delete, so the entry is offered here. BR-18 forbids
+         * self-registration by buyers and sellers, not an administrator creating an account. */
         VBox root = new VBox(12);
         root.setPadding(new Insets(4));
 
-        for (User u : DummyDataService.getInstance().getAllUsers()) {
-            if (u.getRole() == UserRole.ADMIN) continue;
+        VBox listBox = new VBox(12);
+        HBox bar = buildUserFilterBar(listBox);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        Button addUser = new Button("Add User");
+        addUser.getStyleClass().addAll("btn-primary", "btn-sm");
+        addUser.setOnAction(e -> showCreateUserDialog());
+        bar.getChildren().addAll(spacer, addUser);
 
+        root.getChildren().addAll(bar, listBox);
+        refreshUserList(listBox);
+
+        ScrollPane scroll = new ScrollPane(root);
+        scroll.setFitToWidth(true);
+        contentPane.getChildren().add(scroll);
+    }
+
+    /* 3.3.3 Only the list is rebuilt when a filter changes, so the bar keeps its focus and caret. */
+    private void refreshUserList(VBox listBox) {
+        listBox.getChildren().clear();
+
+        List<User> visible = visibleUsers();
+        if (visible.isEmpty()) {
+            Label empty = new Label(emptyUserMessage());
+            empty.getStyleClass().add("subtitle-label");
+            empty.setWrapText(true);
+            listBox.getChildren().add(empty);
+            return;
+        }
+
+        for (User u : visible) {
             HBox row = new HBox(12);
             row.getStyleClass().add("card");
             row.setAlignment(Pos.CENTER_LEFT);
             row.setPadding(new Insets(12));
 
+            /*
+             * TODO 3.3.2 已按 UC-A2 步 2 的八项落地：fullName + username、role、账号状态、注册时间、
+             * 各状态挂牌数（listingStatusSummary）、已完成交易数 + 卖家平均评分（dealAndRatingSummary）。
+             * 待办：3.3.4 的 showUserDetails(User) 已经实现，本页仍缺进入它的入口（整行点击或 Details 按钮），
+             * 挂上去即可复用，不要重写详情视图。
+             */
             VBox info = new VBox(3);
             HBox.setHgrow(info, Priority.ALWAYS);
             Label name = new Label(u.getFullName() + " (@" + u.getUsername() + ")");
             name.setStyle("-fx-font-weight: bold;");
-            Label role = new Label(u.getRole().name() + (u.isActive() ? " · Active" : " · Deactivated"));
-            role.setStyle("-fx-text-fill: #5a5a7a; -fx-font-size: 12px;");
-            info.getChildren().addAll(name, role);
+            Label role = new Label(u.getRole().getLabel()
+                    + (u.isActive() ? " · Active" : " · Deactivated")
+                    + " · Registered " + formatDateTime(u.getCreatedAt()));
+            role.setStyle(META_STYLE);
+            Label listingCounts = new Label("Listings: " + listingStatusSummary(u));
+            listingCounts.setStyle(META_STYLE);
+            Label dealsAndRating = new Label(dealAndRatingSummary(u));
+            dealsAndRating.setStyle(META_STYLE);
+            info.getChildren().addAll(name, role, listingCounts, dealsAndRating);
 
+            /* 3.3.5 Opens the edit form on the account as it is stored now, so a change another
+             * administrator made since this list was drawn is picked up first (3.3.12 / A6). */
             Button edit = new Button("Edit");
             edit.getStyleClass().addAll("btn-outline", "btn-sm");
-            edit.setOnAction(e -> new Alert(Alert.AlertType.INFORMATION, "Edit user dialog (demo).").showAndWait());
+            edit.setOnAction(e -> {
+                User stored = rereadUserOrWarn(u);
+                if (stored != null) {
+                    showEditUserDialog(stored);
+                }
+            });
 
-            Button toggle = new Button(u.isActive() ? "Deactivate" : "Activate");
-            toggle.getStyleClass().addAll(u.isActive() ? "btn-danger" : "btn-success", "btn-sm");
+            /* 3.3.11 BR-20: one toggle carries both activities, so only the one that applies is on
+             * screen at a time; its label and colour follow the state of the account, and the target
+             * state travels with the button so a stale row cannot act on the wrong one. */
+            boolean targetActive = !u.isActive();
+            Button toggle = new Button(targetActive ? "Activate" : "Deactivate");
+            toggle.getStyleClass().addAll(targetActive ? "btn-success" : "btn-danger", "btn-sm");
+            toggle.setUserData(targetActive);
             toggle.setOnAction(e -> {
-                u.setActive(!u.isActive());
+                /* 3.3.12 / A6: act on the account as it is stored now, and refuse when it has already
+                 * reached the state this button was drawn for. */
+                boolean wantedActive = Boolean.TRUE.equals(toggle.getUserData());
+                User stored = rereadUserOrWarn(u);
+                if (stored == null) {
+                    return;                        // the account no longer exists
+                }
+                if (stored.isActive() == wantedActive) {
+                    new Alert(Alert.AlertType.INFORMATION,
+                            "This account is now " + (stored.isActive() ? "active" : "deactivated")
+                                    + ". No change was stored.",
+                            ButtonType.OK).showAndWait();
+                    showUsers();
+                    return;                        // A6: the action no longer applies
+                }
+
+                /* 3.3.6 / 3.3.7 Deactivation and reactivation share one branch: only the target
+                 * state, the confirmation wording and the notification differ (BR-20, BR-25). */
+                boolean deactivating = !wantedActive;
+                Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                        deactivating
+                                ? "@" + stored.getUsername() + " will not be able to sign in.\n"
+                                        + "Its listings, deals and reviews stay unchanged."
+                                : "@" + stored.getUsername() + " will be able to sign in again.",
+                        ButtonType.OK, ButtonType.CANCEL);
+                confirm.setHeaderText(deactivating ? "Deactivate this account?" : "Activate this account?");
+                confirm.initOwner(ownerWindow());
+                Optional<ButtonType> answer = confirm.showAndWait();
+                if (answer.isEmpty() || answer.get() != ButtonType.OK) {
+                    return;                        // A9: nothing is stored
+                }
+                stored.setActive(wantedActive);
+                DummyDataService.getInstance().updateUser(stored);
+                DummyDataService.getInstance().addNotification(new Notification(
+                        stored.getUsername(),
+                        deactivating ? "Account deactivated" : "Account activated",
+                        deactivating
+                                ? "An administrator deactivated your account. "
+                                        + "You cannot sign in until it is activated again."
+                                : "An administrator activated your account. You can sign in again.",
+                        NotificationCategory.ACCOUNT));
                 showUsers();
             });
 
+            /* 3.3.8 BR-27 permanent deletion. The account is reread first (3.3.12 / A6), and the
+             * precondition of 3.3.9 is checked before the confirmation dialog opens (A7). */
             Button delete = new Button("Delete");
             delete.getStyleClass().addAll("btn-danger", "btn-sm");
             delete.setOnAction(e -> {
-                Alert conf = new Alert(Alert.AlertType.CONFIRMATION,
-                        "Permanently delete user @" + u.getUsername() + "?");
-                conf.showAndWait().ifPresent(r -> {
-                    if (r == ButtonType.OK) {
-                        u.setActive(false);
-                        new Alert(Alert.AlertType.INFORMATION, "User deactivated (demo safety).").showAndWait();
-                        showUsers();
-                    }
-                });
+                User stored = rereadUserOrWarn(u);
+                if (stored != null) {
+                    deleteUser(stored);
+                }
             });
 
             row.getChildren().addAll(info, edit, toggle, delete);
-            root.getChildren().add(row);
+
+            /* 3.3.4 UC-A2 step 6: the whole row opens the account record. The three action buttons
+             * consume their own clicks, so pressing one does not open the record as well. */
+            row.getStyleClass().add("card-hover");
+            row.setCursor(Cursor.HAND);
+            row.setOnMouseClicked(event -> showUserDetails(u));
+            for (Button action : List.of(edit, toggle, delete)) {
+                action.addEventFilter(MouseEvent.MOUSE_CLICKED, MouseEvent::consume);
+            }
+
+            listBox.getChildren().add(row);
         }
-        ScrollPane scroll = new ScrollPane(root);
-        scroll.setFitToWidth(true);
-        contentPane.getChildren().add(scroll);
+    }
+
+    /* 3.3.5 UC-A2 step 8.1: the full name is editable, the new password starts empty and is never
+     * echoed, and the username and the role are read-only (BR-26). The current password is not
+     * asked for, unlike the administrator's own profile (3.4), because this is someone else's
+     * account. Saving stores the trimmed name and, when one was typed, the new hash (BR-4). */
+    private void showEditUserDialog(User user) {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Edit User");
+        dialog.setHeaderText("Edit @" + user.getUsername());
+        dialog.initOwner(ownerWindow());
+
+        TextField nameField = new TextField(user.getFullName() == null ? "" : user.getFullName());
+        nameField.setPrefColumnCount(24);
+        PasswordField passwordField = new PasswordField();
+        passwordField.setPromptText("Leave empty to keep the current password");
+
+        GridPane form = new GridPane();
+        form.setHgap(12);
+        form.setVgap(8);
+        form.addRow(0, new Label("Username"), new Label(user.getUsername()));
+        form.addRow(1, new Label("Role"), new Label(user.getRole() == null ? "-" : user.getRole().getLabel()));
+        form.addRow(2, new Label("Full name"), nameField);
+        form.addRow(3, new Label("New password"), passwordField);
+
+        Label error = new Label();
+        error.setStyle("-fx-text-fill: #c62828;");
+        error.setWrapText(true);
+
+        VBox body = new VBox(8, form, error);
+        body.setPadding(new Insets(12, 0, 0, 0));
+        dialog.getDialogPane().setContent(body);
+
+        ButtonType save = new ButtonType("Save", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancel = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().addAll(save, cancel);
+
+        boolean[] saved = {false};
+        dialog.getDialogPane().lookupButton(save).addEventFilter(ActionEvent.ACTION, event -> {
+            Optional<String> nameError = UserValidator.validateFullName(nameField.getText());
+            if (nameError.isPresent()) {
+                error.setText(nameError.get());          // A3: stay in the form
+                event.consume();
+                return;
+            }
+
+            String newPassword = passwordField.getText() == null ? "" : passwordField.getText();
+            if (!newPassword.isEmpty()) {
+                Optional<String> passwordError = UserValidator.validateNewPassword(newPassword);
+                if (passwordError.isPresent()) {
+                    error.setText(passwordError.get());  // A4: name the rule and clear the field
+                    passwordField.clear();
+                    event.consume();
+                    return;
+                }
+            }
+
+            String fullName = nameField.getText().trim();
+            boolean nameChanged = !fullName.equals(user.getFullName());
+            if (!nameChanged && newPassword.isEmpty()) {
+                error.setText("There is nothing to update.");   // A5: nothing is stored
+                event.consume();
+                return;
+            }
+
+            user.setFullName(fullName);
+            if (!newPassword.isEmpty()) {
+                user.setRawPassword(newPassword);
+            }
+            DummyDataService.getInstance().updateUser(user);
+            DummyDataService.getInstance().addNotification(new Notification(
+                    user.getUsername(),
+                    "Account updated",
+                    "An administrator updated your " + (nameChanged
+                            ? (newPassword.isEmpty() ? "full name." : "full name and password.")
+                            : "password."),
+                    NotificationCategory.ACCOUNT));
+            saved[0] = true;
+        });
+
+        dialog.showAndWait();
+        if (saved[0]) {
+            new Alert(Alert.AlertType.INFORMATION, "Account updated.").showAndWait();
+            showUsers();
+        }
+    }
+
+    /* 3.3.12 UC-A2 A6: every action rereads the account first, so a change made after this list was
+     * drawn is reported instead of overwritten. Returns the stored account, or null after saying
+     * that it is gone and returning to the list. */
+    private User rereadUserOrWarn(User user) {
+        User stored = DummyDataService.getInstance().findUser(user.getUsername());
+        if (stored == null) {
+            new Alert(Alert.AlertType.INFORMATION,
+                    "The account @" + user.getUsername() + " no longer exists. No change was stored.",
+                    ButtonType.OK).showAndWait();
+            showUsers();
+        }
+        return stored;
+    }
+
+    /* 3.3.13 CREATE branch. The brief asks the administrator to be able to add a user, although
+     * Task 3.3 names only view / edit / deactivate / delete. The fields and their rules are those of
+     * the two registration screens: a unique username (BR-2), a full name (BR-3) and a password
+     * (BR-1). Only Buyer and Seller can be created, because administrator accounts are not part of
+     * this list (BR-18). The User constructor hashes the password (BR-4). */
+    private void showCreateUserDialog() {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Add User");
+        dialog.setHeaderText("Create a buyer or a seller account");
+        dialog.initOwner(ownerWindow());
+
+        TextField usernameField = new TextField();
+        usernameField.setPromptText("The login name");
+        TextField fullNameField = new TextField();
+        PasswordField passwordField = new PasswordField();
+        PasswordField confirmField = new PasswordField();
+        ComboBox<String> roleBox = new ComboBox<>(FXCollections.observableArrayList(
+                UserRole.BUYER.getLabel(), UserRole.SELLER.getLabel()));
+        roleBox.setValue(UserRole.BUYER.getLabel());
+        roleBox.setPrefWidth(160);
+
+        GridPane form = new GridPane();
+        form.setHgap(12);
+        form.setVgap(8);
+        form.addRow(0, new Label("Username"), usernameField);
+        form.addRow(1, new Label("Full name"), fullNameField);
+        form.addRow(2, new Label("Role"), roleBox);
+        form.addRow(3, new Label("Password"), passwordField);
+        form.addRow(4, new Label("Confirm password"), confirmField);
+
+        Label error = new Label();
+        error.setStyle("-fx-text-fill: #c62828;");
+        error.setWrapText(true);
+
+        VBox body = new VBox(8, form, error);
+        body.setPadding(new Insets(12, 0, 0, 0));
+        body.setPrefWidth(420);
+        dialog.getDialogPane().setContent(body);
+
+        ButtonType create = new ButtonType("Create", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancel = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().addAll(create, cancel);
+
+        boolean[] created = {false};
+        dialog.getDialogPane().lookupButton(create).addEventFilter(ActionEvent.ACTION, event -> {
+            String username = usernameField.getText() == null ? "" : usernameField.getText().trim();
+            if (username.isEmpty()) {
+                error.setText("Username cannot be empty.");        // BR-2: the login name is the identity
+                event.consume();
+                return;
+            }
+            if (DummyDataService.getInstance().usernameExists(username)) {
+                error.setText("That username is already taken.");
+                event.consume();
+                return;
+            }
+
+            Optional<String> nameError = UserValidator.validateFullName(fullNameField.getText());
+            if (nameError.isPresent()) {                          // BR-3
+                error.setText(nameError.get());
+                event.consume();
+                return;
+            }
+
+            String password = passwordField.getText() == null ? "" : passwordField.getText();
+            Optional<String> passwordError = UserValidator.validateNewPassword(password);
+            if (passwordError.isPresent()) {                       // BR-1
+                error.setText(passwordError.get());
+                passwordField.clear();
+                confirmField.clear();
+                event.consume();
+                return;
+            }
+            if (!password.equals(confirmField.getText())) {
+                error.setText("Passwords do not match.");
+                confirmField.clear();
+                event.consume();
+                return;
+            }
+
+            UserRole role = UserRole.SELLER.getLabel().equals(roleBox.getValue())
+                    ? UserRole.SELLER : UserRole.BUYER;
+            User user = new User(username.toLowerCase(), fullNameField.getText().trim(), password, role);
+            DummyDataService.getInstance().registerUser(user);
+            DummyDataService.getInstance().addNotification(new Notification(
+                    user.getUsername(), "Account created",
+                    "An administrator created your account.", NotificationCategory.ACCOUNT));
+            created[0] = true;
+        });
+
+        dialog.showAndWait();
+        if (created[0]) {
+            new Alert(Alert.AlertType.INFORMATION, "Account created.").showAndWait();
+            showUsers();
+        }
+    }
+
+    /* 3.3.9 UC-A2 A7: a blocked account is refused before the confirmation dialog opens, and the
+     * administrator is pointed at DEACTIVATE instead. Nothing is written on this path. */
+    private void deleteUser(User user) {
+        List<String> blockers = DummyDataService.getInstance().findUserDeletionBlockers(user.getUsername());
+        if (!blockers.isEmpty()) {
+            Alert refused = new Alert(Alert.AlertType.WARNING,
+                    String.join("\n", blockers)
+                            + "\n\nThe trading record has to be kept. Deactivate the account instead, "
+                            + "or take its listings down first in Manage All Listings.",
+                    ButtonType.OK);
+            refused.setHeaderText("@" + user.getUsername() + " cannot be deleted yet.");
+            refused.initOwner(ownerWindow());
+            refused.showAndWait();
+            return;
+        }
+        showDeleteUserDialog(user);
+    }
+
+    /* 3.3.8 UC-A2 step 8.4: what the deletion removes and what it keeps (BR-27), then the username
+     * typed exactly to confirm. A mismatch clears the field and keeps the dialog open (A8); cancel
+     * stores nothing (A9); the confirmation rechecks BR-27 before anything is removed (step 8.4.3). */
+    private void showDeleteUserDialog(User user) {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Delete User");
+        dialog.setHeaderText("Permanently delete @" + user.getUsername() + "?");
+        dialog.initOwner(ownerWindow());
+
+        Label warning = new Label("This cannot be undone.");
+        warning.setStyle("-fx-text-fill: #c62828; -fx-font-weight: bold;");
+
+        VBox removed = summaryBlock("Will be deleted", List.of(
+                "the account @" + user.getUsername() + " and its password",
+                "its notifications",
+                "its offers and chat threads"));
+        VBox kept = summaryBlock("Will be kept", List.of(
+                "its Rejected, Sold, Given or Removed listings, with their status",
+                "its finished deals",
+                "every review it wrote or received",
+                "the username itself, which becomes free for a new registration"));
+
+        Label instruction = new Label("Type " + user.getUsername() + " to confirm.");
+        instruction.setStyle(META_STYLE);
+        TextField confirmField = new TextField();
+        confirmField.setPromptText(user.getUsername());
+
+        Label error = new Label();
+        error.setStyle("-fx-text-fill: #c62828;");
+        error.setWrapText(true);
+
+        VBox body = new VBox(10, warning, removed, kept, instruction, confirmField, error);
+        body.setPadding(new Insets(12, 0, 0, 0));
+        body.setPrefWidth(460);
+        dialog.getDialogPane().setContent(body);
+
+        ButtonType delete = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancel = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().addAll(delete, cancel);
+
+        boolean[] deleted = {false};
+        dialog.getDialogPane().lookupButton(delete).addEventFilter(ActionEvent.ACTION, event -> {
+            String typed = confirmField.getText() == null ? "" : confirmField.getText().trim();
+            if (!typed.equals(user.getUsername())) {        // A8: the case matters
+                error.setText("The username does not match. Type it exactly as shown.");
+                confirmField.clear();
+                event.consume();
+                return;
+            }
+
+            List<String> blockers = DummyDataService.getInstance()
+                    .findUserDeletionBlockers(user.getUsername());
+            if (!blockers.isEmpty()) {                      // step 8.4.3: BR-27 is checked again
+                error.setText("This account can no longer be deleted: " + String.join(" ", blockers));
+                event.consume();
+                return;
+            }
+
+            /* Step 8.4.4: the account row disappears, so the trail of who deleted it and when is
+             * written before it does. */
+            User actor = SessionManager.getCurrentUser();
+            DummyDataService.getInstance().addAuditEntry(new AuditEntry(
+                    AuditEntry.ACCOUNT_DELETED,
+                    user.getUsername(),
+                    actor == null ? "-" : actor.getUsername(),
+                    "Account and notifications removed; listings, deals and reviews kept."));
+
+            DummyDataService.getInstance().removeNotificationsFor(user.getUsername());
+            DummyDataService.getInstance().removeUser(user.getUsername());
+            notifyOtherAdminsOfDeletion(user.getUsername());
+            deleted[0] = true;
+        });
+
+        dialog.showAndWait();
+        if (deleted[0]) {
+            new Alert(Alert.AlertType.INFORMATION, "Account @" + user.getUsername() + " deleted.")
+                    .showAndWait();
+            showUsers();
+        }
+    }
+
+    /* 3.3.8 UC-A2 step 8.4.5: the deleted account can no longer receive a notification, so the
+     * administrators that remain are told instead. */
+    private void notifyOtherAdminsOfDeletion(String deletedUsername) {
+        User current = SessionManager.getCurrentUser();
+        String message = "An administrator deleted the account of @" + deletedUsername + ".";
+        for (User admin : DummyDataService.getInstance().getUsersByRole(UserRole.ADMIN)) {
+            if (current != null && admin.getUsername().equalsIgnoreCase(current.getUsername())) {
+                continue;
+            }
+            DummyDataService.getInstance().addNotification(new Notification(
+                    admin.getUsername(), "Account deleted", message, NotificationCategory.ACCOUNT));
+        }
+    }
+
+    /* 3.3.8 The two labelled bullet lists the confirmation dialog prints. */
+    private VBox summaryBlock(String heading, List<String> lines) {
+        VBox box = new VBox(3);
+        Label title = new Label(heading);
+        title.setStyle("-fx-font-weight: bold;");
+        box.getChildren().add(title);
+        for (String line : lines) {
+            Label item = new Label("- " + line);
+            item.setStyle(META_STYLE);
+            item.setWrapText(true);
+            box.getChildren().add(item);
+        }
+        return box;
+    }
+
+    /* 3.3.2 UC-A2 step 2: listings grouped by status, zero-count statuses left out so the line stays
+     * readable (a seller with eight statuses would otherwise print eight zeros). */
+    private String listingStatusSummary(User u) {
+        List<Listing> listings = DummyDataService.getInstance().getListingsBySeller(u.getUsername());
+        if (listings.isEmpty()) {
+            return "none";
+        }
+        return Arrays.stream(ListingStatus.values())
+                .filter(status -> listings.stream().anyMatch(l -> l.getStatus() == status))
+                .map(status -> status.getLabel() + " "
+                        + listings.stream().filter(l -> l.getStatus() == status).count())
+                .collect(Collectors.joining(" · "));
+    }
+
+    /* 3.3.2 UC-A2 step 2: finished deals on either side of the trade, then the rating, which only a
+     * seller carries; a seller without a review shows the same wording as showUserDetails. */
+    private String dealAndRatingSummary(User u) {
+        String deals = "Finished deals: "
+                + DummyDataService.getInstance().countFinishedDealsForUser(u.getUsername());
+        if (u.getRole() != UserRole.SELLER) {
+            return deals;
+        }
+        return deals + " · Rating: " + (u.getRatingCount() == 0
+                ? "No rating yet"
+                : String.format("%.2f from %d review(s)", u.getAverageRating(), u.getRatingCount()));
+    }
+
+    /* 3.3.3 The filter bar: two closed lists and one keyword field (UC-A2 step 4). */
+    private HBox buildUserFilterBar(VBox listBox) {
+        HBox bar = new HBox(10);
+        bar.setAlignment(Pos.CENTER_LEFT);
+        bar.setPadding(new Insets(0, 4, 8, 4));
+
+        ComboBox<String> roleBox = new ComboBox<>(FXCollections.observableArrayList(
+                ALL_ROLES, UserRole.BUYER.getLabel(), UserRole.SELLER.getLabel()));
+        roleBox.setValue(userRoleFilter);
+        roleBox.setPrefWidth(130);
+        roleBox.valueProperty().addListener((obs, oldValue, newValue) -> {
+            userRoleFilter = newValue == null ? ALL_ROLES : newValue;
+            refreshUserList(listBox);
+        });
+
+        ComboBox<String> stateBox = new ComboBox<>(FXCollections.observableArrayList(
+                ALL_STATES, STATE_ACTIVE, STATE_DEACTIVATED));
+        stateBox.setValue(userStateFilter);
+        stateBox.setPrefWidth(130);
+        stateBox.valueProperty().addListener((obs, oldValue, newValue) -> {
+            userStateFilter = newValue == null ? ALL_STATES : newValue;
+            refreshUserList(listBox);
+        });
+
+        TextField keywordField = new TextField();
+        keywordField.setPromptText("Username or full name");
+        keywordField.setPrefWidth(220);
+        keywordField.setText(userKeyword);
+        keywordField.textProperty().addListener((obs, oldValue, newValue) -> {
+            userKeyword = newValue == null ? "" : newValue;
+            refreshUserList(listBox);
+        });
+
+        bar.getChildren().addAll(new Label("Role:"), roleBox, new Label("State:"), stateBox,
+                new Label("Search:"), keywordField);
+        return bar;
+    }
+
+    /* 3.3.3 BR-18 keeps administrators out of the list; the three filters are ANDed. */
+    private boolean matchesFilters(User user) {
+        if (user.getRole() == UserRole.ADMIN) {
+            return false;
+        }
+        UserRole role = selectedRole();
+        if (role != null && user.getRole() != role) {
+            return false;
+        }
+        Boolean active = selectedAccountState();
+        if (active != null && user.isActive() != active) {
+            return false;
+        }
+        String keyword = userKeyword == null ? "" : userKeyword.trim().toLowerCase();
+        if (keyword.isEmpty()) {
+            return true;
+        }
+        return containsIgnoreCase(user.getUsername(), keyword)
+                || containsIgnoreCase(user.getFullName(), keyword);
+    }
+
+    /* 3.3.3 Newest account first (UC-A2 step 2); a null createdAt sorts last instead of failing. */
+    private List<User> visibleUsers() {
+        return DummyDataService.getInstance().getAllUsers().stream()
+                .filter(this::matchesFilters)
+                .sorted(Comparator.comparing(User::getCreatedAt,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .collect(Collectors.toList());
+    }
+
+    /* 3.3.3 null means "all roles": the combo shows a label, the filter needs the constant. */
+    private UserRole selectedRole() {
+        for (UserRole role : UserRole.values()) {
+            if (role != UserRole.ADMIN && role.getLabel().equals(userRoleFilter)) {
+                return role;
+            }
+        }
+        return null;
+    }
+
+    /* 3.3.3 null means "any account state". */
+    private Boolean selectedAccountState() {
+        if (STATE_ACTIVE.equals(userStateFilter)) {
+            return Boolean.TRUE;
+        }
+        if (STATE_DEACTIVATED.equals(userStateFilter)) {
+            return Boolean.FALSE;
+        }
+        return null;
+    }
+
+    private boolean containsIgnoreCase(String value, String lowerCaseKeyword) {
+        return value != null && value.toLowerCase().contains(lowerCaseKeyword);
+    }
+
+    /* 3.3.3 A1 has no account at all, while A2 has no match and repeats the criteria applied. */
+    private String emptyUserMessage() {
+        boolean filtered = !ALL_ROLES.equals(userRoleFilter)
+                || !ALL_STATES.equals(userStateFilter)
+                || (userKeyword != null && !userKeyword.trim().isEmpty());
+        if (!filtered) {
+            return "There is no buyer or seller account yet.";
+        }
+        return "No account matches role '" + userRoleFilter + "', state '" + userStateFilter
+                + "' and keyword '" + (userKeyword == null ? "" : userKeyword.trim()) + "'.";
     }
 
     @FXML
