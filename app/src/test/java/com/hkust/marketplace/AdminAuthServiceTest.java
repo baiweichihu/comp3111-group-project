@@ -3,6 +3,7 @@ package com.hkust.marketplace;
 import com.hkust.marketplace.models.User;
 import com.hkust.marketplace.models.UserRole;
 import com.hkust.marketplace.services.AdminAuthService;
+import com.hkust.marketplace.services.AuthService;
 import com.hkust.marketplace.utils.DummyDataService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -56,10 +57,10 @@ class AdminAuthServiceTest {
     @DisplayName("Seeded admin credentials sign in and return the account")
     void authenticate_acceptsSeededAdmin() {
         // Action
-        AdminAuthService.Result result = AdminAuthService.authenticate(ADMIN, ADMIN_PASSWORD);
+        AuthService.Result result = AdminAuthService.authenticate(ADMIN, ADMIN_PASSWORD);
 
         // Expected
-        assertEquals(AdminAuthService.Status.SUCCESS, result.getStatus());
+        assertEquals(AuthService.Status.SUCCESS, result.getStatus());
         assertTrue(result.isSuccess());
         assertNotNull(result.getUser(), "a successful attempt must carry the account");
         assertEquals(ADMIN, result.getUser().getUsername());
@@ -70,19 +71,19 @@ class AdminAuthServiceTest {
     @DisplayName("The username is trimmed and matched case-insensitively")
     void authenticate_normalisesTheUsername() {
         // Action
-        AdminAuthService.Result padded = AdminAuthService.authenticate("  ADMIN  ", ADMIN_PASSWORD);
-        AdminAuthService.Result mixedCase = AdminAuthService.authenticate("Admin", ADMIN_PASSWORD);
+        AuthService.Result padded = AdminAuthService.authenticate("  ADMIN  ", ADMIN_PASSWORD);
+        AuthService.Result mixedCase = AdminAuthService.authenticate("Admin", ADMIN_PASSWORD);
 
         // Expected
-        assertEquals(AdminAuthService.Status.SUCCESS, padded.getStatus(), "surrounding spaces are ignored");
-        assertEquals(AdminAuthService.Status.SUCCESS, mixedCase.getStatus(), "usernames are case insensitive");
+        assertEquals(AuthService.Status.SUCCESS, padded.getStatus(), "surrounding spaces are ignored");
+        assertEquals(AuthService.Status.SUCCESS, mixedCase.getStatus(), "usernames are case insensitive");
     }
 
     @Test
     @DisplayName("The returned account is the stored one, not a copy")
     void authenticate_returnsTheStoredAccount() {
         // Action
-        AdminAuthService.Result result = AdminAuthService.authenticate(ADMIN, ADMIN_PASSWORD);
+        AuthService.Result result = AdminAuthService.authenticate(ADMIN, ADMIN_PASSWORD);
 
         // Expected: the controller logs this exact object into the session.
         assertSame(DummyDataService.getInstance().findUser(ADMIN), result.getUser());
@@ -99,12 +100,12 @@ class AdminAuthServiceTest {
 
         // Action + Expected
         for (String username : usernames) {
-            assertEquals(AdminAuthService.Status.EMPTY_INPUT,
+            assertEquals(AuthService.Status.EMPTY_INPUT,
                     AdminAuthService.authenticate(username, ADMIN_PASSWORD).getStatus(),
                     "expected EMPTY_INPUT for username: [" + username + "]");
         }
         for (String password : passwords) {
-            assertEquals(AdminAuthService.Status.EMPTY_INPUT,
+            assertEquals(AuthService.Status.EMPTY_INPUT,
                     AdminAuthService.authenticate(ADMIN, password).getStatus(),
                     "expected EMPTY_INPUT for password: [" + password + "]");
         }
@@ -116,10 +117,10 @@ class AdminAuthServiceTest {
     @DisplayName("An unknown username is reported as invalid credentials")
     void authenticate_rejectsUnknownUser() {
         // Action
-        AdminAuthService.Result result = AdminAuthService.authenticate("nobody-here", ADMIN_PASSWORD);
+        AuthService.Result result = AdminAuthService.authenticate("nobody-here", ADMIN_PASSWORD);
 
         // Expected
-        assertEquals(AdminAuthService.Status.INVALID_CREDENTIALS, result.getStatus());
+        assertEquals(AuthService.Status.INVALID_CREDENTIALS, result.getStatus());
         assertNull(result.getUser());
         assertFalse(result.isSuccess());
     }
@@ -128,11 +129,11 @@ class AdminAuthServiceTest {
     @DisplayName("A wrong password is reported as the same status as an unknown username")
     void authenticate_rejectsWrongPassword() {
         // Action
-        AdminAuthService.Result unknownUser = AdminAuthService.authenticate("nobody-here", ADMIN_PASSWORD);
-        AdminAuthService.Result wrongPassword = AdminAuthService.authenticate(ADMIN, "not-the-password");
+        AuthService.Result unknownUser = AdminAuthService.authenticate("nobody-here", ADMIN_PASSWORD);
+        AuthService.Result wrongPassword = AdminAuthService.authenticate(ADMIN, "not-the-password");
 
         // Expected: the two statuses must stay equal, otherwise the screen leaks which one failed.
-        assertEquals(AdminAuthService.Status.INVALID_CREDENTIALS, wrongPassword.getStatus());
+        assertEquals(AuthService.Status.INVALID_CREDENTIALS, wrongPassword.getStatus());
         assertEquals(unknownUser.getStatus(), wrongPassword.getStatus());
         assertNull(wrongPassword.getUser());
     }
@@ -141,10 +142,10 @@ class AdminAuthServiceTest {
     @DisplayName("A password that is a prefix of the real one is still rejected")
     void authenticate_rejectsTruncatedPassword() {
         // Action
-        AdminAuthService.Result result = AdminAuthService.authenticate(ADMIN, ADMIN_PASSWORD.substring(0, 4));
+        AuthService.Result result = AdminAuthService.authenticate(ADMIN, ADMIN_PASSWORD.substring(0, 4));
 
         // Expected
-        assertEquals(AdminAuthService.Status.INVALID_CREDENTIALS, result.getStatus());
+        assertEquals(AuthService.Status.INVALID_CREDENTIALS, result.getStatus());
     }
 
     // --- A5: buyer and seller credentials ------------------------------------------------------
@@ -153,12 +154,12 @@ class AdminAuthServiceTest {
     @DisplayName("Buyer and seller credentials are reported as the wrong role")
     void authenticate_rejectsOtherRoles() {
         // Action
-        AdminAuthService.Result buyer = AdminAuthService.authenticate(BUYER, SAMPLE_PASSWORD);
-        AdminAuthService.Result seller = AdminAuthService.authenticate(SELLER, SAMPLE_PASSWORD);
+        AuthService.Result buyer = AdminAuthService.authenticate(BUYER, SAMPLE_PASSWORD);
+        AuthService.Result seller = AdminAuthService.authenticate(SELLER, SAMPLE_PASSWORD);
 
         // Expected
-        assertEquals(AdminAuthService.Status.WRONG_ROLE, buyer.getStatus());
-        assertEquals(AdminAuthService.Status.WRONG_ROLE, seller.getStatus());
+        assertEquals(AuthService.Status.WRONG_ROLE, buyer.getStatus());
+        assertEquals(AuthService.Status.WRONG_ROLE, seller.getStatus());
         assertNull(buyer.getUser());
         assertNull(seller.getUser());
     }
@@ -167,10 +168,10 @@ class AdminAuthServiceTest {
     @DisplayName("A buyer password that is wrong is reported as invalid credentials, not wrong role")
     void authenticate_checksThePasswordBeforeTheRole() {
         // Action
-        AdminAuthService.Result result = AdminAuthService.authenticate(BUYER, "not-the-password");
+        AuthService.Result result = AdminAuthService.authenticate(BUYER, "not-the-password");
 
         // Expected: the role is only revealed to somebody who knows the password.
-        assertEquals(AdminAuthService.Status.INVALID_CREDENTIALS, result.getStatus());
+        assertEquals(AuthService.Status.INVALID_CREDENTIALS, result.getStatus());
     }
 
     // --- A6: deactivated accounts --------------------------------------------------------------
@@ -183,10 +184,10 @@ class AdminAuthServiceTest {
         admin.setActive(false);
 
         // Action
-        AdminAuthService.Result result = AdminAuthService.authenticate(ADMIN, ADMIN_PASSWORD);
+        AuthService.Result result = AdminAuthService.authenticate(ADMIN, ADMIN_PASSWORD);
 
         // Expected
-        assertEquals(AdminAuthService.Status.INACTIVE_ACCOUNT, result.getStatus());
+        assertEquals(AuthService.Status.INACTIVE_ACCOUNT, result.getStatus());
         assertNull(result.getUser());
 
         // Cleanup happens in @AfterEach.
@@ -200,10 +201,10 @@ class AdminAuthServiceTest {
         admin.setActive(false);
 
         // Action
-        AdminAuthService.Result result = AdminAuthService.authenticate(ADMIN, "not-the-password");
+        AuthService.Result result = AdminAuthService.authenticate(ADMIN, "not-the-password");
 
         // Expected: the account state is not revealed without the password.
-        assertEquals(AdminAuthService.Status.INVALID_CREDENTIALS, result.getStatus());
+        assertEquals(AuthService.Status.INVALID_CREDENTIALS, result.getStatus());
     }
 
     @Test
@@ -212,14 +213,14 @@ class AdminAuthServiceTest {
         // Input
         User admin = DummyDataService.getInstance().findUser(ADMIN);
         admin.setActive(false);
-        assertEquals(AdminAuthService.Status.INACTIVE_ACCOUNT,
+        assertEquals(AuthService.Status.INACTIVE_ACCOUNT,
                 AdminAuthService.authenticate(ADMIN, ADMIN_PASSWORD).getStatus());
 
         // Action
         admin.setActive(true);
 
         // Expected
-        assertEquals(AdminAuthService.Status.SUCCESS,
+        assertEquals(AuthService.Status.SUCCESS,
                 AdminAuthService.authenticate(ADMIN, ADMIN_PASSWORD).getStatus(),
                 "BR-20: an account can be enabled again");
     }

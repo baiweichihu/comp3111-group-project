@@ -1,6 +1,7 @@
 package com.hkust.marketplace.controllers.admin;
 
 import com.hkust.marketplace.services.AdminAuthService;
+import com.hkust.marketplace.services.AuthService;
 import com.hkust.marketplace.utils.SceneManager;
 import com.hkust.marketplace.utils.SessionManager;
 import javafx.fxml.FXML;
@@ -37,7 +38,7 @@ public class AdminLoginController {
         errorLabel.setVisible(false);
         errorLabel.setManaged(false);
 
-        AdminAuthService.Result result =
+        AuthService.Result result =
                 AdminAuthService.authenticate(usernameField.getText(), passwordField.getText());
 
         switch (result.getStatus()) {
