@@ -68,6 +68,15 @@ public final class JdbcDealRepository extends JdbcRepository implements DealRepo
     }
 
     @Override
+    public List<Deal> getDealsForListingId(String listingId) {
+        if (listingId == null) {
+            return new ArrayList<>();
+        }
+        return query("SELECT " + COLUMNS + " FROM deals WHERE listing_id = ?"
+                + " ORDER BY created_at DESC", JdbcDealRepository::map, listingId);
+    }
+
+    @Override
     public long countFinishedDealsForUserId(String userId) {
         if (userId == null) {
             return 0;

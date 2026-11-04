@@ -27,6 +27,16 @@ public interface DealRepository {
     List<Deal> getDealsForUserId(String userId);
 
     /**
+     * Every deal struck on one listing.
+     *
+     * <p>A takedown cancels the ones still in progress and has to reach their buyers to tell them
+     * (BR-23), and the listing detail of 3.7.4 lists the deals the item went through.
+     *
+     * @param listingId the listing, may be null
+     */
+    List<Deal> getDealsForListingId(String listingId);
+
+    /**
      * How many deals one account finished, on either side; the count the user list shows (3.3.2).
      *
      * <p>Finished means COMPLETED. The in-memory store compared the free string "Accepted" (6.1).

@@ -16,12 +16,13 @@ import java.util.Optional;
  * <p>Usernames are stored and matched in lower case (1.2.3), so {@link #findByUsername(String)}
  * accepts any casing and {@link #usernameExists(String)} answers for any casing.
  */
-public interface UserRepository {
+public interface UserRepository extends AccountLookup {
 
     /** Tells whether a login name is taken, ignoring case. */
     boolean usernameExists(String username);
 
-    /** Finds an account by login name, ignoring case. */
+    /** Finds an account by login name, ignoring case; see {@link AccountLookup}. */
+    @Override
     Optional<User> findByUsername(String username);
 
     /** Finds an account by record identifier, which is what other tables point at (9.3.12). */

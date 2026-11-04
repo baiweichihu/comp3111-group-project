@@ -37,4 +37,14 @@ public interface OfferRepository {
 
     /** Writes back an offer, which is how a takedown turns its state. */
     void update(Offer offer);
+
+    /**
+     * Deletes every offer one account takes part in, on either side.
+     *
+     * <p>BR-27 removes a deleted account's offers, which is the one place an offer is dropped: a
+     * takedown only turns its state, because the trading record outlives the listing.
+     *
+     * @param userId the identifier of the account being deleted
+     */
+    void removeForUserId(String userId);
 }

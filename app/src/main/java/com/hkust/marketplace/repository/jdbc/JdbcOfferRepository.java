@@ -107,6 +107,14 @@ public final class JdbcOfferRepository extends JdbcRepository implements OfferRe
         }
     }
 
+    @Override
+    public void removeForUserId(String userId) {
+        if (userId == null) {
+            return;
+        }
+        update("DELETE FROM offers WHERE buyer_id = ? OR seller_id = ?", userId, userId);
+    }
+
     private static Offer map(ResultSet rows) throws SQLException {
         Offer offer = new Offer();
         offer.setId(rows.getString("id"));
