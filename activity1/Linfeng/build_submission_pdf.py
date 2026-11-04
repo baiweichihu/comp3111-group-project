@@ -609,7 +609,7 @@ This submission PDF, assembly and typesetting & --- & LI Linfeng \\
 
 \vfill
 {\sffamily\small\color{graytxt}
-  Specification style: ASU Style~1, no subflows\hfill 25 October 2026\par}
+  Specification style: ASU Style~1, no subflows\hfill 4 November 2026\par}
 \clearpage
 
 \pagenumbering{roman}
@@ -626,20 +626,22 @@ def usecase_table():
         ("UC-B01", "Register", "Buyer", "1.1", "6.1, REGISTER"),
         ("UC-B02", "Log In", "Buyer", "1.2", "6.1, SIGN IN"),
         ("UC-B03", "Browse Listings", "Buyer", "1.3", "6.6, steps 1--4"),
-        ("UC-B04", "Send Offer or Claim", "Buyer", "1.4", "6.6, step 5"),
-        ("UC-B05", "Track My Deals", "Buyer", "1.5", "6.5, MY DEALS"),
-        ("UC-B06", "Manage Profile", "Buyer", "1.6", "6.1, EDIT PROFILE"),
-        ("UC-B07", "View Notifications", "Buyer", "1.7", "6.2"),
-        ("UC-B08", "View Deal History", "Buyer", "1.8", "6.5, HISTORY"),
-        ("UC-B09", "Rate Seller", "Buyer", "1.9", "6.4"),
+        ("UC-B04", "View Listing Details", "Buyer", "1.4", "6.6, listing detail"),
+        ("UC-B05", "Send Offer or Claim", "Buyer", "1.5", "6.6, step 5"),
+        ("UC-B06", "Track My Deals", "Buyer", "1.6", "6.5, MY DEALS"),
+        ("UC-B07", "Manage Profile", "Buyer", "1.7", "6.1, EDIT PROFILE"),
+        ("UC-B08", "View Notifications", "Buyer", "1.8", "6.2"),
+        ("UC-B09", "View Deal History", "Buyer", "1.9", "6.5, HISTORY"),
+        ("UC-B10", "Rate Seller", "Buyer", "1.10", "6.4"),
         ("UC-S01", "Register", "Seller", "2.1", "7.1, REGISTER"),
         ("UC-S02", "Log In", "Seller", "2.2", "7.1, SIGN IN"),
         ("UC-S03", "Create Listing", "Seller", "2.3", "7.6, CREATE"),
         ("UC-S04", "Manage My Listings", "Seller", "2.4", "7.6, MAINTAIN"),
-        ("UC-S05", "Manage Profile", "Seller", "2.5", "7.1, EDIT PROFILE"),
-        ("UC-S06", "View Notifications", "Seller", "2.6", "7.2"),
-        ("UC-S07", "View Statistics", "Seller", "2.7", "7.6, VIEW STATS"),
-        ("UC-S08", "Handle Reviews", "Seller", "2.8", "7.4"),
+        ("UC-S05", "Handle Offers and Requests", "Seller", "2.5", "7.6, OFFERS"),
+        ("UC-S06", "Manage Profile", "Seller", "2.6", "7.1, EDIT PROFILE"),
+        ("UC-S07", "View Notifications", "Seller", "2.7", "7.2"),
+        ("UC-S08", "View Statistics", "Seller", "2.8", "7.6, VIEW STATS"),
+        ("UC-S09", "Handle Reviews", "Seller", "2.9", "7.4"),
         ("UC-A01", "Log In", "Admin", "3.1", "8.1, SIGN IN"),
         ("UC-A02", "Review a Listing", "Admin", "3.2", "8.3, REVIEW"),
         ("UC-A03", "Manage Users", "Admin", "3.3", "8.4"),
@@ -675,7 +677,7 @@ def part_one():
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth,height=0.86\textheight,keepaspectratio]{%s}
-  \caption{Use-case diagram of the HKUST Marketplace: three actors and twenty-six use cases,
+  \caption{Use-case diagram of the HKUST Marketplace: three actors and twenty-eight use cases,
   one per task of the brief plus Chat. Each association is drawn as an arrow from the actor to
   the use case. The three frames are the same system, drawn once per actor so that every actor
   stays outside the system boundary.}
@@ -701,9 +703,9 @@ def part_one():
             r"\clearpage",
             r"\part{Team deliverables}",
             r"\section{Use-case diagram}\label{sec:usecase}",
-            r"""The system has three actors --- Buyer, Seller, and Admin --- and twenty-six use
-cases: one for each of the twenty-five tasks of the brief, plus Chat, which the Project Brief
-requires and no task number covers. Twenty-five of the ovals belong to a single actor. Chat is
+            r"""The system has three actors --- Buyer, Seller, and Admin --- and twenty-eight use
+cases: one for each of the twenty-seven tasks of the brief, plus Chat, which the Project Brief
+requires and no task number covers. Twenty-seven of the ovals belong to a single actor. Chat is
 the only shared one; it appears once, with an association from the buyer and one from the
 seller. The last column of the table gives the section and the activity that specify each
 oval.""",
@@ -747,18 +749,19 @@ def part_two():
             common_style,
             r"""\subsection{Granularity: one oval per task}""",
             r"""The diagram carries one oval per task of the brief, plus Chat. A task is never
-split between two ovals and two tasks never share one: rating a seller (Task 1.9) and
-handling the reviews a seller receives (Task 2.8) are the goals of two different actors and
+split between two ovals and two tasks never share one: rating a seller (Task 1.10) and
+handling the reviews a seller receives (Task 2.9) are the goals of two different actors and
 are therefore two ovals, even though both concern one review record. The steps that a task is
 made of stay inside its oval --- the three listing types of Task 2.3, the offer, the borrow
-request and the claim of Task 1.4, and the queue, the detail view, the approval, the rejection
-and the reason field of Task 3.2 are branches of one flow each.
+request and the claim of Task 1.5, the accept, decline and counter actions of Task 2.5, and the
+queue, the detail view, the approval, the rejection and the reason field of Task 3.2 are
+branches of one flow each.
 
 The specifications group the ovals of one actor into one document per business goal, so a
 single specification covers several ovals; the last column of the table in Section~1 gives the
 correspondence between an oval and the section that specifies it.""",
             r"""\subsection{No relationships between use cases}""",
-            r"""The twenty-six use cases of Figure~\ref{fig:usecase} are independent: there is
+            r"""The twenty-eight use cases of Figure~\ref{fig:usecase} are independent: there is
 no \texttt{<<include>>}, no \texttt{<<extend>>}, and no generalization between them, and no
 subflow section is written. Every specification keeps the same extra headings --- Actor,
 Preconditions, Postconditions --- and every alternative flow is marked \emph{variant} or

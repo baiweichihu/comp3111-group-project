@@ -31,10 +31,10 @@ The five admin use cases are business goals, not screens. Approving a submission
 The line between the three ovals follows the rule in `../CONVENTIONS.md` R3:
 
 - `UC-A1 Administer Listings` is triggered by the material itself — a submission has arrived, or a listing needs correcting or removing — and it ends with a listing whose status or fields have changed.
-- `UC-A2 Administer Users` is triggered by a person, not by material, and it ends with an account whose state or fields have changed. A listing is not touched by any of its flows except through BR-27.
+- `UC-A2 Administer Users` is triggered by a person, not by material, and it ends with an account that has been created, or whose state or fields have changed. A listing is not touched by any of its flows except through BR-27.
 - `UC-A3 Monitor Platform` is triggered by the admin's wish to inspect the platform or by an open report, and it ends with a decision recorded about the platform's content. It changes no listing and no account; the only data it changes is a review's visibility and a report's status.
 
-The first two are the admin's action on things that already exist. The third is oversight, which leaves the platform as it was apart from the moderated piece. None of the three is a step of another.
+The first two act on the accounts and the listings of the platform. The third is oversight, which leaves the platform as it was apart from the moderated piece. None of the three is a step of another.
 
 ## 2. Business rules
 
@@ -61,7 +61,7 @@ The status model in `Jingren/buyer-use-case-specifications.md` Section 3 is the 
 
 ### 2.2 Rules added by the admin part
 
-**BR-18 Admin account.** Administrator accounts are seeded. There is no registration screen, no administrator-creation function, and no administrator appears in the Manage All Users list, which covers buyers and sellers only (Task 3.3). An administrator edits only their own account, in UC-C1.
+**BR-18 Admin account.** Administrator accounts are seeded. There is no registration screen, no administrator-creation function, and no administrator appears in the Manage All Users list, which covers buyers and sellers only (Task 3.3). An administrator edits only their own account, in UC-C1. An administrator may create buyer and seller accounts in UC-A2; this rule keeps administrator accounts out of every creation path.
 
 **BR-19 Reason required.** A rejection of a listing, a takedown of a listing, and a hiding of a review each require a written reason: non-empty after trimming, at most 500 characters. The reason is stored with the record and is shown to the affected user. Approving, restoring, and dismissing a report require no reason.
 
@@ -83,7 +83,7 @@ An action that does not apply is refused, the system says which state the record
 
 **BR-22 Listing added by an administrator.** The administrator chooses an active seller account, and the listing is stored under that seller with status `Live`, because the administrator is the approver and does not review their own entry. The system records that an administrator created the listing, so the seller can see that its authorship is not their own, and notifies the seller. The chosen account must be an active seller: a buyer, an administrator, or a deactivated seller cannot be chosen.
 
-**BR-23 Effect of a takedown.** A takedown sets the listing to `Removed` and stores the reason. It notifies the seller, and it notifies every buyer who has a `Pending` or a `Countered` offer or an `InProgress` deal on that listing — the notification rule of Task 1.7, restricted to buyers with an active interest in that listing. The `Pending` and `Countered` offers on that listing become `Declined`, and the `InProgress` deals on it become `Cancelled` (Section 3.3 of the buyer part). A review that already exists is kept, because it belongs to a finished deal.
+**BR-23 Effect of a takedown.** A takedown sets the listing to `Removed` and stores the reason. It notifies the seller, and it notifies every buyer who has a `Pending` or a `Countered` offer or an `InProgress` deal on that listing — the notification rule of Task 1.8, restricted to buyers with an active interest in that listing. The `Pending` and `Countered` offers on that listing become `Declined`, and the `InProgress` deals on it become `Cancelled` (Section 3.3 of the buyer part). A review that already exists is kept, because it belongs to a finished deal.
 
 **BR-24 Permanent deletion of a listing.** A listing may be deleted permanently only when it has no `Accepted` offer, no `Deal`, and no `Pending` or `Countered` offer — that is, when it carries no trading history and nobody is waiting on it. The administrator types the listing title to confirm. The listing and its photos are removed from the system, and the seller is notified. When the condition does not hold, the takedown in BR-23 is the only removal available.
 
@@ -96,7 +96,8 @@ An action that does not apply is refused, the system says which state the record
 - the account is removed, together with its notifications, its offers, and its chat threads;
 - its remaining listings — `Rejected`, `Sold`, `Given`, or `Removed` — keep their status, because a takedown is a decision about one listing and is not implied by the deletion of its seller; a listing that is `Live`, `PendingReview`, `Reserved`, or `Lent` blocks the deletion instead, so the administrator takes it down first in UC-A1;
 - its finished deals and every review it wrote or received stay in the platform records, and keep showing the username;
-- the username becomes available for a new registration, because BR-2 applies to the accounts that exist.
+- the username becomes available for a new registration, because BR-2 applies to the accounts that exist;
+- the username kept on those records is a label for display, not the identity that ties a record to an account: an account registered later under the same username does not inherit those listings, deals or reviews, and its average rating counts only the reviews it receives itself.
 
 **BR-28 Effect of hiding a review.** Hiding keeps the review, marks it hidden, and excludes it from the seller's average rating (BR-12). A hidden review is not shown on the seller profile and not on that seller's listing pages, and it is still listed in UC-A3 with its flag. Restoring clears the flag and recalculates the average. When every review of a seller is hidden, the average is shown as not yet rated. The buyer who wrote the review and the seller are notified of the decision, with the reason.
 
@@ -559,13 +560,13 @@ At any point before step 4.1.6, 4.2.7.3, 4.2.8.2, 4.2.9.2, or 4.3.4,
 
 **Brief Description**
 
-This use case describes how an administrator searches the accounts of the platform, corrects one, suspends one, restores one, and deletes one for good. It covers buyers and sellers. Administrator accounts are not in this list (BR-18); an administrator edits only their own account, in UC-C1.
+This use case describes how an administrator searches the accounts of the platform, creates one, corrects one, suspends one, restores one, and deletes one for good. It covers buyers and sellers. Administrator accounts are not in this list (BR-18); an administrator edits only their own account, in UC-C1.
 
 **Use-case Diagram**
 
 `Admin -----> ( Administer Users )`
 
-**Actor:** Admin. Only the administrator takes part. A user whose account is changed receives a notification and, for a deactivation, loses the ability to sign in, but no user performs a step of this use case.
+**Actor:** Admin. Only the administrator takes part. A user whose account is created or changed receives a notification and, for a deactivation, loses the ability to sign in, but no user performs a step of this use case.
 
 **Preconditions**
 
@@ -575,7 +576,11 @@ For EDIT, DEACTIVATE, REACTIVATE, and DELETE USER, an account has been selected 
 
 For DELETE USER, the conditions of BR-27 hold.
 
+For CREATE USER, no account is selected, because the account does not exist yet; the username that is typed must belong to no account (BR-2).
+
 **Postconditions**
+
+After a creation, the account exists with an active state, a lower-case username that no other account holds (BR-2), a full name that meets BR-3, and the password stored as a hash (BR-1, BR-4); the new user is notified. No administrator account is created by this use case (BR-18).
 
 After an edit, the new full name and, if it was reset, the new password hash are stored (BR-4, BR-26), and the user is notified. The username and the role are unchanged.
 
@@ -598,7 +603,7 @@ On failure, on cancel, or on an action that does not apply, the stored account i
 5. The administrator selects one account.
 6. The system shows the account record: the username, the full name, the role, the state, the registration date, the optional residence hall or the optional bio and preferred meet-up places, the listings with their statuses, the deals with their statuses, and the reviews it wrote and received.
 {User Action}
-7. The system offers the activities that the account allows (BR-20, BR-27): EDIT USER in both states, DELETE USER in both states when BR-27 holds, DEACTIVATE when the account is active, and REACTIVATE when it is deactivated.
+7. The system offers the activities that the account allows (BR-20, BR-27): EDIT USER in both states, DELETE USER in both states when BR-27 holds, DEACTIVATE when the account is active, and REACTIVATE when it is deactivated. CREATE USER is offered whether or not an account is selected, because the account it produces does not exist yet.
 {Select Activity}
 8. While the administrator has an activity to perform
 8.1. If the EDIT USER activity is selected
@@ -633,6 +638,13 @@ On failure, on cancel, or on an action that does not apply, the stored account i
 8.4.3. The system checks that the typed username matches exactly and that BR-27 still holds.
 8.4.4. The system removes the account together with its notifications, its offers, and its chat threads, leaves its remaining listings, its finished deals, and its reviews in place as BR-27 states, and records the deletion, its time, and the administrator who made it.
 8.4.5. The system creates an Account notification for the other administrators, because the deleted account can no longer receive one, and confirms the deletion. The system returns to the user list without that account, and the flow of events continues at step 2.
+8.5. If the CREATE USER activity is selected
+8.5.1. The system shows an empty form: a username, a full name, a role of buyer or seller, and a password with a confirmation field. No administrator account can be created here (BR-18).
+{Enter New Account}
+8.5.2. The administrator fills the form and saves.
+8.5.3. The system checks BR-2 for the username, BR-3 for the full name, and BR-1 for the password, which is stored as a hash (BR-4).
+8.5.4. The system creates the account as active, with the username in lower case, and creates an Account notification for it.
+8.5.5. The system confirms the creation. The flow of events continues at step 2, and the new account appears in the list.
 9. The use case ends when the administrator leaves the manage-users screen.
 
 **Alternative Flows**
@@ -705,10 +717,24 @@ At the confirmation inside 8.2.1, 8.3.1, or 8.4.1,
 
 **A10: Cancel the Activity** (variant)
 
-At any point before 8.1.3, 8.2.2, 8.3.2, or 8.4.2,
+At any point before 8.1.3, 8.2.2, 8.3.2, 8.4.2, or 8.5.2,
 
 1. The administrator leaves the activity.
 2. The flow of events is resumed at {Select Activity}. Stored data is unchanged.
+
+**A11: Username Already Taken** (exception)
+
+At {Save New Account} if the typed username belongs to an existing account, in any letter's case,
+
+1. The system says that the username is taken (BR-2).
+2. The other fields keep what was entered. The flow of events is resumed at {Enter New Account}.
+
+**A12: New Account Rejected** (exception)
+
+At {Save New Account} if the full name does not meet BR-3, or the password does not meet BR-1, or the two password fields differ,
+
+1. The system says which rule failed and clears the password fields.
+2. The flow of events is resumed at {Enter New Account}.
 
 ### UC-A3 Monitor Platform (Admin)
 
@@ -878,7 +904,7 @@ The admin part must not contradict the two others, so these are the points it de
 | UC-C1 Manage Account (Admin) | SIGN IN, EDIT PROFILE, SIGN OUT | 8 | 6 |
 | UC-C2 View Notifications (Admin) | list, filter, open, mark read | 4 | 1 |
 | UC-A1 Administer Listings | REVIEW (approve / reject), BROWSE ALL LISTINGS, EDIT, REMOVE, DELETE, ADD LISTING | 14 | 10 |
-| UC-A2 Administer Users | search, EDIT USER, DEACTIVATE, REACTIVATE, DELETE USER | 10 | 5 |
+| UC-A2 Administer Users | search, CREATE USER, EDIT USER, DEACTIVATE, REACTIVATE, DELETE USER | 12 | 7 |
 | UC-A3 Monitor Platform | ALL DEALS, ALL RATINGS (hide / restore), OPEN REPORTS (dismiss / take down) | 8 | 5 |
 
 Reading the table: an activity is one branch of the `While the admin has an activity to perform` loop, and it is never a separate oval, because it does not satisfy all four tests of `../CONVENTIONS.md` R3 on its own.
@@ -891,9 +917,9 @@ Three capabilities of the Project Brief are deliberately absent, and each absenc
 2. **No administrator in the user list.** Task 3.3 says "all registered users (buyers and sellers)". BR-18 keeps administrator accounts out of UC-A2, so an administrator cannot deactivate, edit, or delete another administrator, and cannot lock themselves out of the system.
 3. **No reading of chat threads.** Task 3 lists no oversight of messages. The admin part therefore has no access to `ChatThread`, and UC-A3 reads deals, ratings, and reports only. A future requirement to moderate chat would be a new activity of `UC-A3 Monitor Platform`, not a new use case, because it would share the trigger and the end state of oversight.
 
-## 8. Decisions taken, and the one item left open
+## 8. Decisions taken
 
-1. **No admin "add user" activity (decided).** The Project Brief says administrators can manage users including "add", while Task 3.3 lists only view, edit, deactivate, and delete. `UC-A2` follows Task 3.3 and has no ADD activity. This is the one item still open, because it depends on the TA's answer: if an administrator may create an account, it becomes a `CREATE` branch of UC-A2 with the same field checks as registration, and BR-18 then forbids only the self-registration screen rather than every creation path.
+1. **Admin "add user" activity (added 4 November 2026).** The Project Brief says administrators can manage users including "add", while Task 3.3 lists only view, edit, deactivate, and delete. `UC-A2` now covers the brief: CREATE is step 8.5, with the same field checks as registration (BR-1, BR-2, BR-3) and the two alternative flows A11 and A12. BR-18 keeps administrator accounts out of every creation path, so only buyers and sellers are created.
 2. **A listing added by an administrator is Live at once (decided, BR-22).** The alternative was to send it to `PendingReview` like a seller's listing, which would let the administrator approve their own entry. The decision keeps UC-A1 step 4.3.6 and BR-22 as written.
 3. **Permanent deletion keeps the history (decided, BR-27).** The account row is removed while its finished deals and its reviews stay and keep the username, because a full cascade would change the other party's deal history and the seller's average rating retroactively, against the record-keeping intent of BR-12. The class diagram should show that `Deal` and `Review` keep the party's username rather than depending on the account row.
 4. **A takedown keeps the reviews that already exist (decided, BR-23).** A review belongs to a finished deal, BR-12 allows one review per deal, and the listing's removal does not undo the deal, so the review stays and is only removable through the hiding of BR-28.

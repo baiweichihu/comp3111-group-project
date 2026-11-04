@@ -153,7 +153,7 @@ This submission PDF, assembly and typesetting & --- & LI Linfeng \\
 
 \vfill
 {\sffamily\small\color{graytxt}
-  Specification style: ASU Style~1, no subflows\hfill 25 October 2026\par}
+  Specification style: ASU Style~1, no subflows\hfill 4 November 2026\par}
 \clearpage
 
 \pagenumbering{roman}
@@ -165,9 +165,9 @@ This submission PDF, assembly and typesetting & --- & LI Linfeng \\
 \clearpage
 \part{Team deliverables}
 \section{Use-case diagram}\label{sec:usecase}
-The system has three actors --- Buyer, Seller, and Admin --- and twenty-six use
-cases: one for each of the twenty-five tasks of the brief, plus Chat, which the Project Brief
-requires and no task number covers. Twenty-five of the ovals belong to a single actor. Chat is
+The system has three actors --- Buyer, Seller, and Admin --- and twenty-eight use
+cases: one for each of the twenty-seven tasks of the brief, plus Chat, which the Project Brief
+requires and no task number covers. Twenty-seven of the ovals belong to a single actor. Chat is
 the only shared one; it appears once, with an association from the buyer and one from the
 seller. The last column of the table gives the section and the activity that specify each
 oval.
@@ -181,20 +181,22 @@ oval.
 \texttt{UC-B01} & Register & Buyer & 1.1 & 6.1, REGISTER \\
 \texttt{UC-B02} & Log In & Buyer & 1.2 & 6.1, SIGN IN \\
 \texttt{UC-B03} & Browse Listings & Buyer & 1.3 & 6.6, steps 1--4 \\
-\texttt{UC-B04} & Send Offer or Claim & Buyer & 1.4 & 6.6, step 5 \\
-\texttt{UC-B05} & Track My Deals & Buyer & 1.5 & 6.5, MY DEALS \\
-\texttt{UC-B06} & Manage Profile & Buyer & 1.6 & 6.1, EDIT PROFILE \\
-\texttt{UC-B07} & View Notifications & Buyer & 1.7 & 6.2 \\
-\texttt{UC-B08} & View Deal History & Buyer & 1.8 & 6.5, HISTORY \\
-\texttt{UC-B09} & Rate Seller & Buyer & 1.9 & 6.4 \\
+\texttt{UC-B04} & View Listing Details & Buyer & 1.4 & 6.6, listing detail \\
+\texttt{UC-B05} & Send Offer or Claim & Buyer & 1.5 & 6.6, step 5 \\
+\texttt{UC-B06} & Track My Deals & Buyer & 1.6 & 6.5, MY DEALS \\
+\texttt{UC-B07} & Manage Profile & Buyer & 1.7 & 6.1, EDIT PROFILE \\
+\texttt{UC-B08} & View Notifications & Buyer & 1.8 & 6.2 \\
+\texttt{UC-B09} & View Deal History & Buyer & 1.9 & 6.5, HISTORY \\
+\texttt{UC-B10} & Rate Seller & Buyer & 1.10 & 6.4 \\
 \texttt{UC-S01} & Register & Seller & 2.1 & 7.1, REGISTER \\
 \texttt{UC-S02} & Log In & Seller & 2.2 & 7.1, SIGN IN \\
 \texttt{UC-S03} & Create Listing & Seller & 2.3 & 7.6, CREATE \\
 \texttt{UC-S04} & Manage My Listings & Seller & 2.4 & 7.6, MAINTAIN \\
-\texttt{UC-S05} & Manage Profile & Seller & 2.5 & 7.1, EDIT PROFILE \\
-\texttt{UC-S06} & View Notifications & Seller & 2.6 & 7.2 \\
-\texttt{UC-S07} & View Statistics & Seller & 2.7 & 7.6, VIEW STATS \\
-\texttt{UC-S08} & Handle Reviews & Seller & 2.8 & 7.4 \\
+\texttt{UC-S05} & Handle Offers and Requests & Seller & 2.5 & 7.6, OFFERS \\
+\texttt{UC-S06} & Manage Profile & Seller & 2.6 & 7.1, EDIT PROFILE \\
+\texttt{UC-S07} & View Notifications & Seller & 2.7 & 7.2 \\
+\texttt{UC-S08} & View Statistics & Seller & 2.8 & 7.6, VIEW STATS \\
+\texttt{UC-S09} & Handle Reviews & Seller & 2.9 & 7.4 \\
 \texttt{UC-A01} & Log In & Admin & 3.1 & 8.1, SIGN IN \\
 \texttt{UC-A02} & Review a Listing & Admin & 3.2 & 8.3, REVIEW \\
 \texttt{UC-A03} & Manage Users & Admin & 3.3 & 8.4 \\
@@ -218,7 +220,7 @@ inside the use case that owns it.
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth,height=0.86\textheight,keepaspectratio]{_build/use-case-diagram-crop.png}
-  \caption{Use-case diagram of the HKUST Marketplace: three actors and twenty-six use cases,
+  \caption{Use-case diagram of the HKUST Marketplace: three actors and twenty-eight use cases,
   one per task of the brief plus Chat. Each association is drawn as an arrow from the actor to
   the use case. The three frames are the same system, drawn once per actor so that every actor
   stays outside the system boundary.}
@@ -342,18 +344,19 @@ Style 1 from the course handout. A specification has a basic flow and alternativ
 Every specification in this project also has Actor, Preconditions, and Postconditions, so the three members describe use cases the same way. Alternative flows are marked \textbf{variant} (a normal choice or a different success path) or \textbf{exception} (a rejection or a failure).\par
 \subsection{Granularity: one oval per task}
 The diagram carries one oval per task of the brief, plus Chat. A task is never
-split between two ovals and two tasks never share one: rating a seller (Task 1.9) and
-handling the reviews a seller receives (Task 2.8) are the goals of two different actors and
+split between two ovals and two tasks never share one: rating a seller (Task 1.10) and
+handling the reviews a seller receives (Task 2.9) are the goals of two different actors and
 are therefore two ovals, even though both concern one review record. The steps that a task is
 made of stay inside its oval --- the three listing types of Task 2.3, the offer, the borrow
-request and the claim of Task 1.4, and the queue, the detail view, the approval, the rejection
-and the reason field of Task 3.2 are branches of one flow each.
+request and the claim of Task 1.5, the accept, decline and counter actions of Task 2.5, and the
+queue, the detail view, the approval, the rejection and the reason field of Task 3.2 are
+branches of one flow each.
 
 The specifications group the ovals of one actor into one document per business goal, so a
 single specification covers several ovals; the last column of the table in Section~1 gives the
 correspondence between an oval and the section that specifies it.
 \subsection{No relationships between use cases}
-The twenty-six use cases of Figure~\ref{fig:usecase} are independent: there is
+The twenty-eight use cases of Figure~\ref{fig:usecase} are independent: there is
 no \texttt{<<include>>}, no \texttt{<<extend>>}, and no generalization between them, and no
 subflow section is written. Every specification keeps the same extra headings --- Actor,
 Preconditions, Postconditions --- and every alternative flow is marked \emph{variant} or
@@ -388,7 +391,7 @@ the system.
 \textbf{BR-16 Profile edit.} A buyer can change full name and password only. A password change requires the current password, a new password that meets BR-1, and a matching confirmation.\par
 \textbf{BR-17 Save failure.} If a save fails, the system shows an error, does not claim success, and leaves stored data unchanged.\par
 \subsection{Rules added by the administrator part: BR-18 to BR-29}
-\textbf{BR-18 Admin account.} Administrator accounts are seeded. There is no registration screen, no administrator-creation function, and no administrator appears in the Manage All Users list, which covers buyers and sellers only (Task 3.3). An administrator edits only their own account, in UC-C1.\par
+\textbf{BR-18 Admin account.} Administrator accounts are seeded. There is no registration screen, no administrator-creation function, and no administrator appears in the Manage All Users list, which covers buyers and sellers only (Task 3.3). An administrator edits only their own account, in UC-C1. An administrator may create buyer and seller accounts in UC-A2; this rule keeps administrator accounts out of every creation path.\par
 \textbf{BR-19 Reason required.} A rejection of a listing, a takedown of a listing, and a hiding of a review each require a written reason: non-empty after trimming, at most 500 characters. The reason is stored with the record and is shown to the affected user. Approving, restoring, and dismissing a report require no reason.\par
 \textbf{BR-20 Which action applies.} An action applies only to the state it belongs to:\par
 \par\addvspace{3pt}\nopagebreak
@@ -410,7 +413,7 @@ Reactivate an account & the account is deactivated \\
 An action that does not apply is refused, the system says which state the record is in, and no data is changed.\par
 \textbf{BR-21 Admin edit of a listing.} An administrator may edit the fields of any listing in any status. The same field rules apply as for the seller's Task 2.3 form: an item name, a category and a condition from the predefined lists, a description, a meet-up location from the predefined list, at most six photos, a price that meets BR-14 when the type is Sell, and a lending duration that meets BR-8 when the type is Lend. The type itself may be changed, and the fields that the new type requires are then checked. An edit never changes the listing status, and the seller is notified of what changed.\par
 \textbf{BR-22 Listing added by an administrator.} The administrator chooses an active seller account, and the listing is stored under that seller with status \texttt{Live}, because the administrator is the approver and does not review their own entry. The system records that an administrator created the listing, so the seller can see that its authorship is not their own, and notifies the seller. The chosen account must be an active seller: a buyer, an administrator, or a deactivated seller cannot be chosen.\par
-\textbf{BR-23 Effect of a takedown.} A takedown sets the listing to \texttt{Removed} and stores the reason. It notifies the seller, and it notifies every buyer who has a \texttt{Pending} or a \texttt{Countered} offer or an \texttt{InProgress} deal on that listing \textemdash{} the notification rule of Task 1.7, restricted to buyers with an active interest in that listing. The \texttt{Pending} and \texttt{Countered} offers on that listing become \texttt{Declined}, and the \texttt{InProgress} deals on it become \texttt{Cancelled} (Section 5.3). A review that already exists is kept, because it belongs to a finished deal.\par
+\textbf{BR-23 Effect of a takedown.} A takedown sets the listing to \texttt{Removed} and stores the reason. It notifies the seller, and it notifies every buyer who has a \texttt{Pending} or a \texttt{Countered} offer or an \texttt{InProgress} deal on that listing \textemdash{} the notification rule of Task 1.8, restricted to buyers with an active interest in that listing. The \texttt{Pending} and \texttt{Countered} offers on that listing become \texttt{Declined}, and the \texttt{InProgress} deals on it become \texttt{Cancelled} (Section 5.3). A review that already exists is kept, because it belongs to a finished deal.\par
 \textbf{BR-24 Permanent deletion of a listing.} A listing may be deleted permanently only when it has no \texttt{Accepted} offer, no \texttt{Deal}, and no \texttt{Pending} or \texttt{Countered} offer \textemdash{} that is, when it carries no trading history and nobody is waiting on it. The administrator types the listing title to confirm. The listing and its photos are removed from the system, and the seller is notified. When the condition does not hold, the takedown in BR-23 is the only removal available.\par
 \textbf{BR-25 Effect of an account state change.} A deactivated account cannot sign in (BR-15), and a session that is already open is ended at that account's next request. Deactivation, reactivation, and an administrator's edit change no listing, no offer, no deal, and no review: an \texttt{InProgress} deal continues, and the other party is not blocked by it. Reactivation restores the ability to sign in and nothing else.\par
 \textbf{BR-26 Administrator edit of an account.} The administrator may correct the full name (BR-3) and set a new password (BR-1, stored as a hash per BR-4). The username and the role are not editable. No current password is asked for, because the administrator does not know it \textemdash{} this is the one place where BR-16 does not apply. The user is notified.\par
@@ -419,7 +422,8 @@ An action that does not apply is refused, the system says which state the record
 \item the account is removed, together with its notifications, its offers, and its chat threads;
 \item its remaining listings \textemdash{} \texttt{Rejected}, \texttt{Sold}, \texttt{Given}, or \texttt{Removed} \textemdash{} keep their status, because a takedown is a decision about one listing and is not implied by the deletion of its seller; a listing that is \texttt{Live}, \texttt{PendingReview}, \texttt{Reserved}, or \texttt{Lent} blocks the deletion instead, so the administrator takes it down first in UC-A1;
 \item its finished deals and every review it wrote or received stay in the platform records, and keep showing the username;
-\item the username becomes available for a new registration, because BR-2 applies to the accounts that exist.
+\item the username becomes available for a new registration, because BR-2 applies to the accounts that exist;
+\item the username kept on those records is a label for display, not the identity that ties a record to an account: an account registered later under the same username does not inherit those listings, deals or reviews, and its average rating counts only the reviews it receives itself.
 \end{itemize}
 \textbf{BR-28 Effect of hiding a review.} Hiding keeps the review, marks it hidden, and excludes it from the seller's average rating (BR-12). A hidden review is not shown on the seller profile and not on that seller's listing pages, and it is still listed in UC-A3 with its flag. Restoring clears the flag and recalculates the average. When every review of a seller is hidden, the average is shown as not yet rated. The buyer who wrote the review and the seller are notified of the decision, with the reason.\par
 \textbf{BR-29 Report handling.} A report starts as \texttt{Open}. Dismissing sets it to \texttt{Dismissed}. A takedown of the reported listing, made from UC-A3, sets that report to \texttt{Actioned} and closes every other open report on the same listing in the same step. The buyer who filed the report is notified of the outcome. A dismiss never changes a listing; only a takedown does, and it does so through the takedown of BR-23.\par
@@ -1737,10 +1741,10 @@ The five admin use cases are business goals, not screens. Approving a submission
 The line between the three ovals follows the rule in Section 3.2:\par
 \begin{itemize}[leftmargin=1.35em,topsep=2pt,itemsep=1.5pt,parsep=0pt]
 \item \texttt{UC-A1 Administer Listings} is triggered by the material itself \textemdash{} a submission has arrived, or a listing needs correcting or removing \textemdash{} and it ends with a listing whose status or fields have changed.
-\item \texttt{UC-A2 Administer Users} is triggered by a person, not by material, and it ends with an account whose state or fields have changed. A listing is not touched by any of its flows except through BR-27.
+\item \texttt{UC-A2 Administer Users} is triggered by a person, not by material, and it ends with an account that has been created, or whose state or fields have changed. A listing is not touched by any of its flows except through BR-27.
 \item \texttt{UC-A3 Monitor Platform} is triggered by the admin's wish to inspect the platform or by an open report, and it ends with a decision recorded about the platform's content. It changes no listing and no account; the only data it changes is a review's visibility and a report's status.
 \end{itemize}
-The first two are the admin's action on things that already exist. The third is oversight, which leaves the platform as it was apart from the moderated piece. None of the three is a step of another.\par
+The first two act on the accounts and the listings of the platform. The third is oversight, which leaves the platform as it was apart from the moderated piece. None of the three is a step of another.\par
 \needspace{9\baselineskip}
 \subsection{UC-C1 Manage Account (Admin)}
 \ucfield{Use Case}
@@ -2122,16 +2126,18 @@ At any point before step 4.1.6, 4.2.7.3, 4.2.8.2, 4.2.9.2, or 4.3.4,\par
 \ucfield{Use Case}
 Administer Users
 \ucfield{Brief Description}
-This use case describes how an administrator searches the accounts of the platform, corrects one, suspends one, restores one, and deletes one for good. It covers buyers and sellers. Administrator accounts are not in this list (BR-18); an administrator edits only their own account, in UC-C1.\par
+This use case describes how an administrator searches the accounts of the platform, creates one, corrects one, suspends one, restores one, and deletes one for good. It covers buyers and sellers. Administrator accounts are not in this list (BR-18); an administrator edits only their own account, in UC-C1.\par
 \ucfield{Use-case Diagram}
 \texttt{Admin $\longrightarrow$ ( Administer Users )}\par
 \ucfield{Actor}
-Admin. Only the administrator takes part. A user whose account is changed receives a notification and, for a deactivation, loses the ability to sign in, but no user performs a step of this use case.
+Admin. Only the administrator takes part. A user whose account is created or changed receives a notification and, for a deactivation, loses the ability to sign in, but no user performs a step of this use case.
 \ucfield{Preconditions}
 An admin session is open (UC-C1).\par
 For EDIT, DEACTIVATE, REACTIVATE, and DELETE USER, an account has been selected and its state allows that action (BR-20).\par
 For DELETE USER, the conditions of BR-27 hold.\par
+For CREATE USER, no account is selected, because the account does not exist yet; the username that is typed must belong to no account (BR-2).\par
 \ucfield{Postconditions}
+After a creation, the account exists with an active state, a lower-case username that no other account holds (BR-2), a full name that meets BR-3, and the password stored as a hash (BR-1, BR-4); the new user is notified. No administrator account is created by this use case (BR-18).\par
 After an edit, the new full name and, if it was reset, the new password hash are stored (BR-4, BR-26), and the user is notified. The username and the role are unchanged.\par
 After a deactivation, the account is inactive, it cannot sign in (BR-15), an open session of it is ended at its next request, and no listing, offer, deal, or review is changed (BR-25).\par
 After a reactivation, the account is active again and can sign in. Nothing else is restored, because nothing else was changed.\par
@@ -2148,7 +2154,7 @@ On failure, on cancel, or on an action that does not apply, the stored account i
 \item[{\small\textsf{5.}}] The administrator selects one account.
 \item[{\small\textsf{6.}}] The system shows the account record: the username, the full name, the role, the state, the registration date, the optional residence hall or the optional bio and preferred meet-up places, the listings with their statuses, the deals with their statuses, and the reviews it wrote and received.
 \extpoint{User Action}
-\item[{\small\textsf{7.}}] The system offers the activities that the account allows (BR-20, BR-27): EDIT USER in both states, DELETE USER in both states when BR-27 holds, DEACTIVATE when the account is active, and REACTIVATE when it is deactivated.
+\item[{\small\textsf{7.}}] The system offers the activities that the account allows (BR-20, BR-27): EDIT USER in both states, DELETE USER in both states when BR-27 holds, DEACTIVATE when the account is active, and REACTIVATE when it is deactivated. CREATE USER is offered whether or not an account is selected, because the account it produces does not exist yet.
 \extpoint{Select Activity}
 \item[{\small\textsf{8.}}] While the administrator has an activity to perform
 \begin{flowlist}
@@ -2191,6 +2197,15 @@ On failure, on cancel, or on an action that does not apply, the stored account i
 \item[{\small\textsf{8.4.3.}}] The system checks that the typed username matches exactly and that BR-27 still holds.
 \item[{\small\textsf{8.4.4.}}] The system removes the account together with its notifications, its offers, and its chat threads, leaves its remaining listings, its finished deals, and its reviews in place as BR-27 states, and records the deletion, its time, and the administrator who made it.
 \item[{\small\textsf{8.4.5.}}] The system creates an Account notification for the other administrators, because the deleted account can no longer receive one, and confirms the deletion. The system returns to the user list without that account, and the flow of events continues at step 2.
+\end{flowlist}
+\item[{\small\textsf{8.5.}}] If the CREATE USER activity is selected
+\begin{flowlist}
+\item[{\small\textsf{8.5.1.}}] The system shows an empty form: a username, a full name, a role of buyer or seller, and a password with a confirmation field. No administrator account can be created here (BR-18).
+\extpoint{Enter New Account}
+\item[{\small\textsf{8.5.2.}}] The administrator fills the form and saves.
+\item[{\small\textsf{8.5.3.}}] The system checks BR-2 for the username, BR-3 for the full name, and BR-1 for the password, which is stored as a hash (BR-4).
+\item[{\small\textsf{8.5.4.}}] The system creates the account as active, with the username in lower case, and creates an Account notification for it.
+\item[{\small\textsf{8.5.5.}}] The system confirms the creation. The flow of events continues at step 2, and the new account appears in the list.
 \end{flowlist}
 \end{flowlist}
 \item[{\small\textsf{9.}}] The use case ends when the administrator leaves the manage-users screen.
@@ -2254,10 +2269,22 @@ At the confirmation inside 8.2.1, 8.3.1, or 8.4.1,\par
 \item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Select Activity}. Stored data is unchanged.
 \end{flowlist}
 \altflow{A10: Cancel the Activity}{variant}
-At any point before 8.1.3, 8.2.2, 8.3.2, or 8.4.2,\par
+At any point before 8.1.3, 8.2.2, 8.3.2, 8.4.2, or 8.5.2,\par
 \begin{flowlist}
 \item[{\small\textsf{1.}}] The administrator leaves the activity.
 \item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Select Activity}. Stored data is unchanged.
+\end{flowlist}
+\altflow{A11: Username Already Taken}{exception}
+At \extinline{Save New Account} if the typed username belongs to an existing account, in any letter's case,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says that the username is taken (BR-2).
+\item[{\small\textsf{2.}}] The other fields keep what was entered. The flow of events is resumed at \extinline{Enter New Account}.
+\end{flowlist}
+\altflow{A12: New Account Rejected}{exception}
+At \extinline{Save New Account} if the full name does not meet BR-3, or the password does not meet BR-1, or the two password fields differ,\par
+\begin{flowlist}
+\item[{\small\textsf{1.}}] The system says which rule failed and clears the password fields.
+\item[{\small\textsf{2.}}] The flow of events is resumed at \extinline{Enter New Account}.
 \end{flowlist}
 \needspace{9\baselineskip}
 \subsection{UC-A3 Monitor Platform (Admin)}

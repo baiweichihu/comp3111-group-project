@@ -401,6 +401,8 @@ def build_classes():
             "category: NotificationCategory",
             "timestamp: DateTime",
             "read: Boolean",
+            "targetType: String [0..1]",
+            "targetId: String [0..1]",
         ],
         ops=["+ markRead()"],
     )
@@ -414,11 +416,15 @@ def build_classes():
             "comment: String",
             "sellerReply: String [0..1]",
             "hidden: Boolean",
+            "hiddenReason: String [0..1]",
+            "isFlagged: Boolean",
+            "flagReason: String [0..1]",
             "createdAt: DateTime",
         ],
         ops=[
             "+ addReply(text)",
-            "+ hide()",
+            "+ hide(reason)",
+            "+ flag(reason)",
         ],
     )
     add(
@@ -428,7 +434,7 @@ def build_classes():
         attrs=[
             "reportId: String",
             "reason: String",
-            "status: String",
+            "status: ListingReportStatus",
             "createdAt: DateTime",
         ],
         ops=[],
@@ -443,6 +449,7 @@ def build_classes():
         ("OfferStatus", ["Pending", "Countered", "Accepted", "Declined", "Withdrawn"]),
         ("DealType", ["Bought", "Borrowed", "Received"]),
         ("DealStatus", ["InProgress", "Completed", "Returned", "Cancelled"]),
+        ("ListingReportStatus", ["Open", "Dismissed", "Actioned"]),
         ("NotificationCategory", ["Offer", "Chat", "Reminder", "Listing", "Rating", "Account", "System", "Submission", "Moderation", "Deal"]),
     ]
     for name, lits in enums:

@@ -3,7 +3,8 @@
 
 Granularity is one use case per task of the project brief, plus Chat (Project
 Brief, no task number).  Every oval belongs to one actor, except Chat, which the
-buyer and the seller both take part in.
+buyer and the seller both take part in.  The brief revised on 2026-11-04 has 27
+tasks (1.1-1.10, 2.1-2.9, 3.1-3.8), so the figure carries 28 ovals.
 
 Page 1 keeps one column per actor with the actor on the left of its own column,
 so the associations fan out inside a narrow empty band and never cross an oval.
@@ -24,20 +25,22 @@ USE_CASES = [
     ("UC-B01", "Register", "1.1", ["buyer"]),
     ("UC-B02", "Log In", "1.2", ["buyer"]),
     ("UC-B03", "Browse Listings", "1.3", ["buyer"]),
-    ("UC-B04", "Send Offer or Claim", "1.4", ["buyer"]),
-    ("UC-B05", "Track My Deals", "1.5", ["buyer"]),
-    ("UC-B06", "Manage Profile", "1.6", ["buyer"]),
-    ("UC-B07", "View Notifications", "1.7", ["buyer"]),
-    ("UC-B08", "View Deal History", "1.8", ["buyer"]),
-    ("UC-B09", "Rate Seller", "1.9", ["buyer"]),
+    ("UC-B04", "View Listing Details", "1.4", ["buyer"]),
+    ("UC-B05", "Send Offer or Claim", "1.5", ["buyer"]),
+    ("UC-B06", "Track My Deals", "1.6", ["buyer"]),
+    ("UC-B07", "Manage Profile", "1.7", ["buyer"]),
+    ("UC-B08", "View Notifications", "1.8", ["buyer"]),
+    ("UC-B09", "View Deal History", "1.9", ["buyer"]),
+    ("UC-B10", "Rate Seller", "1.10", ["buyer"]),
     ("UC-S01", "Register", "2.1", ["seller"]),
     ("UC-S02", "Log In", "2.2", ["seller"]),
     ("UC-S03", "Create Listing", "2.3", ["seller"]),
     ("UC-S04", "Manage My Listings", "2.4", ["seller"]),
-    ("UC-S05", "Manage Profile", "2.5", ["seller"]),
-    ("UC-S06", "View Notifications", "2.6", ["seller"]),
-    ("UC-S07", "View Statistics", "2.7", ["seller"]),
-    ("UC-S08", "Handle Reviews", "2.8", ["seller"]),
+    ("UC-S05", "Handle Offers", "2.5", ["seller"]),
+    ("UC-S06", "Manage Profile", "2.6", ["seller"]),
+    ("UC-S07", "View Notifications", "2.7", ["seller"]),
+    ("UC-S08", "View Statistics", "2.8", ["seller"]),
+    ("UC-S09", "Handle Reviews", "2.9", ["seller"]),
     ("UC-A01", "Log In", "3.1", ["admin"]),
     ("UC-A02", "Review a Listing", "3.2", ["admin"]),
     ("UC-A03", "Manage Users", "3.3", ["admin"]),
@@ -55,9 +58,9 @@ COL_X = {"buyer": 150, "seller": 470, "admin": 790}   # left edge of the oval co
 ELL_W, ELL_H, STEP = 150, 44, 58
 COL_TOP = 150
 ACTOR_GAP = 80           # actor centre sits this far left of its column
-FRAME_Y, FRAME_H = 130, 650
+FRAME_Y, FRAME_H = 130, 700
 FRAME_PAD = 20           # frame edge left and right of its column
-PAGE = (990, 810)
+PAGE = (990, 880)
 
 
 def column_use_cases(side):
@@ -157,7 +160,7 @@ def page_all():
              TITLE_STYLE, 90, 24, 640, 30)
     )
     out.append(
-        cell("all-sub", "3 actors · 26 use cases · one use case per task",
+        cell("all-sub", "3 actors · 28 use cases · one use case per task",
              SUB_STYLE, 90, 56, 640, 20)
     )
     for side, _ in ACTORS:
@@ -258,7 +261,7 @@ def write_png():
                 fontsize=7, fontweight="bold", zorder=2)
     ax.text(60, 32, "HKUST Marketplace — Use-Case Diagram (Activity 1)",
             ha="left", va="center", fontsize=11, fontweight="bold")
-    ax.text(60, 62, "3 actors · 26 use cases · one use case per task",
+    ax.text(60, 62, "3 actors · 28 use cases · one use case per task",
             ha="left", va="center", fontsize=7.5, color="#52606D")
 
     pos = oval_positions()

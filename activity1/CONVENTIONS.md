@@ -34,9 +34,11 @@ Use Case / Brief Description / Use-case Diagram
 
 用例粒度据此改为任务粒度。
 
-- 一个 `requirements.md` 里的 task 对应图上一个椭圆。共 26 个：25 个 task，加 `Chat`（Project Brief 有要求、无 task 编号）。
-- 两个 task **不共用一个椭圆**。评价卖家（1.9）与处理已收到的评价（2.8）都涉及同一条 review 记录，但分属两个 actor 的两个目标，是两个椭圆。
-- 一个 task **不拆成两个椭圆**。task 内部的步骤是 Basic Flow 的分支：2.3 的三种挂牌类型、1.4 的 offer / borrow / claim、3.2 的队列 / 详情 / 通过 / 拒绝 / 理由。
+- 一个 `docs/detailed_project_requirements.md` 里的 task 对应图上一个椭圆。共 28 个：27 个 task（1.1–1.10、2.1–2.9、3.1–3.8），加 `Chat`（Project Brief 有要求、无 task 编号）。
+- 两个 task **不共用一个椭圆**。评价卖家（1.10）与处理已收到的评价（2.9）都涉及同一条 review 记录，但分属两个 actor 的两个目标，是两个椭圆。
+- 一个 task **不拆成两个椭圆**。task 内部的步骤是 Basic Flow 的分支：2.3 的三种挂牌类型、1.5 的 offer / borrow / claim、3.2 的队列 / 详情 / 通过 / 拒绝 / 理由。
+
+> 2026-11-04：课程详细需求更新（`docs/detailed_project_requirements.md` 为最新版），Task 1 增至 1.1–1.10、Task 2 增至 2.1–2.9，子任务共 27 个。本图因此由 26 个椭圆改为 28 个，编号随之重排（旧 1.4 报价 → 新 1.5；旧 1.9 评价 → 新 1.10；旧 2.5 资料 → 新 2.6；旧 2.7 统计 → 新 2.8；旧 2.8 处理评价 → 新 2.9）。
 - 用例之间**不画任何关系**（R1）。先后依赖写成 Precondition。
 - **只有发起该用例的 actor 与它相连。** 被动参与的一方另立属于自身目标的用例：卖家不连 `Rate Seller`，而连 `Handle Reviews`。
 - 共享用例只剩 `Chat`：一个椭圆，Buyer 与 Seller 各连一条。
