@@ -8,6 +8,10 @@ merged whole tasks into them; the grader rejected that granularity ("you have me
 actions into 1 action") and rejected the seller's association to `Rate Seller`. The list below
 is one oval per task of the brief.
 
+Revised again on 2026-11-04, when the course replaced the detailed requirements: Task 1 now runs
+to 1.10 and Task 2 to 2.9, so the figure grew from 26 ovals to 28 and the task numbers of the
+later ovals moved.
+
 ---
 
 ## 1. Actors
@@ -23,7 +27,7 @@ reminders) is a system step inside the flow that owns it.
 
 ---
 
-## 2. Use cases (26 total)
+## 2. Use cases (28 total)
 
 One oval per task, plus `Chat`, which the Project Brief requires and no task number covers.
 
@@ -32,20 +36,22 @@ One oval per task, plus `Chat`, which the Project Brief requires and no task num
 | **UC-B01** | Register | Buyer | 1.1 | 6.1, REGISTER |
 | **UC-B02** | Log In | Buyer | 1.2 | 6.1, SIGN IN |
 | **UC-B03** | Browse Listings | Buyer | 1.3 | 6.6, steps 1–4 |
-| **UC-B04** | Send Offer or Claim | Buyer | 1.4 | 6.6, step 5 |
-| **UC-B05** | Track My Deals | Buyer | 1.5 | 6.5, MY DEALS |
-| **UC-B06** | Manage Profile | Buyer | 1.6 | 6.1, EDIT PROFILE |
-| **UC-B07** | View Notifications | Buyer | 1.7 | 6.2 |
-| **UC-B08** | View Deal History | Buyer | 1.8 | 6.5, HISTORY |
-| **UC-B09** | Rate Seller | Buyer | 1.9 | 6.4 |
+| **UC-B04** | View Listing Details | Buyer | 1.4 | 6.6, listing detail |
+| **UC-B05** | Send Offer or Claim | Buyer | 1.5 | 6.6, step 5 |
+| **UC-B06** | Track My Deals | Buyer | 1.6 | 6.5, MY DEALS |
+| **UC-B07** | Manage Profile | Buyer | 1.7 | 6.1, EDIT PROFILE |
+| **UC-B08** | View Notifications | Buyer | 1.8 | 6.2 |
+| **UC-B09** | View Deal History | Buyer | 1.9 | 6.5, HISTORY |
+| **UC-B10** | Rate Seller | Buyer | 1.10 | 6.4 |
 | **UC-S01** | Register | Seller | 2.1 | 7.1, REGISTER |
 | **UC-S02** | Log In | Seller | 2.2 | 7.1, SIGN IN |
 | **UC-S03** | Create Listing | Seller | 2.3 | 7.6, CREATE |
 | **UC-S04** | Manage My Listings | Seller | 2.4 | 7.6, MAINTAIN |
-| **UC-S05** | Manage Profile | Seller | 2.5 | 7.1, EDIT PROFILE |
-| **UC-S06** | View Notifications | Seller | 2.6 | 7.2 |
-| **UC-S07** | View Statistics | Seller | 2.7 | 7.6, VIEW STATS |
-| **UC-S08** | Handle Reviews | Seller | 2.8 | 7.4 |
+| **UC-S05** | Handle Offers and Requests | Seller | 2.5 | 7.6, OFFERS |
+| **UC-S06** | Manage Profile | Seller | 2.6 | 7.1, EDIT PROFILE |
+| **UC-S07** | View Notifications | Seller | 2.7 | 7.2 |
+| **UC-S08** | View Statistics | Seller | 2.8 | 7.6, VIEW STATS |
+| **UC-S09** | Handle Reviews | Seller | 2.9 | 7.4 |
 | **UC-A01** | Log In | Admin | 3.1 | 8.1, SIGN IN |
 | **UC-A02** | Review a Listing | Admin | 3.2 | 8.3, REVIEW |
 | **UC-A03** | Manage Users | Admin | 3.3 | 8.4 |
@@ -56,16 +62,15 @@ One oval per task, plus `Chat`, which the Project Brief requires and no task num
 | **UC-A08** | View Seller Ratings | Admin | 3.8 | 8.5, RATINGS |
 | **UC-X01** | Chat | Buyer, Seller | Brief | 6.3, 7.3 |
 
-Task numbering follows `Project/requirements.md`: 1.1–1.9, 2.1–2.8, 3.1–3.8. The seller
-specification file numbers its tasks one higher from 2.6 onwards; it is being corrected
-separately and the table above is the correct mapping.
+Task numbering follows `comp3111-group-project/docs/detailed_project_requirements.md` (the
+2026-11-04 revision): 1.1–1.10, 2.1–2.9, 3.1–3.8 — 27 tasks in all, plus Chat.
 
 ### Per-actor view
 
 | Actor | Ovals | Count |
 |---|---|---|
-| Buyer | UC-B01–UC-B09, UC-X01 | 10 |
-| Seller | UC-S01–UC-S08, UC-X01 | 9 |
+| Buyer | UC-B01–UC-B10, UC-X01 | 11 |
+| Seller | UC-S01–UC-S09, UC-X01 | 10 |
 | Admin | UC-A01–UC-A08 | 8 |
 
 `UC-X01 Chat` is the only oval with two actors. On the diagram it is drawn once, in the buyer
@@ -78,12 +83,12 @@ column; the seller reaches it along the empty band between the two columns.
 The rule is the one the grader applied: **one task, one oval**.
 
 - A task is never split across two ovals.
-- Two tasks never share one oval. `UC-B09 Rate Seller` (1.9) and `UC-S08 Handle Reviews` (2.8)
+- Two tasks never share one oval. `UC-B10 Rate Seller` (1.10) and `UC-S09 Handle Reviews` (2.9)
   both concern one review record, but they are two goals of two different actors, so they are
   two ovals.
 - The steps a task is made of stay inside its oval: the three listing types of 2.3, the offer /
-  borrow / claim branches of 1.4, and the queue, detail view, approval, rejection and reason
-  field of 3.2 are branches of one flow each.
+  borrow / claim branches of 1.5, the accept / decline / counter actions of 2.5, and the queue,
+  detail view, approval, rejection and reason field of 3.2 are branches of one flow each.
 
 The previous version of this file argued the opposite, following the Citygas exercise of
 Lecture 9. The grader does not accept that argument for this submission, so the diagram
@@ -108,9 +113,14 @@ deal) is a precondition as well.
 
 ## 5. Open items
 
-1. **Buyer-side reporting** — Task 3.6 mentions reported listings, Task 1 requires no buyer
-   reporting entry point. Reporting stays an alternative flow of `UC-B03`/`UC-B04`.
-2. **Admin "add user"** — the Project Brief says admins can add users; Task 3.3 does not. Not
-   added.
-3. **Seller task numbering** — `ricky/seller-use-case-specifications.md` numbers 2.6–2.8 one
-   higher than `Project/requirements.md`. It is Wai Kin's file; fix only with his agreement.
+1. **Buyer-side reporting** — Task 1.4 now asks for a Report Listing button on the detail
+   screen, which Task 1 did not ask for when this file was first written. It is an action of
+   `UC-B04 View Listing Details`, so it adds a branch, not an oval. Admin-side handling stays
+   in the report queue of `UC-A03` / Task 3.6.
+2. **Admin "add user"** — the Project Brief says admins can add users; Task 3.3 does not. Added
+   on 2026-11-04 as step 8.5 of `UC-A02 Manage Users`, with alternative flows A11 and A12; the
+   field checks are those of registration (BR-1, BR-2, BR-3) and BR-18 keeps administrator
+   accounts out of every creation path. Resolved, no longer open.
+3. **Seller task numbering** — resolved by the 2026-11-04 revision: `ricky/seller-use-case-specifications.md`
+   already cites the new numbers (2.7 notifications, 2.8 statistics, 2.9 review handling), which
+   now match this list.

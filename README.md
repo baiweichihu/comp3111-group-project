@@ -98,7 +98,7 @@ cd app
 
 The first run downloads Maven and the dependencies, so it needs a network connection. Demo accounts, running it from IntelliJ IDEA or VS Code, and troubleshooting are in [`app/README.md`](app/README.md).
 
-The application is still the course skeleton: user interface only, with in-memory dummy data. Persistence, hashed passwords and API-layer authorisation are not implemented yet, so this section must be extended with the real install and run steps before the Activity 2 source code submission.
+All data is held in memory: the store is a singleton seeded at start-up, so nothing survives a restart and no database is involved. Passwords are stored as PBKDF2 hashes (Task 3.1), and the role checks run in the controllers, because the project has no API layer.
 
 ---
 
@@ -202,4 +202,4 @@ cd app
 
 首次运行会自动下载 Maven 与依赖，需要联网。演示账号、在 IntelliJ IDEA / VS Code 中运行的方法以及故障排查见 [`app/README.md`](app/README.md)。
 
-应用目前仍是课程骨架：只有界面，数据是内存中的假数据。持久化、密码哈希与 API 层鉴权都尚未实现，因此本节必须在 Activity 2 源码提交前补齐真正的安装与运行步骤。
+应用的数据全部保存在内存中：存储是启动时填充的单例，重启即丢，不涉及数据库。密码自 Task 3.1 起以 PBKDF2 哈希存储；角色校验在控制器中完成，因为本项目没有 API 层。

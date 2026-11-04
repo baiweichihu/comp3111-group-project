@@ -24,7 +24,7 @@ Read [`CONVENTIONS.md`](CONVENTIONS.md) before writing a single line. It fixes f
 
 - **R1** — no generalization between use cases (no hollow triangle between two ovals). Class-diagram inheritance is unrestricted.
 - **R2** — ASU Style 1 only: `Use Case / Brief Description / Use-case Diagram / Basic Flow / Alternative Flows`, plus an extra `Actor` / `Preconditions` / `Postconditions` section. No `Subflows` section.
-- **R3** — one use case per task of the brief: 25 tasks plus Chat, 26 ovals. Two tasks never share an oval; the steps inside one task are branches of its basic flow. Only the actor that starts a use case is associated with it.
+- **R3** — one use case per task of the brief: 27 tasks plus Chat, 28 ovals. Two tasks never share an oval; the steps inside one task are branches of its basic flow. Only the actor that starts a use case is associated with it.
 - **R4** — `Time` is not an actor. Auto-return on borrow expiry and due-date reminders are system-initiated steps inside a flow.
 
 ## Use-case diagram
@@ -33,7 +33,7 @@ Read [`CONVENTIONS.md`](CONVENTIONS.md) before writing a single line. It fixes f
 
 | Page | Content |
 |---|---|
-| 1 – All roles | The team diagram: 3 actors, 26 use cases (one per task, plus Chat), no relationships between use cases. Every actor association is a directed arrow (Association 3) pointing at the use case — see [`Linfeng/diagram-rules.md`](Linfeng/diagram-rules.md) |
+| 1 – All roles | The team diagram: 3 actors, 28 use cases (one per task, plus Chat), no relationships between use cases. Every actor association is a directed arrow (Association 3) pointing at the use case — see [`Linfeng/diagram-rules.md`](Linfeng/diagram-rules.md) |
 | 2 – Buyer | Buyer fragment |
 | 3 – Seller | Seller fragment |
 | 4 – Admin | Admin fragment |
@@ -96,7 +96,7 @@ COMP 3111 F2026 的 Activity 1：分析 HKUST Marketplace 的 brief，**每组�
 
 - **R1** —— 用例之间禁止 generalization（两个椭圆之间不画空心三角箭头）。类图的继承不受限制。
 - **R2** —— 只用 ASU Style 1：`Use Case / Brief Description / Use-case Diagram / Basic Flow / Alternative Flows`，另加 `Actor` / `Preconditions` / `Postconditions` 三个小节。不写 `Subflows` 小节。
-- **R3** —— 一个 task 一个用例：25 个 task 加 Chat，共 26 个椭圆。两个 task 不共用一个椭圆；task 内部的步骤是 Basic Flow 的分支。只有发起用例的 actor 与它相连。
+- **R3** —— 一个 task 一个用例：27 个 task 加 Chat，共 28 个椭圆。两个 task 不共用一个椭圆；task 内部的步骤是 Basic Flow 的分支。只有发起用例的 actor 与它相连。
 - **R4** —— `Time` 不作为 actor。借用到期自动归还、到期提醒都写成流程中系统自主执行的一步。
 
 ## 用例图
@@ -105,7 +105,7 @@ COMP 3111 F2026 的 Activity 1：分析 HKUST Marketplace 的 brief，**每组�
 
 | 页 | 内容 |
 |---|---|
-| 1 – All roles | 团队总图：3 个 actor、26 个用例（一个 task 一个，另加 Chat），用例之间无关系。每条 actor 关联都是指向用例的有向箭头（Association 3）—— 见 [`Linfeng/diagram-rules.md`](Linfeng/diagram-rules.md) |
+| 1 – All roles | 团队总图：3 个 actor、28 个用例（一个 task 一个，另加 Chat），用例之间无关系。每条 actor 关联都是指向用例的有向箭头（Association 3）—— 见 [`Linfeng/diagram-rules.md`](Linfeng/diagram-rules.md) |
 | 2 – Buyer | 买家分片 |
 | 3 – Seller | 卖家分片 |
 | 4 – Admin | 管理员分片 |
