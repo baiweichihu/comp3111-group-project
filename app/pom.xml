@@ -12,9 +12,12 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
+        <!-- 9.1.2 release 17 rather than source/target: it also pins the JDK 17 API surface, so a
+             Java 18+ method (List.getFirst() and the like) fails at compile time instead of at run
+             time on a JDK 17 machine. -->
+        <maven.compiler.release>17</maven.compiler.release>
         <javafx.version>21.0.2</javafx.version>
+        <sqlite.version>3.54.1.0</sqlite.version>
         <javafx.maven.plugin.version>0.0.8</javafx.maven.plugin.version>
         <junit.version>5.10.2</junit.version>
         <maven.surefire.plugin.version>3.2.5</maven.surefire.plugin.version>
@@ -43,6 +46,14 @@
             <version>${javafx.version}</version>
         </dependency>
 
+        <!-- 9.1.1 SQLite JDBC driver: the whole database, embedded, no server process to install on
+             the machine that runs the demo. Ships a native SQLite build for each platform. -->
+        <dependency>
+            <groupId>org.xerial</groupId>
+            <artifactId>sqlite-jdbc</artifactId>
+            <version>${sqlite.version}</version>
+        </dependency>
+
         <!-- Unit testing: JUnit 5 (Jupiter). Test scope only, never shipped. -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -59,8 +70,7 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.11.0</version>
                 <configuration>
-                    <source>17</source>
-                    <target>17</target>
+                    <release>17</release>
                 </configuration>
             </plugin>
             <plugin>
