@@ -5,8 +5,17 @@ import com.hkust.marketplace.utils.PasswordHasher;
 import java.time.LocalDateTime;
 
 /**
- * Simple in-memory user model (no persistence).
- * TODO: Replace with real entity + repository when backend is added.
+ * One account, as the users table stores it.
+ *
+ * <p>The row carries both an identifier and a username: records written by this account point at
+ * the identifier, while every screen prints the username (9.3.12). Reads and writes go through
+ * {@code UserRepository}; the rules about who may create, edit, deactivate or delete an account are
+ * in {@code UserService}.
+ *
+ * <p>Passwords never reach the row in plaintext (BR-4): the constructor hashes what it is given, and
+ * {@code AuthService} verifies a typed password against that hash. A user read back from the database
+ * is rebuilt with {@code new User()} and {@code setPasswordHash(...)}, so the stored hash is not
+ * hashed a second time.
  */
 public class User {
     /*

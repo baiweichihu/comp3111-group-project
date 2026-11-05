@@ -3,8 +3,16 @@ package com.hkust.marketplace.utils;
 import com.hkust.marketplace.models.User;
 
 /**
- * Simple session holder for the currently logged-in user.
- * TODO: Replace with proper JWT / session token handling when backend is added.
+ * Holds the account that is signed in for the current run.
+ *
+ * <p>A session lasts as long as the process does: signing in sets the account, signing out clears
+ * it, and closing the application ends it. There is no token and no remote server to authenticate
+ * against — the program is a single-user desktop application whose data sits in one SQLite file, so
+ * the check that admits a user belongs to {@code AuthService} and not here.
+ *
+ * <p>An account deactivated while it is signed in keeps this session. BR-25 asks for its next
+ * request to be refused, and the service performing that request decides it; a screen that needs to
+ * be sure of the state re-reads the account through {@code UserService}.
  */
 public class SessionManager {
     private static User currentUser;

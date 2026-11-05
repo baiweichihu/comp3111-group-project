@@ -56,13 +56,13 @@ mvn clean javafx:run
 | Seller | `charlie` | `password1`|
 | Seller | `diana`   | `password1`|
 
-## Features Implemented (UI Only)
+## Features Implemented
 
 ### Shared
 - Welcome screen with role selection (Buyer / Seller / Admin)
 - HKUST branding (logo + colour palette: deep blue `#003974` + gold `#A68137`)
 - Modern card-based UI, icons (Ikonli), consistent sidebars & top bars
-- In-memory dummy data (no database / no network)
+- Persistent data in SQLite (see [Data storage](#data-storage))
 
 ### Buyer Portal
 - Registration, Login, Browse Marketplace, Make Offer / Borrow / Claim
@@ -116,13 +116,33 @@ You need a normal desktop session (not a headless server). On Windows this is us
 ```
 Copy the lines that start with `Exception in thread` or `Caused by`.
 
-## For Students — Next Steps (Backend)
+## Data storage
 
-1. Replace `DummyDataService` with real repositories / REST clients
-2. Hash passwords (BCrypt) — never store plaintext
-3. Add JWT / session auth and enforce RBAC on the API
-4. Persist data in a database
-5. Photo upload, chat, auto-return for borrowed items, etc.
+The application keeps its data in one SQLite file at `app/data/marketplace.db`, relative to the
+directory it is started from. On start it opens the file, brings the schema up to date, and fills a
+fresh database with the demonstration data listed above; the file is excluded from git.
+
+The layers are:
+
+```
+controllers → services → repository interfaces → JDBC implementations → SQLite
+```
+
+A controller holds no data of its own: it asks a service, and the service states the rules that
+apply to more than one table (a takedown, an account deletion, a recalculation of a seller's
+average). Writes that touch several tables run in one transaction, which is why a listing cannot be
+left removed while one of its offers still waits on somebody.
+
+**Resetting.** Delete the `app/data` directory and start again; the next start recreates and seeds
+it, so the demonstration accounts come back with the passwords listed above. There is no migration
+step to run by hand: the schema version is stored in the file itself.
+
+## For Students — Next Steps
+
+1. Photo upload: the file chooser and storage behind the six paths a listing may carry
+2. Messaging between buyer and seller
+3. Automatic return of borrowed items when the lending period ends
+4. A deal state machine for completing and returning a trade from the interface
 
 ## Licence
 

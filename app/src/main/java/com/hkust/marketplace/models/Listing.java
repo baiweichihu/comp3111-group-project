@@ -5,8 +5,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * In-memory listing model.
- * TODO: Persist to database and add photo storage when backend is ready.
+ * One listing, as the listings table stores it, with its photos.
+ *
+ * <p>The row keeps an identifier and a username for its seller: records point at the identifier,
+ * and screens print the username (9.3.12). Photos are paths in the listing_photos table, removed
+ * with the listing by the foreign key; the model carries them because a card shows the first one.
+ *
+ * <p>Reads and writes go through {@code ListingRepository}. The rules that decide what a listing
+ * must contain, when it may go live, and what a takedown does to the offers, deals and reports that
+ * depend on it are in {@code ListingService}.
  */
 public class Listing {
     private String id;
