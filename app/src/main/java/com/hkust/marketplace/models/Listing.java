@@ -47,7 +47,9 @@ public class Listing {
     private boolean createdByAdmin;
     private String createdBy;
     private int viewCount;
-    private List<String> photoPaths = new ArrayList<>(); // Demo: placeholder paths
+    /* BR-21 At most six photo paths in display order; the repository keeps them in listing_photos
+     * and an edit replaces the whole set. */
+    private List<String> photoPaths = new ArrayList<>();
 
     public Listing() {
         this.postedAt = LocalDateTime.now();
