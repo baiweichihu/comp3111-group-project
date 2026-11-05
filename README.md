@@ -31,8 +31,8 @@ Names, student IDs and e-mail addresses are kept in [`group-info.txt`](group-inf
 |---|---|---|---|
 | Activity 1 — requirements analysis | Class diagram, use-case diagram and use-case specifications for all three roles, integrated into one PDF | [`activity1/`](activity1/README.md) | Submitted |
 | Activity 2 — documentation | At least 3 team meeting minutes, a Gantt chart, a Sprint 2 backlog with a burn-down chart, representative Git commit log | [`activity2/`](activity2/README.md) | In progress — deadline 16 Nov 2026, 18:00 |
-| Activity 2 — source code and demo | Runnable Java application, screenshots of sample inputs and outputs, unit test report (100% pass), coverage report (> 65% branch coverage), JavaDoc, supplementary notes | [`app/`](app/README.md) + [`activity2/`](activity2/README.md) | Not started |
-| Lab 7 — unit testing (individual) | JUnit test case (at least 2 tests), test report, coverage report, submitted as a PDF per member | [`lab7/`](lab7/README.md) | Not started |
+| Activity 2 — source code and demo | Runnable Java application, screenshots of sample inputs and outputs, unit test report (100% pass), coverage report (> 65% branch coverage), JavaDoc, supplementary notes | [`app/`](app/README.md) + [`activity2/`](activity2/README.md) | In progress |
+| Lab 7 — unit testing (individual) | JUnit test case (at least 2 tests), test report, coverage report, submitted as a PDF per member | [`lab7/`](lab7/README.md) | |
 | Final submission | Project zip, repository link, and a README with install and run instructions | Repository root | Not started |
 
 ## Repository structure
@@ -60,7 +60,10 @@ comp3111-group-project/
 │   ├── README.md
 │   ├── activity2-requirements.txt
 │   ├── templates/                  ← course templates and samples (not to be edited)
-│   └── minutes/                    ← weekly meeting notes
+│   ├── minutes/                    ← weekly meeting notes
+│   ├── plan/                       ← burn-down and Gantt chart data
+│   ├── docs/                       ← notes kept in the repository
+│   └── evidence/                   ← screenshots, test and coverage reports, JavaDoc
 └── lab7/                           ← individual unit-testing lab; see lab7/README.md
     └── README.md
 ```
@@ -98,7 +101,7 @@ cd app
 
 The first run downloads Maven and the dependencies, so it needs a network connection. Demo accounts, running it from IntelliJ IDEA or VS Code, and troubleshooting are in [`app/README.md`](app/README.md).
 
-All data is held in memory: the store is a singleton seeded at start-up, so nothing survives a restart and no database is involved. Passwords are stored as PBKDF2 hashes (Task 3.1), and the role checks run in the controllers, because the project has no API layer.
+All data is kept in one SQLite file at `app/data/marketplace.db`: the application opens it at start-up, brings the schema up to date, fills a fresh one with the demonstration data, and the file is excluded from git. Passwords are stored as PBKDF2 hashes (Task 3.1), and the role checks run in the controllers, because the project has no API layer.
 
 ---
 
@@ -135,8 +138,8 @@ COMP 3111（F2026）课程小组项目仓库。我们要为香港科技大学做
 |---|---|---|---|
 | Activity 1 —— 需求分析 | 类图、用例图，以及买家/卖家/管理员三套用例规约，整合为一份 PDF | [`activity1/`](activity1/README.md) | 已提交 |
 | Activity 2 —— 文档部分 | 至少 3 份团队会议纪要、甘特图、Sprint 2 backlog 与燃尽图、代表性 Git commit log | [`activity2/`](activity2/README.md) | 进行中 —— 截止 2026-11-16 18:00 |
-| Activity 2 —— 源码与演示 | 可运行的 Java 应用、示例输入输出的运行截图、单元测试报告（100% 通过）、覆盖率报告（分支覆盖 > 65%）、JavaDoc、补充说明 | [`app/`](app/README.md) + [`activity2/`](activity2/README.md) | 未开始 |
-| Lab 7 —— 单元测试（个人） | JUnit 测试用例（至少 2 个测试）、测试报告、覆盖率报告，每人提交一份 PDF | [`lab7/`](lab7/README.md) | 未开始 |
+| Activity 2 —— 源码与演示 | 可运行的 Java 应用、示例输入输出的运行截图、单元测试报告（100% 通过）、覆盖率报告（分支覆盖 > 65%）、JavaDoc、补充说明 | [`app/`](app/README.md) + [`activity2/`](activity2/README.md) | 进行中 |
+| Lab 7 —— 单元测试（个人） | JUnit 测试用例（至少 2 个测试）、测试报告、覆盖率报告，每人提交一份 PDF | [`lab7/`](lab7/README.md) | |
 | 最终提交 | 项目 ZIP、仓库链接，以及写明安装与运行步骤的 README | 仓库根目录 | 未开始 |
 
 ## 仓库结构
@@ -164,7 +167,10 @@ comp3111-group-project/
 │   ├── README.md
 │   ├── activity2-requirements.txt
 │   ├── templates/                  ← 课程模板与样例（不要修改）
-│   └── minutes/                    ← 每周会议纪要
+│   ├── minutes/                    ← 每周会议纪要
+│   ├── plan/                       ← 燃尽图与甘特图的数据
+│   ├── docs/                       ← 留在仓库内的说明文档
+│   └── evidence/                   ← 运行截图、测试与覆盖率报告、JavaDoc
 └── lab7/                           ← 个人单元测试 lab；见 lab7/README.md
     └── README.md
 ```
@@ -202,4 +208,4 @@ cd app
 
 首次运行会自动下载 Maven 与依赖，需要联网。演示账号、在 IntelliJ IDEA / VS Code 中运行的方法以及故障排查见 [`app/README.md`](app/README.md)。
 
-应用的数据全部保存在内存中：存储是启动时填充的单例，重启即丢，不涉及数据库。密码自 Task 3.1 起以 PBKDF2 哈希存储；角色校验在控制器中完成，因为本项目没有 API 层。
+应用的数据保存在 `app/data/marketplace.db` 这一个 SQLite 文件中：启动时打开该文件、把表结构升级到当前版本、在空库中写入演示数据，该文件不入库。密码自 Task 3.1 起以 PBKDF2 哈希存储；角色校验在控制器中完成，因为本项目没有 API 层。
