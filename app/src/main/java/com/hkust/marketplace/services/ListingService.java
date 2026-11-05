@@ -99,6 +99,19 @@ public final class ListingService {
         if (!failures.isEmpty()) {
             return ServiceResult.refused(failures);
         }
+        /* The seller's form knows the username from the session but not the identifier; the row
+         * needs both, and the identifier is what every read of "my listings" uses (9.3.12). */
+        if (draft.getSellerId() == null) {
+            Optional<User> seller = draft.getSellerUsername() == null
+                    ? Optional.empty()
+                    : users.findByUsername(draft.getSellerUsername());
+            if (seller.isEmpty()) {
+                return ServiceResult.refused(
+                        "There is no account with the username " + draft.getSellerUsername() + ".");
+            }
+            draft.setSellerId(seller.get().getId());
+            draft.setSellerFullName(seller.get().getFullName());
+        }
         draft.setStatus(ListingStatus.PENDING_REVIEW);
         draft.setPostedAt(LocalDateTime.now());
         listings.insert(draft);
@@ -427,6 +440,36 @@ public final class ListingService {
         return ServiceResult.ok();
     }
 
+    /**
+     * Deletes a seller's own listing.
+     *
+     * <p>This is the seller removing something they posted, not the administrator's takedown: no
+     * reason is asked for and no buyer is told, because the listing leaves the marketplace the same
+     * way it would if it had never been posted. The same guard applies as for any permanent deletion
+     * (BR-24) — a listing that carries an accepted offer, a deal, or an offer still waiting cannot
+     * be removed, and the refusal names the record that blocks it.
+     *
+     * @param listingId      the listing, may be null
+     * @param sellerUsername the seller asking; must own the listing
+     * @return {@link ServiceResult#ok()} once the listing and its photos are gone
+     */
+    public ServiceResult withdrawBySeller(String listingId, String sellerUsername) {
+        Optional<Listing> found = listings.findById(listingId);
+        if (found.isEmpty()) {
+            return ServiceResult.refused(noSuchListing(listingId));
+        }
+        Listing listing = found.get();
+        if (sellerUsername == null || !sellerUsername.equalsIgnoreCase(listing.getSellerUsername())) {
+            return ServiceResult.refused("This listing belongs to another account.");
+        }
+        List<String> blockers = deletionBlockers(listing.getId());
+        if (!blockers.isEmpty()) {
+            return ServiceResult.refused(blockers);
+        }
+        database.inTransaction(connection -> listings.removeById(listing.getId()));
+        return ServiceResult.ok();
+    }
+
     // --- reads ---------------------------------------------------------------------------------
 
     /** Every listing in every status; the page of 3.7. */
@@ -456,6 +499,25 @@ public final class ListingService {
     public List<Listing> filtered(ListingStatus status, ListingType type, String category,
                                   String sellerId, String keyword) {
         return listings.getListingsFiltered(status, type, category, sellerId, keyword);
+    }
+
+    /**
+     * The listings one account owns, in any status (3.3.2, 3.3.4).
+     *
+     * @param sellerId the identifier of the owning account, not its username
+     */
+    public List<Listing> listingsOf(String sellerId) {
+        return listings.getListingsBySellerId(sellerId);
+    }
+
+    /**
+     * How many listings one account owns in one status; the count the review card prints (3.2.3).
+     *
+     * @param sellerId the identifier of the owning account
+     * @param status   the status to count; null counts every status
+     */
+    public long countBySeller(String sellerId, ListingStatus status) {
+        return listings.countListingsBySellerId(sellerId, status);
     }
 
     /**

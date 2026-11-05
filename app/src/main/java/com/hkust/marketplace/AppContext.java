@@ -17,13 +17,23 @@ import com.hkust.marketplace.repository.jdbc.JdbcOfferRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcReportRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcReviewRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcUserRepository;
+import com.hkust.marketplace.controllers.admin.AdminDashboardController;
+import com.hkust.marketplace.controllers.admin.AdminLoginController;
+import com.hkust.marketplace.controllers.buyer.BuyerDashboardController;
+import com.hkust.marketplace.controllers.buyer.BuyerLoginController;
+import com.hkust.marketplace.controllers.buyer.BuyerRegisterController;
+import com.hkust.marketplace.controllers.seller.SellerDashboardController;
+import com.hkust.marketplace.controllers.seller.SellerLoginController;
+import com.hkust.marketplace.controllers.seller.SellerRegisterController;
 import com.hkust.marketplace.services.AuthService;
+import com.hkust.marketplace.services.DealService;
 import com.hkust.marketplace.services.ListingService;
 import com.hkust.marketplace.services.NotificationService;
 import com.hkust.marketplace.services.ReportService;
 import com.hkust.marketplace.services.ReviewService;
 import com.hkust.marketplace.services.UserService;
 
+import java.lang.reflect.Constructor;
 import java.util.Objects;
 
 /**
@@ -71,6 +81,7 @@ public final class AppContext {
     private final ListingService listingService;
     private final ReviewService reviewService;
     private final ReportService reportService;
+    private final DealService dealService;
 
     private AppContext(Database database) {
         this.database = database;
@@ -94,6 +105,7 @@ public final class AppContext {
                 notificationService);
         this.reportService = new ReportService(reportRepository, listingRepository, userRepository,
                 listingService, notificationService);
+        this.dealService = new DealService(dealRepository);
     }
 
     /**
@@ -109,6 +121,65 @@ public final class AppContext {
     public static AppContext wire(Database database) {
         Objects.requireNonNull(database, "database");
         return new AppContext(database);
+    }
+
+    /**
+     * Builds a controller with the services it needs (9.6.1).
+     *
+     * <p>{@code SceneManager} hands this method to the FXML loader, so every screen the loader
+     * constructs goes through it. It answers one question: given a controller type, what should the
+     * screen be given? The screens that read data are built with their services; the rest fall back
+     * to the no-argument constructor they already had, which is what keeps the pages this round does
+     * not touch working without being rewritten.
+     *
+     * <p>No query runs here. The loader calls this method for every screen it loads, so reading the
+     * database in it would run a query per page open, and the fields annotated with
+     * {@code @FXML} are filled in after the constructor returns — anything that has to happen on
+     * load belongs in the controller's {@code initialize()}.
+     *
+     * @param type the controller class the loader is about to build
+     * @return an instance of that class; never null
+     * @throws IllegalArgumentException when the class has no constructor this method can use, which
+     *                                  is a wiring mistake rather than a data error
+     */
+    public Object controller(Class<?> type) {
+        Objects.requireNonNull(type, "type");
+        if (type == AdminLoginController.class) {
+            return new AdminLoginController(authService);
+        }
+        if (type == AdminDashboardController.class) {
+            return new AdminDashboardController(userService, listingService, reviewService,
+                    reportService, notificationService, dealService);
+        }
+        if (type == BuyerLoginController.class) {
+            return new BuyerLoginController(authService);
+        }
+        if (type == SellerLoginController.class) {
+            return new SellerLoginController(authService);
+        }
+        if (type == BuyerRegisterController.class) {
+            return new BuyerRegisterController(userService);
+        }
+        if (type == SellerRegisterController.class) {
+            return new SellerRegisterController(userService);
+        }
+        if (type == BuyerDashboardController.class) {
+            return new BuyerDashboardController(listingService, notificationService, dealService);
+        }
+        if (type == SellerDashboardController.class) {
+            return new SellerDashboardController(listingService, reviewService, notificationService);
+        }
+        try {
+            Constructor<?> constructor = type.getDeclaredConstructor();
+            constructor.setAccessible(true);
+            return constructor.newInstance();
+        } catch (NoSuchMethodException e) {
+            throw new IllegalArgumentException("No way to build " + type.getName()
+                    + ": add it to AppContext.controller(Class) or give it a no-argument"
+                    + " constructor.", e);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not build " + type.getName() + ".", e);
+        }
     }
 
     /**
@@ -154,5 +225,10 @@ public final class AppContext {
     /** Filing, dismissing and acting on buyers' reports. */
     public ReportService reportService() {
         return reportService;
+    }
+
+    /** Reading the trading record. */
+    public DealService dealService() {
+        return dealService;
     }
 }

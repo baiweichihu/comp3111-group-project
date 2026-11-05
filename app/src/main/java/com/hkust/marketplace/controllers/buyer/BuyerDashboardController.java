@@ -3,8 +3,11 @@ package com.hkust.marketplace.controllers.buyer;
 import com.hkust.marketplace.models.Listing;
 import com.hkust.marketplace.models.ListingType;
 import com.hkust.marketplace.models.Notification;
+import com.hkust.marketplace.models.ReferenceData;
 import com.hkust.marketplace.models.User;
-import com.hkust.marketplace.utils.DummyDataService;
+import com.hkust.marketplace.services.DealService;
+import com.hkust.marketplace.services.ListingService;
+import com.hkust.marketplace.services.NotificationService;
 import com.hkust.marketplace.utils.SceneManager;
 import com.hkust.marketplace.utils.SessionManager;
 import javafx.collections.FXCollections;
@@ -19,7 +22,18 @@ import javafx.scene.text.FontWeight;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+/**
+ * Controller for the buyer's dashboard.
+ *
+ * <p>Reads the live listings and the buyer's own notification board through the services it is
+ * given (9.6.6); the filters, the cards and the layout are unchanged. Nothing here writes, so no
+ * call can be refused and no {@code ServiceResult} is involved.
+ */
 public class BuyerDashboardController {
+
+    private final ListingService listingService;
+    private final NotificationService notificationService;
+    private final DealService dealService;
 
     @FXML private StackPane contentPane;
     @FXML private Label pageTitle;
@@ -28,6 +42,23 @@ public class BuyerDashboardController {
 
     private Button currentActiveBtn;
 
+    /** Used by a loader without a controller factory; the screen then shows an empty marketplace. */
+    public BuyerDashboardController() {
+        this(null, null, null);
+    }
+
+    /**
+     * @param listingService      the listings a buyer may browse
+     * @param notificationService the buyer's own board
+     * @param dealService         the trades the buyer is part of
+     */
+    public BuyerDashboardController(ListingService listingService,
+                                    NotificationService notificationService, DealService dealService) {
+        this.listingService = listingService;
+        this.notificationService = notificationService;
+        this.dealService = dealService;
+    }
+
     @FXML
     public void initialize() {
         User user = SessionManager.getCurrentUser();
@@ -35,6 +66,11 @@ public class BuyerDashboardController {
             welcomeLabel.setText("Hello, " + user.getFullName());
         }
         currentActiveBtn = btnBrowse;
+        if (listingService == null) {
+            contentPane.getChildren().setAll(new Label(
+                    "The database is not connected. Restart the application."));
+            return;
+        }
         showBrowse();
     }
 
@@ -59,7 +95,7 @@ public class BuyerDashboardController {
         HBox filterBar = new HBox(12);
         filterBar.setAlignment(Pos.CENTER_LEFT);
         ComboBox<String> categoryFilter = new ComboBox<>(FXCollections.observableArrayList("All Categories"));
-        categoryFilter.getItems().addAll(DummyDataService.CATEGORIES);
+        categoryFilter.getItems().addAll(ReferenceData.CATEGORIES);
         categoryFilter.getSelectionModel().selectFirst();
         ComboBox<String> typeFilter = new ComboBox<>(FXCollections.observableArrayList("All Types", "Sell", "Lend", "Giveaway"));
         typeFilter.getSelectionModel().selectFirst();
@@ -79,7 +115,7 @@ public class BuyerDashboardController {
         FlowPane grid = new FlowPane(16, 16);
         grid.setPrefWrapLength(900);
 
-        List<Listing> live = DummyDataService.getInstance().getLiveListings();
+        List<Listing> live = listingService.liveListings();
         if (live.isEmpty()) {
             Label empty = new Label("No live listings at the moment.");
             empty.setStyle("-fx-text-fill: #5a5a7a; -fx-font-size: 15px;");
@@ -308,8 +344,8 @@ public class BuyerDashboardController {
         root.setPadding(new Insets(4));
 
         User user = SessionManager.getCurrentUser();
-        List<Notification> notifs = DummyDataService.getInstance()
-                .getNotificationsFor(user != null ? user.getUsername() : "");
+        List<Notification> notifs = notificationService
+                .forUser(user != null ? user.getUsername() : "");
 
         if (notifs.isEmpty()) {
             Label empty = new Label("No notifications yet.");

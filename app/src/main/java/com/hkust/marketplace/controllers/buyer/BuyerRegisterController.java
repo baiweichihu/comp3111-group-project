@@ -1,14 +1,23 @@
 package com.hkust.marketplace.controllers.buyer;
 
-import com.hkust.marketplace.models.User;
 import com.hkust.marketplace.models.UserRole;
-import com.hkust.marketplace.utils.DummyDataService;
+import com.hkust.marketplace.services.ServiceResult;
+import com.hkust.marketplace.services.UserService;
 import com.hkust.marketplace.utils.SceneManager;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 
+/**
+ * Controller for the buyer registration screen.
+ *
+ * <p>The form collects the fields; the rules (BR-1, BR-2, BR-3) and the write are
+ * {@code UserService.register}, which also hashes the password (BR-4) and sends the account its
+ * welcome notification. This class decides nothing about what a valid account is.
+ */
 public class BuyerRegisterController {
+
+    private final UserService userService;
 
     @FXML private TextField usernameField;
     @FXML private TextField fullNameField;
@@ -17,6 +26,18 @@ public class BuyerRegisterController {
     @FXML private ComboBox<String> residenceCombo;
     @FXML private Label errorLabel;
     @FXML private Label successLabel;
+
+    /** Used by a loader without a controller factory; the screen then reports it is unconnected. */
+    public BuyerRegisterController() {
+        this(null);
+    }
+
+    /**
+     * @param userService the account rules; may be null only for the fallback above
+     */
+    public BuyerRegisterController(UserService userService) {
+        this.userService = userService;
+    }
 
     @FXML
     public void initialize() {
@@ -31,44 +52,26 @@ public class BuyerRegisterController {
     private void handleRegister() {
         hideMessages();
 
-        String username = usernameField.getText().trim();
-        String fullName = fullNameField.getText().trim();
-        String password = passwordField.getText();
-        String confirm = confirmPasswordField.getText();
-        String residence = residenceCombo.getValue();
-
-        // Validation
-        if (username.isEmpty()) {
-            showError("Username is required.");
-            return;
-        }
-        if (DummyDataService.getInstance().usernameExists(username)) {
-            showError("Username already taken. Please choose another.");
-            return;
-        }
-        if (fullName.isEmpty()) {
-            showError("Full Name cannot be empty.");
-            return;
-        }
-        String pwdCheck = DummyDataService.checkPasswordStrength(password);
-        if (!"OK".equals(pwdCheck)) {
-            showError(pwdCheck);
-            return;
-        }
-        if (!password.equals(confirm)) {
-            showError("Passwords do not match.");
+        if (userService == null) {
+            showError("The database is not connected.");
             return;
         }
 
-        // Create user (demo – password stored as-is)
-        User user = new User(username.toLowerCase(), fullName, password, UserRole.BUYER);
-        if (residence != null) {
-            user.setResidenceHall(residence);
+        ServiceResult result = userService.register(
+                usernameField.getText(),
+                fullNameField.getText(),
+                passwordField.getText(),
+                confirmPasswordField.getText(),
+                UserRole.BUYER,
+                residenceCombo.getValue(),
+                null,
+                null);
+        if (!result.isSuccess()) {
+            showError(String.join(" ", result.getMessages()));
+            return;
         }
-        DummyDataService.getInstance().registerUser(user);
 
         showSuccess("Registration successful! You can now login.");
-        // Clear form
         usernameField.clear();
         fullNameField.clear();
         passwordField.clear();

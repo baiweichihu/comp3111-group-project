@@ -188,6 +188,15 @@ public final class ReviewService {
     }
 
     /**
+     * The reviews one buyer wrote, hidden ones included (3.3.4).
+     *
+     * @param buyerId the buyer's identifier, not the username
+     */
+    public List<Review> writtenByBuyer(String buyerId) {
+        return reviews.getReviewsWrittenByBuyerId(buyerId);
+    }
+
+    /**
      * The multi-condition filter of 3.8 (1.2.12); every argument is optional.
      *
      * @param sellerId the seller to keep, or null for any

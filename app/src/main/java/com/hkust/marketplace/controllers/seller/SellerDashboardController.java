@@ -1,7 +1,10 @@
 package com.hkust.marketplace.controllers.seller;
 
 import com.hkust.marketplace.models.*;
-import com.hkust.marketplace.utils.DummyDataService;
+import com.hkust.marketplace.services.ListingService;
+import com.hkust.marketplace.services.NotificationService;
+import com.hkust.marketplace.services.ReviewService;
+import com.hkust.marketplace.services.ServiceResult;
 import com.hkust.marketplace.utils.SceneManager;
 import com.hkust.marketplace.utils.SessionManager;
 import javafx.collections.FXCollections;
@@ -19,7 +22,18 @@ import javafx.scene.layout.*;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+/**
+ * Controller for the seller's dashboard.
+ *
+ * <p>Reads and writes through the services it is given (9.6.6): my listings, the submission form,
+ * the statistics page, the ratings received and the notification board. The submission rules stay
+ * in {@code ListingService.submitForReview}, so this screen only reports what came back.
+ */
 public class SellerDashboardController {
+
+    private final ListingService listingService;
+    private final ReviewService reviewService;
+    private final NotificationService notificationService;
 
     @FXML private StackPane contentPane;
     @FXML private Label pageTitle;
@@ -28,11 +42,33 @@ public class SellerDashboardController {
 
     private Button currentActiveBtn;
 
+    /** Used by a loader without a controller factory; the screen then says it is not connected. */
+    public SellerDashboardController() {
+        this(null, null, null);
+    }
+
+    /**
+     * @param listingService      the seller's own listings and their submission rules
+     * @param reviewService       the ratings this seller received
+     * @param notificationService the seller's own board
+     */
+    public SellerDashboardController(ListingService listingService, ReviewService reviewService,
+                                     NotificationService notificationService) {
+        this.listingService = listingService;
+        this.reviewService = reviewService;
+        this.notificationService = notificationService;
+    }
+
     @FXML
     public void initialize() {
         User user = SessionManager.getCurrentUser();
         if (user != null) welcomeLabel.setText("Hello, " + user.getFullName());
         currentActiveBtn = btnListings;
+        if (listingService == null) {
+            contentPane.getChildren().setAll(new Label(
+                    "The database is not connected. Restart the application."));
+            return;
+        }
         showMyListings();
     }
 
@@ -52,8 +88,9 @@ public class SellerDashboardController {
         root.setPadding(new Insets(4));
 
         User user = SessionManager.getCurrentUser();
-        List<Listing> myListings = DummyDataService.getInstance()
-                .getListingsBySeller(user != null ? user.getUsername() : "");
+        List<Listing> myListings = user == null
+                ? List.of()
+                : listingService.listingsOf(user.getId());
 
         if (myListings.isEmpty()) {
             Label empty = new Label("You have not posted any listings yet.");
@@ -103,7 +140,15 @@ public class SellerDashboardController {
             Alert conf = new Alert(Alert.AlertType.CONFIRMATION, "Delete this listing?");
             conf.showAndWait().ifPresent(r -> {
                 if (r == ButtonType.OK) {
-                    DummyDataService.getInstance().removeListing(l.getId());
+                    User me = SessionManager.getCurrentUser();
+                    /* BR-24 applies to the seller too: a listing with an accepted offer, a deal or a
+                     * waiting offer cannot be removed, and the refusal names the record. */
+                    ServiceResult result = listingService.withdrawBySeller(
+                            l.getId(), me == null ? null : me.getUsername());
+                    if (!result.isSuccess()) {
+                        new Alert(Alert.AlertType.WARNING,
+                                String.join("\n", result.getMessages())).showAndWait();
+                    }
                     showMyListings();
                 }
             });
@@ -132,10 +177,10 @@ public class SellerDashboardController {
 
         TextField nameField = new TextField();
         nameField.setPromptText("Item name *");
-        ComboBox<String> catCombo = new ComboBox<>(FXCollections.observableArrayList(DummyDataService.CATEGORIES));
+        ComboBox<String> catCombo = new ComboBox<>(FXCollections.observableArrayList(ReferenceData.CATEGORIES));
         catCombo.setPromptText("Category *");
         catCombo.setMaxWidth(Double.MAX_VALUE);
-        ComboBox<String> condCombo = new ComboBox<>(FXCollections.observableArrayList(DummyDataService.CONDITIONS));
+        ComboBox<String> condCombo = new ComboBox<>(FXCollections.observableArrayList(ReferenceData.CONDITIONS));
         condCombo.setPromptText("Condition *");
         condCombo.setMaxWidth(Double.MAX_VALUE);
         TextArea descArea = new TextArea();
@@ -147,7 +192,7 @@ public class SellerDashboardController {
         TextField daysField = new TextField();
         daysField.setPromptText("Lending duration (days) – required for Lend");
 
-        ComboBox<String> meetupCombo = new ComboBox<>(FXCollections.observableArrayList(DummyDataService.HKUST_LOCATIONS));
+        ComboBox<String> meetupCombo = new ComboBox<>(FXCollections.observableArrayList(ReferenceData.HKUST_LOCATIONS));
         meetupCombo.setPromptText("Meet-up location *");
         meetupCombo.setMaxWidth(Double.MAX_VALUE);
 
@@ -193,14 +238,17 @@ public class SellerDashboardController {
                 }
                 default -> listing.setType(ListingType.GIVEAWAY);
             }
-            DummyDataService.getInstance().addListing(listing);
-            // Notify admin
-            DummyDataService.getInstance().addNotification(new Notification(
-                    "admin", "New Listing Submitted",
-                    user.getFullName() + " submitted '" + listing.getTitle() + "' for review.",
-                    NotificationCategory.SUBMISSION));
+            /* 3.x The submission rules and the notification to the administrators are both
+             * ListingService.submitForReview; the field-level failures come back as messages. */
+            ServiceResult result = listingService.submitForReview(listing);
+            if (!result.isSuccess()) {
+                new Alert(Alert.AlertType.WARNING,
+                        String.join("\n", result.getMessages())).showAndWait();
+                return;
+            }
             new Alert(Alert.AlertType.INFORMATION,
-                    "Listing submitted! Status: Pending Review.\nAdmin will review shortly.\n(Demo – in-memory only)").showAndWait();
+                    "Listing submitted! Status: Pending Review.\nAn administrator will review it shortly.")
+                    .showAndWait();
             showMyListings();
         });
 
@@ -229,8 +277,9 @@ public class SellerDashboardController {
         root.setPadding(new Insets(4));
 
         User user = SessionManager.getCurrentUser();
-        List<Listing> myListings = DummyDataService.getInstance()
-                .getListingsBySeller(user != null ? user.getUsername() : "");
+        List<Listing> myListings = user == null
+                ? List.of()
+                : listingService.listingsOf(user.getId());
 
         // Metric cards
         HBox metrics = new HBox(16);
@@ -295,8 +344,11 @@ public class SellerDashboardController {
         root.setPadding(new Insets(4));
 
         User user = SessionManager.getCurrentUser();
-        List<Review> reviews = DummyDataService.getInstance()
-                .getReviewsForSeller(user != null ? user.getUsername() : "");
+        /* BR-28: the seller sees the reviews that are visible; a hidden one is kept for the
+         * administrator and no longer counts towards the average. */
+        List<Review> reviews = user == null
+                ? List.of()
+                : reviewService.visibleForSeller(user.getId());
 
         if (reviews.isEmpty()) {
             root.getChildren().add(new Label("No reviews yet."));
@@ -332,8 +384,8 @@ public class SellerDashboardController {
         VBox root = new VBox(12);
         root.setPadding(new Insets(4));
         User user = SessionManager.getCurrentUser();
-        List<Notification> notifs = DummyDataService.getInstance()
-                .getNotificationsFor(user != null ? user.getUsername() : "");
+        List<Notification> notifs = notificationService
+                .forUser(user != null ? user.getUsername() : "");
         if (notifs.isEmpty()) {
             root.getChildren().add(new Label("No notifications."));
         } else {
@@ -371,7 +423,7 @@ public class SellerDashboardController {
         pass.setPromptText("New password (optional)");
         TextArea bio = new TextArea(user != null && user.getBio() != null ? user.getBio() : "");
         bio.setPrefRowCount(3);
-        ComboBox<String> meetup = new ComboBox<>(FXCollections.observableArrayList(DummyDataService.HKUST_LOCATIONS));
+        ComboBox<String> meetup = new ComboBox<>(FXCollections.observableArrayList(ReferenceData.HKUST_LOCATIONS));
         if (user != null && user.getPreferredMeetup() != null) meetup.setValue(user.getPreferredMeetup());
         meetup.setMaxWidth(Double.MAX_VALUE);
 

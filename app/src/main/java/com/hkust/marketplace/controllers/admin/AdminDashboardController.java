@@ -1,7 +1,13 @@
 package com.hkust.marketplace.controllers.admin;
 
 import com.hkust.marketplace.models.*;
-import com.hkust.marketplace.utils.DummyDataService;
+import com.hkust.marketplace.services.DealService;
+import com.hkust.marketplace.services.ListingService;
+import com.hkust.marketplace.services.NotificationService;
+import com.hkust.marketplace.services.ReportService;
+import com.hkust.marketplace.services.ReviewService;
+import com.hkust.marketplace.services.ServiceResult;
+import com.hkust.marketplace.services.UserService;
 import com.hkust.marketplace.utils.SceneManager;
 import com.hkust.marketplace.ui.DialogService;
 import com.hkust.marketplace.utils.SessionManager;
@@ -62,12 +68,56 @@ public class AdminDashboardController {
 
     private Button currentActiveBtn;
 
+    /* The services this screen reads through, injected by AppContext.controller(...) (9.6.3). The
+     * controller holds no collection of its own: every row it prints comes from a query, and every
+     * write it makes is a rule the matching service owns. */
+    private final UserService userService;
+    private final ListingService listingService;
+    private final ReviewService reviewService;
+    private final ReportService reportService;
+    private final NotificationService notificationService;
+    private final DealService dealService;
+
+    /** Used by a loader without a controller factory; the screen then says it is not connected. */
+    public AdminDashboardController() {
+        this(null, null, null, null, null, null);
+    }
+
+    /**
+     * @param userService         accounts, read and edited through their rules
+     * @param listingService      listings, reviewed and taken down through their rules
+     * @param reviewService       ratings, hidden and restored through their rules
+     * @param reportService       reports, filed and decided through their rules
+     * @param notificationService the board this portal reads
+     * @param dealService         the trading record, read only
+     */
+    public AdminDashboardController(UserService userService, ListingService listingService,
+                                    ReviewService reviewService, ReportService reportService,
+                                    NotificationService notificationService, DealService dealService) {
+        this.userService = userService;
+        this.listingService = listingService;
+        this.reviewService = reviewService;
+        this.reportService = reportService;
+        this.notificationService = notificationService;
+        this.dealService = dealService;
+    }
+
     @FXML
     public void initialize() {
         User user = SessionManager.getCurrentUser();
         if (user != null) welcomeLabel.setText("Admin: " + user.getFullName());
         currentActiveBtn = btnReview;
+        if (!isConnected()) {
+            contentPane.getChildren().setAll(new Label(
+                    "The database is not connected. Restart the application."));
+            return;
+        }
         showReview();
+    }
+
+    private boolean isConnected() {
+        return userService != null && listingService != null && reviewService != null
+                && reportService != null && notificationService != null && dealService != null;
     }
 
     private void setActive(Button btn, String title) {
@@ -86,7 +136,7 @@ public class AdminDashboardController {
         root.setPadding(new Insets(4));
 
         /* 3.2.1 Oldest submission first; a null postedAt sorts last instead of failing (UC-A1 step 2). */
-        List<Listing> pending = DummyDataService.getInstance().getPendingListings();
+        List<Listing> pending = listingService.pendingListings();
         pending.sort(Comparator.comparing(Listing::getPostedAt,
                 Comparator.nullsLast(Comparator.naturalOrder())));
 
@@ -179,7 +229,7 @@ public class AdminDashboardController {
         addField(fields, row++, "Status", l.getStatusDisplay());
         addField(fields, row++, "Views", String.valueOf(l.getViewCount()));
 
-        User seller = DummyDataService.getInstance().findUser(l.getSellerUsername());
+        User seller = userService.find(l.getSellerUsername()).orElse(null);
         GridPane sellerFields = new GridPane();
         sellerFields.setHgap(14);
         sellerFields.setVgap(6);
@@ -238,20 +288,22 @@ public class AdminDashboardController {
                     : String.format("%.2f from %d review(s)", u.getAverageRating(), u.getRatingCount()));
         }
 
-        List<String> listings = DummyDataService.getInstance().getListingsBySeller(u.getUsername()).stream()
+        /* 9.3.12 The four reads are keyed by identifier: the username is a display label on every
+         * record, and the account it points at may since have been renamed or deleted. */
+        List<String> listings = listingService.listingsOf(u.getId()).stream()
                 .map(l -> l.getTitle() + " · " + l.getStatusDisplay() + " · " + formatDateTime(l.getPostedAt()))
                 .toList();
-        List<String> deals = DummyDataService.getInstance().getDealsForUser(u.getUsername()).stream()
+        List<String> deals = dealService.forUser(u.getId()).stream()
                 .map(d -> d.getListingTitle() + " · "
-                        + (u.getUsername().equalsIgnoreCase(d.getBuyerUsername()) ? "as buyer" : "as seller")
+                        + (u.getId().equals(d.getBuyerId()) ? "as buyer" : "as seller")
                         + " · " + d.getStatusDisplay())
                 .toList();
-        List<String> received = DummyDataService.getInstance().getReviewsReceivedBy(u.getUsername()).stream()
+        List<String> received = reviewService.receivedBySeller(u.getId()).stream()
                 .map(r -> "★".repeat(Math.max(0, r.getRating())) + " by @" + r.getBuyerUsername()
                         + " · " + (r.getComment() == null ? "" : r.getComment())
                         + (r.isHidden() ? "  [hidden]" : ""))
                 .toList();
-        List<String> written = DummyDataService.getInstance().getReviewsWrittenBy(u.getUsername()).stream()
+        List<String> written = reviewService.writtenByBuyer(u.getId()).stream()
                 .map(r -> "★".repeat(Math.max(0, r.getRating())) + " to @" + r.getSellerUsername()
                         + " · " + (r.getComment() == null ? "" : r.getComment()))
                 .toList();
@@ -334,7 +386,9 @@ public class AdminDashboardController {
     }
 
     private long countLiveListings(String username) {
-        return DummyDataService.getInstance().countListingsBySeller(username, ListingStatus.LIVE);
+        return userService.find(username)
+                .map(seller -> listingService.countBySeller(seller.getId(), ListingStatus.LIVE))
+                .orElse(0L);
     }
 
     /* 3.2.3 The reason survives an approval, so it is shown only while the listing has not gone live. */
@@ -360,7 +414,7 @@ public class AdminDashboardController {
 
     /* 3.2.8 A2: true when the listing is no longer PENDING_REVIEW, so no decision may be stored. */
     private boolean hasStatusConflict(Listing l) {
-        Listing current = DummyDataService.getInstance().findListing(l.getId());
+        Listing current = listingService.find(l.getId()).orElse(null);
         if (current == null) {
             new Alert(Alert.AlertType.ERROR,
                     "This listing no longer exists; no decision was stored.").showAndWait();
@@ -406,8 +460,9 @@ public class AdminDashboardController {
         Button approve = new Button("Approve");
         approve.getStyleClass().addAll("btn-success", "btn-sm");
 
-        /* 3.2.7 A3: a deactivated seller blocks APPROVE, and the reason stays on screen. */
-        User seller = DummyDataService.getInstance().findUser(l.getSellerUsername());
+        /* 3.2.7 A3: a deactivated seller blocks APPROVE, and the reason stays on screen. The check
+         * stays here rather than in ListingService: it concerns the account, not the listing. */
+        User seller = userService.find(l.getSellerUsername()).orElse(null);
         boolean sellerUsable = seller != null && seller.isActive();
         approve.setDisable(!sellerUsable);
 
@@ -444,7 +499,7 @@ public class AdminDashboardController {
                 showReview();
                 return;
             }
-            User currentSeller = DummyDataService.getInstance().findUser(l.getSellerUsername());
+            User currentSeller = userService.find(l.getSellerUsername()).orElse(null);
             if (currentSeller == null || !currentSeller.isActive()) {
                 /* A3: the seller was deactivated while this card was open. */
                 new Alert(Alert.AlertType.WARNING,
@@ -452,15 +507,13 @@ public class AdminDashboardController {
                 showReview();
                 return;
             }
-            /* 3.2.4 Approval: Live at once, which is what makes the listing public (BR-6); the
-             * deciding administrator and the moment are recorded on the listing (4.1.10). */
-            l.setStatus(ListingStatus.LIVE);
-            l.setReviewedAt(LocalDateTime.now());
-            l.setReviewedBy(currentAdminUsername());
-            DummyDataService.getInstance().updateListing(l);
-            DummyDataService.getInstance().addNotification(new Notification(
-                    l.getSellerUsername(), "Listing Approved",
-                    "Your listing '" + l.getTitle() + "' is now live!", NotificationCategory.SUBMISSION));
+            /* 3.2.4 Approval: the listing goes live at once (BR-6), the deciding administrator and
+             * the moment are recorded on it (4.1.10), and the seller is told. All of that is
+             * ListingService.approve, so this screen only reports what came back. */
+            ServiceResult approved = listingService.approve(l.getId(), currentAdminUsername());
+            if (!approved.isSuccess()) {
+                new Alert(Alert.AlertType.WARNING, approved.getMessage()).showAndWait();
+            }
             showReview();
         });
 
@@ -487,15 +540,12 @@ public class AdminDashboardController {
                 showReview();
                 return;
             }
-            l.setStatus(ListingStatus.REJECTED);
-            l.setRejectionReason(reason.get());
-            l.setReviewedAt(LocalDateTime.now());
-            l.setReviewedBy(currentAdminUsername());
-            DummyDataService.getInstance().updateListing(l);
-            DummyDataService.getInstance().addNotification(new Notification(
-                    l.getSellerUsername(), "Listing Rejected",
-                    "Your listing '" + l.getTitle() + "' was rejected. Reason: " + reason.get(),
-                    NotificationCategory.SUBMISSION));
+            /* 3.2.6 The reason the dialog collected is the one the seller reads, so it is stored on
+             * the listing and announced by ListingService.reject; BR-19 is rechecked there. */
+            ServiceResult rejected = listingService.reject(l.getId(), currentAdminUsername(), reason.get());
+            if (!rejected.isSuccess()) {
+                new Alert(Alert.AlertType.WARNING, rejected.getMessage()).showAndWait();
+            }
             showReview();
         });
 
@@ -518,7 +568,7 @@ public class AdminDashboardController {
                 "Admin can create a listing on behalf of a seller here.\nSame form fields as Seller Create Listing.\n(UI placeholder)").showAndWait());
         root.getChildren().add(addBtn);
 
-        for (Listing l : DummyDataService.getInstance().getAllListings()) {
+        for (Listing l : listingService.allListings()) {
             HBox row = new HBox(12);
             row.getStyleClass().add("card");
             row.setAlignment(Pos.CENTER_LEFT);
@@ -538,15 +588,7 @@ public class AdminDashboardController {
 
             Button remove = new Button("Remove");
             remove.getStyleClass().addAll("btn-danger", "btn-sm");
-            remove.setOnAction(e -> {
-                Alert conf = new Alert(Alert.AlertType.CONFIRMATION, "Permanently remove this listing?");
-                conf.showAndWait().ifPresent(r -> {
-                    if (r == ButtonType.OK) {
-                        DummyDataService.getInstance().removeListing(l.getId());
-                        showAllListings();
-                    }
-                });
-            });
+            remove.setOnAction(e -> removeListing(l));
 
             row.getChildren().addAll(info, edit, remove);
             root.getChildren().add(row);
@@ -554,6 +596,38 @@ public class AdminDashboardController {
         ScrollPane scroll = new ScrollPane(root);
         scroll.setFitToWidth(true);
         contentPane.getChildren().add(scroll);
+    }
+
+    /* 3.7 BR-24: a listing that carries trading history cannot be deleted; the takedown of BR-23 is
+     * the removal available then, and the refusal names the record that stands in the way. The
+     * title is typed to confirm, and ListingService rechecks both conditions before it writes. */
+    private void removeListing(Listing listing) {
+        List<String> blockers = listingService.deletionBlockers(listing.getId());
+        if (!blockers.isEmpty()) {
+            Alert refused = new Alert(Alert.AlertType.WARNING,
+                    String.join("\n", blockers)
+                            + "\n\nTake the listing down instead: the trading record has to be kept.",
+                    ButtonType.OK);
+            refused.setHeaderText("This listing cannot be deleted.");
+            refused.initOwner(ownerWindow());
+            refused.showAndWait();
+            return;
+        }
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.initOwner(ownerWindow());
+        dialog.setTitle("Delete Listing");
+        dialog.setHeaderText("Permanently delete '" + listing.getTitle() + "'?");
+        dialog.setContentText("Type the title to confirm:");
+        Optional<String> typed = dialog.showAndWait();
+        if (typed.isEmpty()) {
+            return;
+        }
+        ServiceResult result = listingService.deletePermanently(
+                listing.getId(), typed.get(), currentAdminUsername());
+        if (!result.isSuccess()) {
+            new Alert(Alert.AlertType.WARNING, String.join("\n", result.getMessages())).showAndWait();
+        }
+        showAllListings();
     }
 
     @FXML
@@ -673,16 +747,22 @@ public class AdminDashboardController {
                 if (answer.isEmpty() || answer.get() != ButtonType.OK) {
                     return;                        // A9: nothing is stored
                 }
-                stored.setActive(wantedActive);
-                DummyDataService.getInstance().updateUser(stored);
-                DummyDataService.getInstance().addNotification(new Notification(
-                        stored.getUsername(),
+                ServiceResult change = deactivating
+                        ? userService.deactivate(stored.getUsername())
+                        : userService.activate(stored.getUsername());
+                if (!change.isSuccess()) {
+                    new Alert(Alert.AlertType.WARNING, change.getMessage()).showAndWait();
+                    showUsers();
+                    return;
+                }
+                /* 3.3.6 / 3.3.7 The account is told; nothing else about it changes (BR-25). */
+                notificationService.send(stored.getUsername(),
                         deactivating ? "Account deactivated" : "Account activated",
                         deactivating
                                 ? "An administrator deactivated your account. "
                                         + "You cannot sign in until it is activated again."
                                 : "An administrator activated your account. You can sign in again.",
-                        NotificationCategory.ACCOUNT));
+                        NotificationCategory.ACCOUNT);
                 showUsers();
             });
 
@@ -775,18 +855,17 @@ public class AdminDashboardController {
                 return;
             }
 
-            user.setFullName(fullName);
-            if (!newPassword.isEmpty()) {
-                user.setRawPassword(newPassword);
+            /* 3.3.5 BR-26: UserService writes the account back — hashing the new password when one
+             * was typed — and tells the account. The form has one password field, so its value is
+             * also the confirmation the service compares against. */
+            String password = newPassword.isEmpty() ? null : newPassword;
+            ServiceResult result = userService.editAccount(
+                    currentAdminUsername(), user.getUsername(), fullName, password, password);
+            if (!result.isSuccess()) {
+                error.setText(String.join(" ", result.getMessages()));   // A3: stay in the form
+                event.consume();
+                return;
             }
-            DummyDataService.getInstance().updateUser(user);
-            DummyDataService.getInstance().addNotification(new Notification(
-                    user.getUsername(),
-                    "Account updated",
-                    "An administrator updated your " + (nameChanged
-                            ? (newPassword.isEmpty() ? "full name." : "full name and password.")
-                            : "password."),
-                    NotificationCategory.ACCOUNT));
             saved[0] = true;
         });
 
@@ -801,7 +880,7 @@ public class AdminDashboardController {
      * drawn is reported instead of overwritten. Returns the stored account, or null after saying
      * that it is gone and returning to the list. */
     private User rereadUserOrWarn(User user) {
-        User stored = DummyDataService.getInstance().findUser(user.getUsername());
+        User stored = userService.find(user.getUsername()).orElse(null);
         if (stored == null) {
             new Alert(Alert.AlertType.INFORMATION,
                     "The account @" + user.getUsername() + " no longer exists. No change was stored.",
@@ -862,7 +941,7 @@ public class AdminDashboardController {
                 event.consume();
                 return;
             }
-            if (DummyDataService.getInstance().usernameExists(username)) {
+            if (userService.find(username).isPresent()) {
                 error.setText("That username is already taken.");
                 event.consume();
                 return;
@@ -893,11 +972,15 @@ public class AdminDashboardController {
 
             UserRole role = UserRole.SELLER.getLabel().equals(roleBox.getValue())
                     ? UserRole.SELLER : UserRole.BUYER;
-            User user = new User(username.toLowerCase(), fullNameField.getText().trim(), password, role);
-            DummyDataService.getInstance().registerUser(user);
-            DummyDataService.getInstance().addNotification(new Notification(
-                    user.getUsername(), "Account created",
-                    "An administrator created your account.", NotificationCategory.ACCOUNT));
+            /* 3.3.13 BR-2, BR-3, BR-1 and BR-4 are rechecked by UserService.register, which also
+             * stores the username in lower case and sends the Account notification. */
+            ServiceResult result = userService.register(username, fullNameField.getText(), password,
+                    confirmField.getText(), role);
+            if (!result.isSuccess()) {
+                error.setText(String.join(" ", result.getMessages()));
+                event.consume();
+                return;
+            }
             created[0] = true;
         });
 
@@ -911,7 +994,7 @@ public class AdminDashboardController {
     /* 3.3.9 UC-A2 A7: a blocked account is refused before the confirmation dialog opens, and the
      * administrator is pointed at DEACTIVATE instead. Nothing is written on this path. */
     private void deleteUser(User user) {
-        List<String> blockers = DummyDataService.getInstance().findUserDeletionBlockers(user.getUsername());
+        List<String> blockers = userService.deletionBlockers(user.getUsername());
         if (!blockers.isEmpty()) {
             Alert refused = new Alert(Alert.AlertType.WARNING,
                     String.join("\n", blockers)
@@ -976,26 +1059,16 @@ public class AdminDashboardController {
                 return;
             }
 
-            List<String> blockers = DummyDataService.getInstance()
-                    .findUserDeletionBlockers(user.getUsername());
-            if (!blockers.isEmpty()) {                      // step 8.4.3: BR-27 is checked again
-                error.setText("This account can no longer be deleted: " + String.join(" ", blockers));
+            /* Step 8.4.4: UserService rechecks BR-27, writes the audit entry, removes the account
+             * with its notifications and offers in one transaction, and tells the administrators
+             * that remain. This dialog only reports what came back. */
+            ServiceResult result = userService.deleteAccount(
+                    currentAdminUsername(), user.getUsername(), typed);
+            if (!result.isSuccess()) {
+                error.setText(String.join(" ", result.getMessages()));
                 event.consume();
                 return;
             }
-
-            /* Step 8.4.4: the account row disappears, so the trail of who deleted it and when is
-             * written before it does. */
-            User actor = SessionManager.getCurrentUser();
-            DummyDataService.getInstance().addAuditEntry(new AuditEntry(
-                    AuditEntry.ACCOUNT_DELETED,
-                    user.getUsername(),
-                    actor == null ? "-" : actor.getUsername(),
-                    "Account and notifications removed; listings, deals and reviews kept."));
-
-            DummyDataService.getInstance().removeNotificationsFor(user.getUsername());
-            DummyDataService.getInstance().removeUser(user.getUsername());
-            notifyOtherAdminsOfDeletion(user.getUsername());
             deleted[0] = true;
         });
 
@@ -1004,20 +1077,6 @@ public class AdminDashboardController {
             new Alert(Alert.AlertType.INFORMATION, "Account @" + user.getUsername() + " deleted.")
                     .showAndWait();
             showUsers();
-        }
-    }
-
-    /* 3.3.8 UC-A2 step 8.4.5: the deleted account can no longer receive a notification, so the
-     * administrators that remain are told instead. */
-    private void notifyOtherAdminsOfDeletion(String deletedUsername) {
-        User current = SessionManager.getCurrentUser();
-        String message = "An administrator deleted the account of @" + deletedUsername + ".";
-        for (User admin : DummyDataService.getInstance().getUsersByRole(UserRole.ADMIN)) {
-            if (current != null && admin.getUsername().equalsIgnoreCase(current.getUsername())) {
-                continue;
-            }
-            DummyDataService.getInstance().addNotification(new Notification(
-                    admin.getUsername(), "Account deleted", message, NotificationCategory.ACCOUNT));
         }
     }
 
@@ -1039,7 +1098,7 @@ public class AdminDashboardController {
     /* 3.3.2 UC-A2 step 2: listings grouped by status, zero-count statuses left out so the line stays
      * readable (a seller with eight statuses would otherwise print eight zeros). */
     private String listingStatusSummary(User u) {
-        List<Listing> listings = DummyDataService.getInstance().getListingsBySeller(u.getUsername());
+        List<Listing> listings = listingService.listingsOf(u.getId());
         if (listings.isEmpty()) {
             return "none";
         }
@@ -1053,8 +1112,7 @@ public class AdminDashboardController {
     /* 3.3.2 UC-A2 step 2: finished deals on either side of the trade, then the rating, which only a
      * seller carries; a seller without a review shows the same wording as showUserDetails. */
     private String dealAndRatingSummary(User u) {
-        String deals = "Finished deals: "
-                + DummyDataService.getInstance().countFinishedDealsForUser(u.getUsername());
+        String deals = "Finished deals: " + dealService.countFinishedForUser(u.getId());
         if (u.getRole() != UserRole.SELLER) {
             return deals;
         }
@@ -1124,7 +1182,7 @@ public class AdminDashboardController {
 
     /* 3.3.3 Newest account first (UC-A2 step 2); a null createdAt sorts last instead of failing. */
     private List<User> visibleUsers() {
-        return DummyDataService.getInstance().getAllUsers().stream()
+        return userService.allUsers().stream()
                 .filter(this::matchesFilters)
                 .sorted(Comparator.comparing(User::getCreatedAt,
                         Comparator.nullsLast(Comparator.reverseOrder())))
@@ -1219,7 +1277,9 @@ public class AdminDashboardController {
         filters.getChildren().addAll(userFilter, scoreFilter);
         root.getChildren().add(filters);
 
-        for (Review r : DummyDataService.getInstance().getAllReviews()) {
+        /* 3.8 Every review, hidden ones included: the administrator has to be able to see what was
+         * hidden in order to restore it (BR-28). */
+        for (Review r : reviewService.allReviews()) {
             HBox row = new HBox(12);
             row.getStyleClass().add("card");
             row.setAlignment(Pos.CENTER_LEFT);
@@ -1237,10 +1297,7 @@ public class AdminDashboardController {
 
             Button hide = new Button(r.isHidden() ? "Unhide" : "Hide");
             hide.getStyleClass().addAll("btn-outline", "btn-sm");
-            hide.setOnAction(e -> {
-                r.setHidden(!r.isHidden());
-                showRatings();
-            });
+            hide.setOnAction(e -> toggleReviewVisibility(r));
             row.getChildren().addAll(info, hide);
             root.getChildren().add(row);
         }
@@ -1249,13 +1306,35 @@ public class AdminDashboardController {
         contentPane.getChildren().add(scroll);
     }
 
+    /* 3.8 BR-28 / BR-19: hiding needs a reason, which both parties are told; restoring needs none.
+     * Either way ReviewService recalculates the seller's average, so the figure on the user list
+     * changes with the flag here and is never left counting a hidden review. */
+    private void toggleReviewVisibility(Review review) {
+        ServiceResult result;
+        if (review.isHidden()) {
+            result = reviewService.restore(review.getId(), currentAdminUsername());
+        } else {
+            Optional<String> reason = DialogService.promptReason(ownerWindow(), "Hide Rating",
+                    "Reason for hiding this rating", MAX_REASON_LENGTH);
+            if (reason.isEmpty()) {
+                return;
+            }
+            result = reviewService.hide(review.getId(), reason.get(), currentAdminUsername());
+        }
+        if (!result.isSuccess()) {
+            new Alert(Alert.AlertType.WARNING, String.join("\n", result.getMessages())).showAndWait();
+        }
+        showRatings();
+    }
+
     @FXML
     private void showNotifications() {
         setActive(btnNotifications, "Admin Notifications");
         contentPane.getChildren().clear();
         VBox root = new VBox(12);
         root.setPadding(new Insets(4));
-        List<Notification> notifs = DummyDataService.getInstance().getNotificationsFor("admin");
+        String admin = currentAdminUsername() == null ? "admin" : currentAdminUsername();
+        List<Notification> notifs = notificationService.forUser(admin);
         if (notifs.isEmpty()) {
             root.getChildren().add(new Label("No notifications."));
         } else {
@@ -1295,10 +1374,31 @@ public class AdminDashboardController {
         TextField name = new TextField(user != null ? user.getFullName() : "");
         PasswordField pass = new PasswordField();
         pass.setPromptText("New password (optional)");
+        Label error = new Label();
+        error.setStyle("-fx-text-fill: #c62828;");
+        error.setWrapText(true);
         Button save = new Button("Save");
         save.getStyleClass().add("btn-success");
-        save.setOnAction(e -> new Alert(Alert.AlertType.INFORMATION, "Profile updated (demo).").showAndWait());
-        form.getChildren().addAll(new Label("Full Name"), name, new Label("New Password"), pass, save);
+        save.setOnAction(e -> {
+            /* 3.4.8 The administrator's own profile goes through the same rule as any other edit
+             * (BR-26), with the password left alone when the field is empty. */
+            if (user == null) {
+                error.setText("You are not signed in.");
+                return;
+            }
+            String password = pass.getText() == null ? "" : pass.getText();
+            ServiceResult result = userService.updateOwnProfile(user.getUsername(), name.getText(),
+                    password.isEmpty() ? null : password,
+                    password.isEmpty() ? null : password);
+            if (!result.isSuccess()) {
+                error.setText(String.join(" ", result.getMessages()));
+                return;
+            }
+            new Alert(Alert.AlertType.INFORMATION, "Profile updated.").showAndWait();
+            showProfile();
+        });
+        form.getChildren().addAll(new Label("Full Name"), name, new Label("New Password"), pass,
+                error, save);
         contentPane.getChildren().add(form);
     }
 

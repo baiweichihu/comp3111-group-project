@@ -100,6 +100,29 @@ public final class UserService {
      */
     public ServiceResult register(String username, String fullName, String rawPassword,
                                   String confirmPassword, UserRole role) {
+        return register(username, fullName, rawPassword, confirmPassword, role, null, null, null);
+    }
+
+    /**
+     * Creates an account together with the profile details a registration form collects.
+     *
+     * <p>The buyer's form asks for a residence hall; the seller's asks for a preferred meet-up point
+     * and a short biography. They are written on the account at creation rather than in a second
+     * update, so a registration either produces the whole account or none of it.
+     *
+     * @param username        the requested login name, may be null
+     * @param fullName        the display name, may be null
+     * @param rawPassword     the password as typed, may be null
+     * @param confirmPassword the same password typed again, may be null
+     * @param role            the account type; buyers and sellers only (BR-18)
+     * @param residenceHall   the buyer's residence, or null
+     * @param preferredMeetup the seller's preferred meet-up point, or null
+     * @param bio             the seller's biography, or null
+     * @return {@link ServiceResult#ok()} once the account is stored, otherwise the first failure
+     */
+    public ServiceResult register(String username, String fullName, String rawPassword,
+                                  String confirmPassword, UserRole role, String residenceHall,
+                                  String preferredMeetup, String bio) {
         if (role != UserRole.BUYER && role != UserRole.SELLER) {
             return ServiceResult.refused("Only buyer and seller accounts can be created.");
         }
@@ -123,6 +146,15 @@ public final class UserService {
         }
 
         User account = new User(name, fullName.trim(), rawPassword, role);
+        if (residenceHall != null && !residenceHall.isBlank()) {
+            account.setResidenceHall(residenceHall.trim());
+        }
+        if (preferredMeetup != null && !preferredMeetup.isBlank()) {
+            account.setPreferredMeetup(preferredMeetup.trim());
+        }
+        if (bio != null && !bio.isBlank()) {
+            account.setBio(bio.trim());
+        }
         users.insert(account);
         notifications.send(name, "Account created",
                 "Your " + role.getLabel().toLowerCase(Locale.ROOT) + " account has been created.",
@@ -325,6 +357,7 @@ public final class UserService {
             offers.removeForUserId(account.getId());
             users.removeById(account.getId());
         });
+        notifyRemainingAdmins(actorUsername, account.getUsername());
         return ServiceResult.ok();
     }
 
@@ -363,5 +396,19 @@ public final class UserService {
 
     private static String noSuchAccount(String username) {
         return "There is no account with the username " + username + ".";
+    }
+
+    /* 3.3.8 UC-A2 step 8.4.5: the deleted account can no longer receive a notification, so the
+     * administrators that remain are told instead. The one who performed the deletion is left out,
+     * because the confirmation dialog already told them. */
+    private void notifyRemainingAdmins(String actorUsername, String deletedUsername) {
+        String message = "An administrator deleted the account of @" + deletedUsername + ".";
+        for (User admin : users.getUsersByRole(UserRole.ADMIN)) {
+            if (actorUsername != null && admin.getUsername().equalsIgnoreCase(actorUsername)) {
+                continue;
+            }
+            notifications.send(admin.getUsername(), "Account deleted", message,
+                    NotificationCategory.ACCOUNT);
+        }
     }
 }
