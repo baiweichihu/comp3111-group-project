@@ -1,23 +1,36 @@
 package com.hkust.marketplace;
 
-import com.hkust.marketplace.models.*;
-import com.hkust.marketplace.utils.DummyDataService;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
+import com.hkust.marketplace.db.Database;
+import com.hkust.marketplace.db.SeedData;
+import com.hkust.marketplace.models.Listing;
+import com.hkust.marketplace.models.ListingStatus;
+import com.hkust.marketplace.models.ListingType;
+import com.hkust.marketplace.models.Review;
+import com.hkust.marketplace.models.User;
+import com.hkust.marketplace.models.UserRole;
+import com.hkust.marketplace.repository.jdbc.JdbcListingRepository;
+import com.hkust.marketplace.repository.jdbc.JdbcReviewRepository;
+import com.hkust.marketplace.repository.jdbc.JdbcUserRepository;
+import com.hkust.marketplace.services.ServiceResult;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // Lab 7 - unit tests for the data paths used by the Admin portal.
 //
-// Why this class: the Admin controllers (AdminDashboardController, AdminLoginController) are
-// private @FXML methods that build JavaFX nodes and show Alert dialogs, so they cannot be unit
-// tested without a running JavaFX toolkit. The code they actually depend on - the DummyDataService
-// queries and the model methods the Admin screens read and write - is plain Java and can be tested
-// directly. Each test below is therefore mapped to the Admin screen whose behaviour it pins down.
+// Why this class: the Admin controllers are private @FXML methods that build JavaFX nodes and show
+// Alert dialogs, so they cannot be unit tested without a running JavaFX toolkit. What they depend on
+// - the service calls and the model methods the Admin screens read - is plain Java and can be
+// tested directly. Each test below is mapped to the Admin screen whose behaviour it pins down.
 //
 // How to write a unit test (the four steps from the lab):
 //   1. Prepare the input for the method under test.
@@ -25,59 +38,34 @@ import static org.junit.jupiter.api.Assertions.*;
 //   3. Invoke the method with that input.
 //   4. Compare the actual result with the expectation using Assertions.
 //
-// Important: DummyDataService is a singleton with seeded demo data.
-//   - Never assert an absolute size such as assertEquals(1, queue.size()): the seed data changes
-//     over time and other tests mutate the same instance.
-//   - Never assert exact timestamps: LocalDateTime.now() is called inside the constructors.
-//   - Listings created by a test are removed again in cleanUpCreatedListings().
-//   - Reviews cannot be removed: DummyDataService has no removeReview(). A review created here
-//     therefore stays in the store, which is why it uses a unique seller name and the assertions
-//     are contains-based instead of size-based.
-//
-// Running:
-//   cd app
-//   .\mvnw.cmd test        -> test report: target/surefire-reports/
-//                          -> coverage:    target/site/jacoco/index.html
+// What changed with 9.6: the data no longer lives in a JVM-wide singleton. Each test gets a fresh
+// in-memory database filled by SeedData, so tests cannot see each other's writes, no cleanup is
+// needed, and an absolute size such as assertEquals(5, ...) is safe to assert on.
 @DisplayName("Admin portal - data paths")
 class AdminPortalDataTest {
 
-    /** Every listing created by these tests is titled with this prefix, so it is never seed data. */
-    private static final String TEST_TITLE_PREFIX = "LAB7-TEST-";
+    private static final String ADMIN = "admin";
+    private static final String SELLER = "charlie";
 
-    private final DummyDataService data = DummyDataService.getInstance();
+    private Database database;
+    private AppContext context;
+    private JdbcListingRepository listings;
+    private JdbcUserRepository users;
+    private JdbcReviewRepository reviews;
 
-    /** Ids of the listings created by the current test; removed again afterwards. */
-    private final List<String> createdListingIds = new ArrayList<>();
-
-    // Test isolation. JUnit creates a fresh test class instance per test, but DummyDataService
-    // lives for the whole JVM, so every object stored in it must be undone here.
-    @AfterEach
-    void cleanUpCreatedListings() {
-        createdListingIds.forEach(data::removeListing);
-        createdListingIds.clear();
+    @BeforeEach
+    void openSeededDatabase() {
+        database = TestDatabase.open();
+        SeedData.seedIfEmpty(database);
+        context = AppContext.wire(database);
+        listings = new JdbcListingRepository(database);
+        users = new JdbcUserRepository(database);
+        reviews = new JdbcReviewRepository(database);
     }
 
-    // ---------------------------------------------------------------------------------------------
-    // Helpers - keep inputs short and readable inside the tests
-    // ---------------------------------------------------------------------------------------------
-
-    // Builds a listing with a unique title, registers it in the data store and remembers its id
-    // so the cleanup above can remove it.
-    private Listing addTestListing(String suffix, ListingType type, ListingStatus status, Double price) {
-        Listing listing = new Listing();
-        listing.setTitle(TEST_TITLE_PREFIX + suffix);
-        listing.setDescription("Created by AdminPortalDataTest, not real demo data.");
-        listing.setCategory("Electronics");
-        listing.setCondition("Like New");
-        listing.setType(type);
-        listing.setPrice(price);
-        listing.setMeetupLocation("Library");
-        listing.setSellerUsername("charlie");
-        listing.setSellerFullName("Charlie Lee");
-        listing.setStatus(status);
-        data.addListing(listing);           // assigns "L<counter>" because the id is still null
-        createdListingIds.add(listing.getId());
-        return listing;
+    @AfterEach
+    void closeDatabase() {
+        context.stop();
     }
 
     // =============================================================================================
@@ -86,287 +74,248 @@ class AdminPortalDataTest {
 
     // Admin screen: "Listing Review & Approval" (AdminDashboardController#showReview).
     //
-    // That screen only lists PENDING_REVIEW listings and reads
-    // DummyDataService#getPendingListings(). Two things can go wrong and both are covered here:
-    // a listing that still waits for review is missing from the queue (false negative), or a
-    // listing that is already live shows up again (false positive - the admin would approve twice).
+    // That screen lists PENDING_REVIEW listings only. The seed has one such listing (Mini Fridge,
+    // by diana) and four live ones, so both directions can be checked without creating anything.
     @Test
     @DisplayName("Review queue returns pending listings only")
-    void getPendingListings_returnsOnlyListingsAwaitingReview() {
-        // Input
-        Listing pending = addTestListing("pending-mouse", ListingType.SELL, ListingStatus.PENDING_REVIEW, 80.0);
-        Listing live = addTestListing("live-keyboard", ListingType.SELL, ListingStatus.LIVE, 120.0);
-
+    void pendingListings_returnsOnlyListingsAwaitingReview() {
         // Action
-        List<Listing> queue = data.getPendingListings();
+        List<Listing> queue = context.listingService().pendingListings();
 
         // Expected
-        assertTrue(queue.contains(pending),
-                "a PENDING_REVIEW listing must appear in the admin review queue");
-        assertFalse(queue.contains(live),
-                "a LIVE listing must not appear in the admin review queue");
+        assertEquals(1, queue.size(), "the seed leaves exactly one submission in the queue");
+        assertEquals("Mini Fridge", queue.get(0).getTitle());
         assertTrue(queue.stream().allMatch(l -> l.getStatus() == ListingStatus.PENDING_REVIEW),
                 "the review queue must not leak listings in other states");
     }
 
-    // Admin "Approve" button (AdminDashboardController lines 89-95).
+    // Admin "Approve" button (3.2.4): the listing goes live, leaves the queue and is stamped with
+    // the deciding administrator.
     @Test
     @DisplayName("Approving sets a listing live and removes it from the review queue")
-    void updateListing_approvedListingLeavesReviewQueue() {
+    void approve_setsTheListingLive() {
         // Input
-        Listing listing = addTestListing("approve-me", ListingType.SELL, ListingStatus.PENDING_REVIEW, 120.0);
+        Listing pending = context.listingService().pendingListings().get(0);
 
         // Action
-        listing.setStatus(ListingStatus.LIVE);
-        data.updateListing(listing);
+        ServiceResult result = context.listingService().approve(pending.getId(), ADMIN);
 
         // Expected
-        assertFalse(data.getPendingListings().contains(listing),
-                "the approved listing must no longer be in the review queue");
-        assertEquals(ListingStatus.LIVE, data.findListing(listing.getId()).getStatus(),
-                "the listing must become LIVE after approval");
-        assertTrue(data.getLiveListings().contains(listing),
-                "an approved listing must become visible in the live listings");
+        assertTrue(result.isSuccess(), result.getMessage());
+        Listing stored = listings.findById(pending.getId()).orElseThrow();
+        assertEquals(ListingStatus.LIVE, stored.getStatus());
+        assertEquals(ADMIN, stored.getReviewedBy());
+        assertTrue(context.listingService().pendingListings().isEmpty());
+        assertTrue(context.listingService().liveListings().stream()
+                        .anyMatch(l -> l.getId().equals(pending.getId())),
+                "an approved listing must appear among the live listings");
     }
 
-    // Admin "Reject" button with a reason (AdminDashboardController lines 112-118).
+    // Admin "Reject" button with a reason (3.2.5, BR-19): the reason is stored and the listing
+    // leaves the queue.
     @Test
-    @DisplayName("Rejecting sets a listing rejected and removes it from the review queue")
-    void updateListing_rejectedListingLeavesReviewQueue() {
+    @DisplayName("Rejecting stores the reason and removes the listing from the queue")
+    void reject_storesTheReason() {
         // Input
-        Listing listing = addTestListing("reject-me", ListingType.SELL, ListingStatus.PENDING_REVIEW, 120.0);
+        Listing pending = context.listingService().pendingListings().get(0);
         String reason = "Prohibited item";
 
         // Action
-        listing.setStatus(ListingStatus.REJECTED);
-        listing.setRejectionReason(reason);
-        data.updateListing(listing);
+        ServiceResult result = context.listingService().reject(pending.getId(), ADMIN, reason);
 
         // Expected
-        assertFalse(data.getPendingListings().contains(listing),
-                "the rejected listing must no longer be in the review queue");
-        assertEquals(ListingStatus.REJECTED, data.findListing(listing.getId()).getStatus(),
-                "the listing must become REJECTED after rejection");
-        assertEquals(reason, data.findListing(listing.getId()).getRejectionReason(),
-                "the stored rejection reason must not be changed");
+        assertTrue(result.isSuccess(), result.getMessage());
+        Listing stored = listings.findById(pending.getId()).orElseThrow();
+        assertEquals(ListingStatus.REJECTED, stored.getStatus());
+        assertEquals(reason, stored.getRejectionReason());
+        assertTrue(context.listingService().pendingListings().isEmpty());
     }
 
-    // Boundary of the reject flow: the dialog blocks a blank reason, the model does not.
-    // This test documents that asymmetry instead of assuming the model validates anything.
+    // Boundary of the reject flow: BR-19 lives in ReasonValidator now, so a blank reason is refused
+    // by the service rather than stored verbatim as it was before the data layer was rebuilt.
     @Test
-    @DisplayName("A blank rejection reason is stored verbatim (the model does not validate it)")
-    void updateListing_blankRejectionReasonIsStoredWithoutValidation() {
+    @DisplayName("A blank rejection reason is refused and nothing is written")
+    void reject_refusesABlankReason() {
         // Input
-        Listing listing = addTestListing("reject-me-with-blank-reason", ListingType.SELL,
-                ListingStatus.PENDING_REVIEW, 120.0);
-        String reason = "  ";
+        Listing pending = context.listingService().pendingListings().get(0);
 
         // Action
-        listing.setStatus(ListingStatus.REJECTED);
-        listing.setRejectionReason(reason);
-        data.updateListing(listing);
+        ServiceResult result = context.listingService().reject(pending.getId(), ADMIN, "   ");
 
         // Expected
-        Listing stored = data.findListing(listing.getId());
-        assertEquals(ListingStatus.REJECTED, stored.getStatus(),
-                "the listing must be rejected even though the reason is blank");
-        assertEquals(reason, stored.getRejectionReason(),
-                "the model must store the reason verbatim - it does not trim and does not reject blanks");
-        assertTrue(stored.getRejectionReason().isBlank(),
-                "documenting the current behaviour: a whitespace-only reason survives the model layer");
+        assertFalse(result.isSuccess());
+        assertEquals("A reason is required.", result.getMessage());
+        Listing stored = listings.findById(pending.getId()).orElseThrow();
+        assertEquals(ListingStatus.PENDING_REVIEW, stored.getStatus(),
+                "a refused rejection leaves the submission in the queue");
+        assertNull(stored.getRejectionReason());
     }
 
     // =============================================================================================
     // Users - "Manage All Users" screen
     // =============================================================================================
 
-    // AdminDashboardController line 188 iterates getAllUsers(); the role filter is what the
-    // "Admins only" view relies on.
     @Test
-    @DisplayName("getUsersByRole(ADMIN) returns only admins and includes the seeded admin")
-    void getUsersByRole_returnsOnlyAdminUsersIncludingSeededAdmin() {
-        // Input
-        List<User> admins = data.getUsersByRole(UserRole.ADMIN);
+    @DisplayName("usersByRole(ADMIN) returns only admins and includes the seeded admin")
+    void usersByRole_returnsOnlyAdmins() {
+        // Action
+        List<User> admins = context.userService().usersByRole(UserRole.ADMIN);
 
         // Expected
-        assertFalse(admins.isEmpty(), "there must be at least the seeded admin account");
-        for (User user : admins) {
-            assertEquals(UserRole.ADMIN, user.getRole(),
-                    "unexpected role " + user.getRole() + " for user @" + user.getUsername());
-        }
-
-        User seededAdmin = data.findUser("admin");
-        assertNotNull(seededAdmin, "the seeded admin account must exist");
-        assertTrue(admins.contains(seededAdmin),
-                "the seeded admin account must appear in the admin list");
+        assertEquals(1, admins.size(), "the seed creates exactly one administrator");
+        assertEquals(ADMIN, admins.get(0).getUsername());
+        assertEquals(UserRole.ADMIN, admins.get(0).getRole());
     }
 
     @Test
-    @DisplayName("getAllUsers returns every seeded user")
-    void getAllUsers_returnsSeededUsers() {
-        // Input
-        Collection<User> allUsers = data.getAllUsers();
+    @DisplayName("allUsers returns every seeded account")
+    void allUsers_returnsSeededUsers() {
+        // Action
+        List<User> all = context.userService().allUsers();
 
-        // Expected
-        assertFalse(allUsers.isEmpty(), "the returned users must not be empty");
-        User seededSeller = data.findUser("charlie");
-        assertNotNull(seededSeller, "the seeded seller account must exist");
-        assertTrue(allUsers.contains(seededSeller),
-                "the returned users must contain the seeded seller");
+        // Expected: admin, alice, bob, charlie, diana
+        assertEquals(5, all.size());
+        assertNotNull(users.findByUsername(SELLER).orElse(null));
     }
 
     // =============================================================================================
     // Listings - "Manage All Listings" screen
     // =============================================================================================
 
-    // Both directions matter: a LIVE listing must be included (false negative) and a listing in
-    // any other state must not be (false positive). Asserting only "every element is LIVE" would
-    // still pass if the method returned an empty list.
     @Test
-    @DisplayName("getLiveListings returns live listings only")
-    void getLiveListings_returnsOnlyLiveListings() {
-        // Input
-        Listing live = addTestListing("live-desk", ListingType.SELL, ListingStatus.LIVE, 300.0);
-        Listing pending = addTestListing("pending-desk", ListingType.SELL, ListingStatus.PENDING_REVIEW, 300.0);
+    @DisplayName("liveListings returns live listings only")
+    void liveListings_returnsOnlyLiveListings() {
+        // Action
+        List<Listing> live = context.listingService().liveListings();
 
-        // Expected
-        List<Listing> listings = data.getLiveListings();
-        assertTrue(listings.contains(live), "a LIVE listing must appear in the live listings");
-        assertFalse(listings.contains(pending), "a PENDING_REVIEW listing must not appear there");
-        for (Listing listing : listings) {
+        // Expected: four of the five seeded listings are live
+        assertEquals(4, live.size());
+        for (Listing listing : live) {
             assertEquals(ListingStatus.LIVE, listing.getStatus(),
-                    "getLiveListings must only contain LIVE listings");
+                    "liveListings must only contain LIVE listings");
         }
     }
 
-    // The Admin search box is case-insensitive, which depends entirely on this query.
-    // Titles are compared instead of Listing objects because Listing does not override equals().
+    // The admin search box is case-insensitive, which now depends on the account lookup rather
+    // than on the listing query: listings are read by identifier (9.3.12).
     @Test
-    @DisplayName("getListingsBySeller ignores the letter case of the username")
-    void getListingsBySeller_isCaseInsensitive() {
-        // Input
-        List<Listing> lowerCase = data.getListingsBySeller("charlie");
-        List<Listing> upperCase = data.getListingsBySeller("CHARLIE");
-        List<Listing> mixedCase = data.getListingsBySeller("CHarLIe");
+    @DisplayName("The account lookup ignores the letter case of the username")
+    void accountLookup_isCaseInsensitive() {
+        // Action
+        User lower = context.userService().find(SELLER).orElseThrow();
+        User upper = context.userService().find("CHARLIE").orElseThrow();
+        User mixed = context.userService().find("CHarLIe").orElseThrow();
 
         // Expected
-        List<String> expectedTitles = lowerCase.stream().map(Listing::getTitle).toList();
-        assertFalse(expectedTitles.isEmpty(), "the seeded seller charlie must own at least one listing");
-        assertEquals(expectedTitles, upperCase.stream().map(Listing::getTitle).toList(),
-                "getListingsBySeller() must be case insensitive");
-        assertEquals(expectedTitles, mixedCase.stream().map(Listing::getTitle).toList(),
-                "getListingsBySeller() must be case insensitive");
+        assertEquals(lower.getId(), upper.getId());
+        assertEquals(lower.getId(), mixed.getId());
+        assertFalse(context.listingService().listingsOf(lower.getId()).isEmpty(),
+                "the seeded seller must own at least one listing");
     }
 
     // =============================================================================================
     // Price / type labels rendered on the Admin cards
     // =============================================================================================
 
-    // Listing#getPriceDisplay: SELL + price -> "HK$ n", LEND -> "Borrow", otherwise "Free".
-    // %.0f rounds half up, which is why 9.4 becomes "HK$ 9" and 9.5 becomes "HK$ 10".
     @Test
     @DisplayName("getPriceDisplay formats the price for each listing type")
     void getPriceDisplay_returnsFormattedPriceForEachType() {
         // Input
-        Listing sellTen = addTestListing("coffee-10.0", ListingType.SELL, ListingStatus.PENDING_REVIEW, 10.0);
-        Listing sellNinePointFour = addTestListing("coffee-9.4", ListingType.SELL, ListingStatus.PENDING_REVIEW, 9.4);
-        Listing sellNinePointFive = addTestListing("coffee-9.5", ListingType.SELL, ListingStatus.PENDING_REVIEW, 9.5);
-        Listing sellNullPrice = addTestListing("coffee-null", ListingType.SELL, ListingStatus.LIVE, null);
-        Listing sellZero = addTestListing("coffee-0.0", ListingType.SELL, ListingStatus.REJECTED, 0.0);
-        Listing lend = addTestListing("football", ListingType.LEND, ListingStatus.LIVE, 50.0);
-        Listing giveaway = addTestListing("stickers", ListingType.GIVEAWAY, ListingStatus.REJECTED, 0.0);
+        Listing sellTen = listing(ListingType.SELL, 10.0);
+        Listing sellNinePointFour = listing(ListingType.SELL, 9.4);
+        Listing sellNinePointFive = listing(ListingType.SELL, 9.5);
+        Listing sellNullPrice = listing(ListingType.SELL, null);
+        Listing sellZero = listing(ListingType.SELL, 0.0);
+        Listing lend = listing(ListingType.LEND, 50.0);
+        Listing giveaway = listing(ListingType.GIVEAWAY, 0.0);
 
         // Expected
-        assertEquals("HK$ 10", sellTen.getPriceDisplay(),
-                "a SELL listing must show its price");
-        assertEquals("HK$ 9", sellNinePointFour.getPriceDisplay(),
-                "9.4 must round to HK$ 9");
-        assertEquals("HK$ 10", sellNinePointFive.getPriceDisplay(),
-                "9.5 must round up to HK$ 10");
+        assertEquals("HK$ 10", sellTen.getPriceDisplay());
+        assertEquals("HK$ 9", sellNinePointFour.getPriceDisplay(), "9.4 must round to HK$ 9");
+        assertEquals("HK$ 10", sellNinePointFive.getPriceDisplay(), "9.5 must round up to HK$ 10");
         assertEquals("Free", sellNullPrice.getPriceDisplay(),
                 "a SELL listing without a price falls through to Free");
         assertEquals("HK$ 0", sellZero.getPriceDisplay(),
                 "a zero price is a valid price, not a missing one");
-        assertEquals("Borrow", lend.getPriceDisplay(),
-                "a LEND listing must show Borrow");
-        assertEquals("Free", giveaway.getPriceDisplay(),
-                "a GIVEAWAY listing must show Free");
+        assertEquals("Borrow", lend.getPriceDisplay());
+        assertEquals("Free", giveaway.getPriceDisplay());
     }
 
     @Test
     @DisplayName("getTypeDisplay returns the label for each listing type")
     void getTypeDisplay_returnsLabelForEachType() {
-        // Input
-        Listing sell = addTestListing("coffee", ListingType.SELL, ListingStatus.PENDING_REVIEW, 10.0);
-        Listing lend = addTestListing("football", ListingType.LEND, ListingStatus.LIVE, 50.0);
-        Listing giveaway = addTestListing("stickers", ListingType.GIVEAWAY, ListingStatus.REJECTED, 0.0);
-
         // Expected
-        assertEquals("For Sale", sell.getTypeDisplay(),
-                "a SELL listing must be labelled For Sale");
-        assertEquals("For Lending", lend.getTypeDisplay(),
-                "a LEND listing must be labelled For Lending");
-        assertEquals("Giveaway", giveaway.getTypeDisplay(),
-                "a GIVEAWAY listing must be labelled Giveaway");
+        assertEquals("For Sale", listing(ListingType.SELL, 10.0).getTypeDisplay());
+        assertEquals("For Lending", listing(ListingType.LEND, null).getTypeDisplay());
+        assertEquals("Giveaway", listing(ListingType.GIVEAWAY, null).getTypeDisplay());
     }
 
     // =============================================================================================
     // Reviews - "Seller Ratings Overview" screen
     // =============================================================================================
 
-    // AdminDashboardController lines 304-309 flip Review#hidden. The consequence is asymmetric:
-    // getReviewsForSeller() filters hidden reviews out (the seller loses them), while
-    // getAllReviews() keeps them (the admin still sees what was hidden).
+    // Hiding a review has two asymmetric consequences (BR-28): the seller no longer sees it, the
+    // administrator still does, and the seller's average stops counting it.
     @Test
     @DisplayName("Hiding a review removes it from the seller list but keeps it for the admin")
-    void getReviewsForSeller_hiddenReviewIsExcludedButKeptForAdmin() {
-        // Input - Review has no all-args constructor, so seed it through setters
-        Review review = new Review();
-        review.setBuyerUsername("lab7-review-buyer");
-        review.setSellerUsername("lab7-review-seller");
-        review.setListingTitle("Lab7 test listing");
-        review.setRating(2);
-        review.setComment("Created by AdminPortalDataTest.");
-        data.addReview(review);
+    void hide_removesTheReviewFromTheSellerOnly() {
+        // Input: the seeded review of charlie
+        User seller = users.findByUsername(SELLER).orElseThrow();
+        Review seeded = reviews.getReviewsReceivedBySellerId(seller.getId()).get(0);
 
-        // Expected - visible to both views while it is not hidden
-        assertTrue(data.getAllReviews().contains(review),
-                "the new review must be stored");
-        assertTrue(data.getReviewsForSeller("lab7-review-seller").contains(review),
-                "a visible review must appear in the seller's list");
+        // Expected: visible to both views while it is not hidden
+        assertEquals(1, context.reviewService().visibleForSeller(seller.getId()).size());
+        assertEquals(1, context.reviewService().allReviews().size());
 
-        // Action - the admin clicks "Hide"
-        review.setHidden(true);
+        // Action
+        ServiceResult result = context.reviewService().hide(seeded.getId(), "Abusive wording.", ADMIN);
 
-        // Expected - gone from the seller view, still present for the admin
-        assertFalse(data.getReviewsForSeller("lab7-review-seller").contains(review),
-                "a hidden review must not appear in the seller's list");
-        assertTrue(data.getAllReviews().contains(review),
+        // Expected: gone from the seller view, still present for the administrator
+        assertTrue(result.isSuccess(), result.getMessage());
+        assertTrue(context.reviewService().visibleForSeller(seller.getId()).isEmpty());
+        assertEquals(1, context.reviewService().allReviews().size(),
                 "the admin overview must still show hidden reviews");
+        assertEquals(0, users.findByUsername(SELLER).orElseThrow().getRatingCount(),
+                "a hidden review no longer counts towards the average");
     }
 
     // =============================================================================================
-    // Users - deactivate / reactivate (AdminDashboardController lines 210-213)
+    // Users - deactivate / reactivate (3.3.6 / 3.3.7)
     // =============================================================================================
 
-    // A freshly created user, never the seeded "admin" object: mutating seed data would leak into
-    // the other tests through the shared singleton.
     @Test
-    @DisplayName("setActive deactivates and reactivates a user")
-    void setActive_togglesUserActiveFlag() {
+    @DisplayName("deactivate and activate turn the account state, and a second call is refused")
+    void stateChanges_toggleTheAccount() {
         // Input
-        User user = new User("lab7-deactivate-me", "Lab7 Test User", "password1", UserRole.BUYER);
+        User seller = users.findByUsername(SELLER).orElseThrow();
 
         // Action
-        user.setActive(false);
+        ServiceResult deactivated = context.userService().deactivate(SELLER);
 
         // Expected
-        assertFalse(user.isActive(), "the admin must be able to deactivate a user");
+        assertTrue(deactivated.isSuccess(), deactivated.getMessage());
+        assertFalse(users.findByUsername(SELLER).orElseThrow().isActive());
+
+        // Action: the same call again (BR-20)
+        ServiceResult again = context.userService().deactivate(SELLER);
+
+        // Expected
+        assertFalse(again.isSuccess());
+        assertTrue(again.getMessage().contains("already deactivated"), again.getMessage());
 
         // Action
-        user.setActive(true);
+        ServiceResult activated = context.userService().activate(SELLER);
 
         // Expected
-        assertTrue(user.isActive(), "the admin must be able to reactivate a user");
+        assertTrue(activated.isSuccess(), activated.getMessage());
+        assertTrue(users.findByUsername(SELLER).orElseThrow().isActive());
+        assertNotNull(seller);
+    }
+
+    private static Listing listing(ListingType type, Double price) {
+        Listing listing = new Listing();
+        listing.setType(type);
+        listing.setPrice(price);
+        return listing;
     }
 }
