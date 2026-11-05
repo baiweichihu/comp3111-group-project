@@ -56,17 +56,20 @@ This phase is a **single sprint**, running from 28 October 2026 to the submissio
 
 ### Backlog
 
-One backlog item per subtask of the project brief, **25 items in total**:
+One backlog item per subtask of the project brief, **25 items for the brief's subtasks**, plus one row for work that the brief does not list:
 
 | Task | Subtasks | Items |
 |---|---|---|
 | Task 1 — Buyer Portal | 1.1 – 1.9 | 9 |
 | Task 2 — Seller Portal | 2.1 – 2.8 | 8 |
 | Task 3 — Admin Portal | 3.1 – 3.8 | 8 |
+| `9.0` — Data Layer Refactor | not in the brief | 1 |
 
 Each row carries: **ID** (`1.3`, `2.5`, …), task name, owner, estimate in hours, priority, status, and the acceptance criterion quoted from the brief. Keeping the brief's own numbering means the backlog, the Gantt chart and the commit log can all be cross-checked against the requirements.
 
-The **Sprint 2 backlog is these 25 rows**, kept in `plan/burndown.csv` (with the estimates and the weekly remaining hours) and in `plan/gantt-chart.csv` (with owners and dates). All 25 items have to be finished inside the sprint.
+`9.0` is numbered outside the brief on purpose. The reply of 4 November required the in-memory store to be replaced by SQLite behind repositories and services, and that requirement is not one of the brief's subtasks. It therefore takes no row of Task 1 to Task 3 and is recorded as `9.0`, the number of the work item it belongs to in the task list. Its detail is in [`docs/data-layer-implementation-record.md`](docs/data-layer-implementation-record.md).
+
+The **Sprint 2 backlog is those 26 rows**, kept in `plan/burndown.csv` (with the estimates and the weekly remaining hours) and in `plan/gantt-chart.csv` (with owners and dates). All 25 brief subtasks have to be finished inside the sprint; the refactor was done on 4 and 5 November, at six hours.
 
 ### Burn-down chart
 
@@ -185,17 +188,20 @@ COMP 3111 F2026 的 Activity 2 分两部分。**文档部分**是一份由组长
 
 ### Backlog
 
-按项目 brief 的子任务拆，**共 25 条**：
+按项目 brief 的子任务拆，**brief 的子任务共 25 条**，另加一行 brief 未列的工作：
 
 | 主任务 | 子任务 | 条数 |
 |---|---|---|
 | Task 1 —— 买家门户 | 1.1 – 1.9 | 9 |
 | Task 2 —— 卖家门户 | 2.1 – 2.8 | 8 |
 | Task 3 —— 管理员门户 | 3.1 – 3.8 | 8 |
+| `9.0` —— 数据层重构 | brief 未列 | 1 |
 
 每行包含：**ID**（`1.3`、`2.5` …）、任务名、负责人、估算工时、优先级、状态，以及从 brief 原文摘出的验收标准。沿用 brief 自己的编号，backlog、甘特图、commit log 才能和需求逐条对应。
 
-**Sprint 2 backlog 就是这 25 行**，分别落在 `plan/burndown.csv`（含估算与每周剩余工时）与 `plan/gantt-chart.csv`（含负责人与日期）。25 条都必须在本次 Sprint 内完成。
+`9.0` 有意编在 brief 编号之外。11 月 4 日的答复要求把内存单例换成 SQLite，并加上 repository 与 service 分层，这一项不属于 brief 的子任务，因此不占用 Task 1 到 Task 3 的任何一行，记为 `9.0`，即它在任务台账中所属的工作项编号。细节见 [`docs/data-layer-implementation-record.md`](docs/data-layer-implementation-record.md)。
+
+**Sprint 2 backlog 就是这 26 行**，分别落在 `plan/burndown.csv`（含估算与每周剩余工时）与 `plan/gantt-chart.csv`（含负责人与日期）。brief 的 25 条都必须在本次 Sprint 内完成；数据层重构已于 11 月 4 日至 5 日完成，用时 6 小时。
 
 ### 燃尽图
 
