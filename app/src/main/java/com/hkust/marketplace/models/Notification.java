@@ -12,6 +12,11 @@ public class Notification {
     private NotificationCategory category;
     private LocalDateTime timestamp;
     private boolean read;
+    /* 1.2.20 / UC-C2 step 5 The record a click on this notification opens. Kept as two text fields
+     * rather than a reference because the targets are unrelated records -- a listing, an account, a
+     * report -- and 3.6.5 already treats a target that has since been deleted as normal. */
+    private String targetType;
+    private String targetId;
 
     public Notification() {
         this.timestamp = LocalDateTime.now();
@@ -64,4 +69,10 @@ public class Notification {
 
     public boolean isRead() { return read; }
     public void setRead(boolean read) { this.read = read; }
+
+    public String getTargetType() { return targetType; }
+    public void setTargetType(String targetType) { this.targetType = targetType; }
+
+    public String getTargetId() { return targetId; }
+    public void setTargetId(String targetId) { this.targetId = targetId; }
 }

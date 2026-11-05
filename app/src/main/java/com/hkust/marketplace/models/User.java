@@ -5,10 +5,25 @@ import com.hkust.marketplace.utils.PasswordHasher;
 import java.time.LocalDateTime;
 
 /**
- * Simple in-memory user model (no persistence).
- * TODO: Replace with real entity + repository when backend is added.
+ * One account, as the users table stores it.
+ *
+ * <p>The row carries both an identifier and a username: records written by this account point at
+ * the identifier, while every screen prints the username (9.3.12). Reads and writes go through
+ * {@code UserRepository}; the rules about who may create, edit, deactivate or delete an account are
+ * in {@code UserService}.
+ *
+ * <p>Passwords never reach the row in plaintext (BR-4): the constructor hashes what it is given, and
+ * {@code AuthService} verifies a typed password against that hash. A user read back from the database
+ * is rebuilt with {@code new User()} and {@code setPasswordHash(...)}, so the stored hash is not
+ * hashed a second time.
  */
 public class User {
+    /*
+     * 9.3.12 The record identifier, and the column listings, deals and reviews point at. The username
+     * below is only the login name and the text a screen prints: BR-27 lets a deleted name be
+     * registered again, so tying records to it would hand a new account the history of an old one.
+     */
+    private String id;
     private String username;
     private String fullName;
     /** PBKDF2 hash of the password, never the password itself (BR-4). */
@@ -49,6 +64,9 @@ public class User {
     }
 
     // Getters & Setters
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
+
     public String getUsername() { return username; }
     public void setUsername(String username) { this.username = username; }
 
@@ -58,7 +76,7 @@ public class User {
     /*
      * 2.1.5 / 3.3 / 3.4 setPasswordHash takes a hash, never a raw password. The two admin flows
      * that change a password still need a setRawPassword(raw) helper that hashes first; strength
-     * checks stay in checkPasswordStrength so the rules do not end up in two places.
+     * checks stay in PasswordPolicy so the rules do not end up in two places.
      */
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }

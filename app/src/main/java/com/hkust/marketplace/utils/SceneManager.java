@@ -5,6 +5,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
+import javafx.util.Callback;
 
 import java.io.IOException;
 import java.net.URL;
@@ -12,14 +13,36 @@ import java.net.URL;
 /**
  * Central navigation helper.
  * Loads FXML scenes and keeps a reference to the primary stage.
+ *
+ * <p>Controllers are built by the factory installed with {@link #setControllerFactory}, which
+ * start-up points at {@code AppContext.controller(Class)} (9.6.1). Until one is installed the loader
+ * keeps its own behaviour — a no-argument constructor — so a scene can still be shown before the
+ * wiring runs, and the harnesses that drive single screens keep working.
  */
 public class SceneManager {
 
     private static Stage primaryStage;
     private static final String FXML_BASE = "/fxml/";
 
+    /* Null means "let the loader build the controller", which is the behaviour before start-up
+     * installed a factory. */
+    private static Callback<Class<?>, Object> controllerFactory;
+
     public static void init(Stage stage) {
         primaryStage = stage;
+    }
+
+    /**
+     * Installs the factory that builds controllers.
+     *
+     * <p>Called once from {@code MarketplaceApp.start()}. Every later {@link #switchScene} passes it
+     * to the loader, which is how a controller receives its services through the constructor.
+     *
+     * @param factory the factory, normally {@code context::controller}; null restores the loader's
+     *                own no-argument construction
+     */
+    public static void setControllerFactory(Callback<Class<?>, Object> factory) {
+        controllerFactory = factory;
     }
 
     public static Stage getPrimaryStage() {
@@ -39,6 +62,11 @@ public class SceneManager {
 
             System.out.println("[SceneManager] Loading: " + resource);
             FXMLLoader loader = new FXMLLoader(resource);
+            /* The factory is installed before load(): setting it afterwards has no effect on the
+             * controller being built and fails silently, leaving the controller without services. */
+            if (controllerFactory != null) {
+                loader.setControllerFactory(controllerFactory);
+            }
             Parent root = loader.load();
 
             Scene scene = primaryStage.getScene();

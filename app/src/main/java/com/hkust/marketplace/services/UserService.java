@@ -1,0 +1,414 @@
+package com.hkust.marketplace.services;
+
+import com.hkust.marketplace.db.Database;
+import com.hkust.marketplace.models.AuditEntry;
+import com.hkust.marketplace.models.Deal;
+import com.hkust.marketplace.models.DealStatus;
+import com.hkust.marketplace.models.Listing;
+import com.hkust.marketplace.models.ListingStatus;
+import com.hkust.marketplace.models.NotificationCategory;
+import com.hkust.marketplace.models.Offer;
+import com.hkust.marketplace.models.OfferStatus;
+import com.hkust.marketplace.models.User;
+import com.hkust.marketplace.models.UserRole;
+import com.hkust.marketplace.repository.AuditRepository;
+import com.hkust.marketplace.repository.DealRepository;
+import com.hkust.marketplace.repository.ListingRepository;
+import com.hkust.marketplace.repository.OfferRepository;
+import com.hkust.marketplace.repository.UserRepository;
+import com.hkust.marketplace.validation.PasswordPolicy;
+import com.hkust.marketplace.validation.UserValidator;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Account rules for the admin portal and for the two registration screens (9.5.4).
+ *
+ * <p>Everything here answers one of four questions: may this account be created, may its fields be
+ * changed, may its state be changed, and may it be removed. Each answer is a
+ * {@link ServiceResult}, so a controller shows the refusal without deciding it.
+ *
+ * <p>Three rules shape the class:
+ * <ul>
+ *   <li><strong>No administrator is created here</strong> (BR-18). Registration is open to buyers
+ *       and sellers only, and an administrator edits only their own account.</li>
+ *   <li><strong>Removal is guarded, not forced</strong> (BR-27). {@link #deletionBlockers(String)}
+ *       names every record that stands in the way; a deletion that has a blocker is refused with
+ *       those sentences and changes nothing.</li>
+ *   <li><strong>What survives a deletion survives on purpose</strong> (BR-27). Listings, deals and
+ *       reviews stay and keep the username as a display label; the account's notifications and
+ *       offers go, and an audit entry records that the account was removed and by whom.</li>
+ * </ul>
+ *
+ * <p>A deletion writes to three tables, so it runs inside one transaction (9.5.9): either the
+ * account, its notifications, its offers and the audit entry are all gone or written together, or
+ * none of them changed.
+ *
+ * <p>No JavaFX type appears here (9.5.10).
+ */
+public final class UserService {
+
+    private final Database database;
+    private final UserRepository users;
+    private final ListingRepository listings;
+    private final DealRepository deals;
+    private final OfferRepository offers;
+    private final AuditRepository audits;
+    private final NotificationService notifications;
+
+    /**
+     * @param database      the open database, used for the transactions of this service
+     * @param users         accounts
+     * @param listings      listings, read to decide whether a deletion is allowed
+     * @param deals         deals, read for the same reason
+     * @param offers        offers, read for the same reason and removed with the account
+     * @param audits        the append-only trail
+     * @param notifications the board a decision is announced on
+     */
+    public UserService(Database database, UserRepository users, ListingRepository listings,
+                       DealRepository deals, OfferRepository offers, AuditRepository audits,
+                       NotificationService notifications) {
+        this.database = database;
+        this.users = users;
+        this.listings = listings;
+        this.deals = deals;
+        this.offers = offers;
+        this.audits = audits;
+        this.notifications = notifications;
+    }
+
+    // --- creation ------------------------------------------------------------------------------
+
+    /**
+     * Creates a buyer or a seller account (UC-A2 step 8.5, and the two registration screens).
+     *
+     * <p>The checks run in the order the form presents its fields: username, full name, password,
+     * confirmation. The username is stored in lower case (1.2.3), which is also how it is compared,
+     * so {@code Alice} and {@code alice} cannot become two accounts. The account starts active and
+     * receives an Account notification of its own creation.
+     *
+     * @param username        the requested login name, may be null
+     * @param fullName        the display name, may be null
+     * @param rawPassword     the password as typed, may be null
+     * @param confirmPassword the same password typed again, may be null
+     * @param role            the account type; buyers and sellers only (BR-18)
+     * @return {@link ServiceResult#ok()} once the account is stored, otherwise the first failure
+     */
+    public ServiceResult register(String username, String fullName, String rawPassword,
+                                  String confirmPassword, UserRole role) {
+        return register(username, fullName, rawPassword, confirmPassword, role, null, null, null);
+    }
+
+    /**
+     * Creates an account together with the profile details a registration form collects.
+     *
+     * <p>The buyer's form asks for a residence hall; the seller's asks for a preferred meet-up point
+     * and a short biography. They are written on the account at creation rather than in a second
+     * update, so a registration either produces the whole account or none of it.
+     *
+     * @param username        the requested login name, may be null
+     * @param fullName        the display name, may be null
+     * @param rawPassword     the password as typed, may be null
+     * @param confirmPassword the same password typed again, may be null
+     * @param role            the account type; buyers and sellers only (BR-18)
+     * @param residenceHall   the buyer's residence, or null
+     * @param preferredMeetup the seller's preferred meet-up point, or null
+     * @param bio             the seller's biography, or null
+     * @return {@link ServiceResult#ok()} once the account is stored, otherwise the first failure
+     */
+    public ServiceResult register(String username, String fullName, String rawPassword,
+                                  String confirmPassword, UserRole role, String residenceHall,
+                                  String preferredMeetup, String bio) {
+        if (role != UserRole.BUYER && role != UserRole.SELLER) {
+            return ServiceResult.refused("Only buyer and seller accounts can be created.");
+        }
+        String name = username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
+        if (name.isEmpty()) {
+            return ServiceResult.refused("A username is required.");
+        }
+        if (users.usernameExists(name)) {
+            return ServiceResult.refused("Username already taken.");
+        }
+        Optional<String> nameFailure = UserValidator.validateFullName(fullName);
+        if (nameFailure.isPresent()) {
+            return ServiceResult.refused(nameFailure.get());
+        }
+        Optional<String> passwordFailure = PasswordPolicy.validate(rawPassword);
+        if (passwordFailure.isPresent()) {
+            return ServiceResult.refused(passwordFailure.get());
+        }
+        if (!Objects.equals(rawPassword, confirmPassword)) {
+            return ServiceResult.refused("Passwords do not match.");
+        }
+
+        User account = new User(name, fullName.trim(), rawPassword, role);
+        if (residenceHall != null && !residenceHall.isBlank()) {
+            account.setResidenceHall(residenceHall.trim());
+        }
+        if (preferredMeetup != null && !preferredMeetup.isBlank()) {
+            account.setPreferredMeetup(preferredMeetup.trim());
+        }
+        if (bio != null && !bio.isBlank()) {
+            account.setBio(bio.trim());
+        }
+        users.insert(account);
+        notifications.send(name, "Account created",
+                "Your " + role.getLabel().toLowerCase(Locale.ROOT) + " account has been created.",
+                NotificationCategory.ACCOUNT, "account", account.getId());
+        return ServiceResult.ok();
+    }
+
+    // --- editing -------------------------------------------------------------------------------
+
+    /**
+     * Corrects the full name of an account and, when one was typed, sets a new password (BR-26).
+     *
+     * <p>The username and the role are not editable, and no current password is asked for: the
+     * administrator does not know it, which is the one place BR-16 does not apply. An empty password
+     * field means the stored one stays, which is the usual case when only the name is being
+     * corrected.
+     *
+     * @param actorUsername   the administrator making the change, for the notification's wording
+     * @param targetUsername  the account being edited, may be null
+     * @param newFullName     the corrected display name, may be null
+     * @param newRawPassword  the new password, or null/empty to keep the stored one
+     * @param confirmPassword the new password typed again; checked only when a password was typed
+     * @return {@link ServiceResult#ok()} once the account is written back
+     */
+    public ServiceResult editAccount(String actorUsername, String targetUsername, String newFullName,
+                                     String newRawPassword, String confirmPassword) {
+        Optional<User> found = find(targetUsername);
+        if (found.isEmpty()) {
+            return ServiceResult.refused(noSuchAccount(targetUsername));
+        }
+        Optional<String> nameFailure = UserValidator.validateFullName(newFullName);
+        if (nameFailure.isPresent()) {
+            return ServiceResult.refused(nameFailure.get());
+        }
+        boolean passwordTyped = newRawPassword != null && !newRawPassword.isEmpty();
+        if (passwordTyped) {
+            Optional<String> passwordFailure = PasswordPolicy.validate(newRawPassword);
+            if (passwordFailure.isPresent()) {
+                return ServiceResult.refused(passwordFailure.get());
+            }
+            if (!Objects.equals(newRawPassword, confirmPassword)) {
+                return ServiceResult.refused("Passwords do not match.");
+            }
+        }
+
+        User account = found.get();
+        account.setFullName(newFullName.trim());
+        if (passwordTyped) {
+            /* BR-4: the setter hashes, so no raw password reaches the row. */
+            account.setRawPassword(newRawPassword);
+        }
+        users.update(account);
+        notifications.send(account.getUsername(), "Account updated",
+                actorUsername + " updated your account details.",
+                NotificationCategory.ACCOUNT, "account", account.getId());
+        return ServiceResult.ok();
+    }
+
+    /**
+     * Saves the administrator's own profile, which is the same edit seen from the other side
+     * (UC-C1 step 3.2).
+     *
+     * @param username        the administrator editing their own account
+     * @param newFullName     the corrected display name, may be null
+     * @param newRawPassword  the new password, or null/empty to keep the stored one
+     * @param confirmPassword the new password typed again
+     * @return {@link ServiceResult#ok()} once the profile is written back
+     */
+    public ServiceResult updateOwnProfile(String username, String newFullName, String newRawPassword,
+                                          String confirmPassword) {
+        return editAccount(username, username, newFullName, newRawPassword, confirmPassword);
+    }
+
+    // --- state ---------------------------------------------------------------------------------
+
+    /**
+     * Deactivates an account (3.3.6, BR-20, BR-25).
+     *
+     * <p>The account keeps every record it owns: an InProgress deal continues, and nothing is
+     * reassigned. What changes is only the ability to sign in, which {@link AuthService} checks as
+     * its last step.
+     *
+     * @param targetUsername the account, may be null
+     * @return {@link ServiceResult#ok()} once the account is inactive
+     */
+    public ServiceResult deactivate(String targetUsername) {
+        Optional<User> found = find(targetUsername);
+        if (found.isEmpty()) {
+            return ServiceResult.refused(noSuchAccount(targetUsername));
+        }
+        User account = found.get();
+        if (!account.isActive()) {
+            return ServiceResult.refused(account.getUsername() + " is already deactivated.");
+        }
+        account.setActive(false);
+        users.update(account);
+        return ServiceResult.ok();
+    }
+
+    /**
+     * Enables a deactivated account again (3.3.7, BR-20, BR-25).
+     *
+     * @param targetUsername the account, may be null
+     * @return {@link ServiceResult#ok()} once the account can sign in again
+     */
+    public ServiceResult activate(String targetUsername) {
+        Optional<User> found = find(targetUsername);
+        if (found.isEmpty()) {
+            return ServiceResult.refused(noSuchAccount(targetUsername));
+        }
+        User account = found.get();
+        if (account.isActive()) {
+            return ServiceResult.refused(account.getUsername() + " is already active.");
+        }
+        account.setActive(true);
+        users.update(account);
+        return ServiceResult.ok();
+    }
+
+    // --- deletion ------------------------------------------------------------------------------
+
+    /**
+     * Names every record that blocks a permanent deletion (3.3.9, BR-27).
+     *
+     * <p>The three checks run in a fixed order — deals, then listings, then offers — so that the
+     * same account always produces the same list, which is what a test can assert on.
+     *
+     * @param targetUsername the account, may be null
+     * @return one readable sentence per blocking record; empty when the deletion may go ahead
+     */
+    public List<String> deletionBlockers(String targetUsername) {
+        List<String> blockers = new ArrayList<>();
+        Optional<User> found = find(targetUsername);
+        if (found.isEmpty()) {
+            return blockers;
+        }
+        String userId = found.get().getId();
+
+        for (Deal deal : deals.getDealsForUserId(userId)) {
+            if (deal.getStatus() == DealStatus.IN_PROGRESS) {
+                blockers.add("Deal " + deal.getId() + " (" + deal.getListingTitle()
+                        + ") is still in progress.");
+            }
+        }
+        for (Listing listing : listings.getListingsBySellerId(userId)) {
+            ListingStatus status = listing.getStatus();
+            if (status == ListingStatus.LIVE || status == ListingStatus.PENDING_REVIEW
+                    || status == ListingStatus.RESERVED || status == ListingStatus.LENT) {
+                blockers.add("Listing " + listing.getId() + " (" + listing.getTitle()
+                        + ") is " + status.getLabel() + ".");
+            }
+        }
+        for (Offer offer : offers.getOffersForUserId(userId)) {
+            OfferStatus status = offer.getStatus();
+            if (status == OfferStatus.PENDING || status == OfferStatus.COUNTERED
+                    || status == OfferStatus.ACCEPTED) {
+                blockers.add("Offer " + offer.getId() + " on " + offer.getListingTitle()
+                        + " is " + status.getLabel() + ".");
+            }
+        }
+        return blockers;
+    }
+
+    /**
+     * Removes an account permanently (3.3.8, BR-27).
+     *
+     * <p>Refused while {@link #deletionBlockers(String)} is not empty. On success the account, its
+     * notifications and its offers are removed and an audit entry records who removed it; its
+     * listings, deals and reviews stay, keeping the username as a display label. The three writes
+     * happen in one transaction (9.5.9): a failure at any step leaves the account in place.
+     *
+     * <p>The caller has already asked the administrator to type the username, which is the
+     * confirmation BR-27 requires; passing it here keeps that check testable without a dialog.
+     *
+     * @param actorUsername     the administrator performing the deletion
+     * @param targetUsername    the account to delete, may be null
+     * @param confirmedUsername the username the administrator typed, as typed
+     * @return {@link ServiceResult#ok()} once the account is gone, otherwise the reasons it is not
+     */
+    public ServiceResult deleteAccount(String actorUsername, String targetUsername,
+                                       String confirmedUsername) {
+        Optional<User> found = find(targetUsername);
+        if (found.isEmpty()) {
+            return ServiceResult.refused(noSuchAccount(targetUsername));
+        }
+        User account = found.get();
+        List<String> blockers = deletionBlockers(account.getUsername());
+        if (!blockers.isEmpty()) {
+            return ServiceResult.refused(blockers);
+        }
+        if (confirmedUsername == null || !confirmedUsername.equals(account.getUsername())) {
+            return ServiceResult.refused("Type the username exactly to confirm the deletion.");
+        }
+
+        database.inTransaction(connection -> {
+            audits.insert(new AuditEntry(AuditEntry.ACCOUNT_DELETED, account.getUsername(),
+                    actorUsername,
+                    "Account, notifications and offers removed; listings, deals and reviews kept."));
+            notifications.removeFor(account.getUsername());
+            offers.removeForUserId(account.getId());
+            users.removeById(account.getId());
+        });
+        notifyRemainingAdmins(actorUsername, account.getUsername());
+        return ServiceResult.ok();
+    }
+
+    // --- reads ---------------------------------------------------------------------------------
+
+    /**
+     * Every account, in no particular order; the screen of 3.3 filters this by role (BR-18).
+     *
+     * @return a new list on every call
+     */
+    public List<User> allUsers() {
+        return users.getAllUsers();
+    }
+
+    /**
+     * The accounts of one role.
+     *
+     * @param role the role to keep
+     */
+    public List<User> usersByRole(UserRole role) {
+        return users.getUsersByRole(role);
+    }
+
+    /**
+     * Finds one account by login name, ignoring case.
+     *
+     * @param username the name to look up, may be null
+     * @return the account, or empty when there is none
+     */
+    public Optional<User> find(String username) {
+        if (username == null || username.isBlank()) {
+            return Optional.empty();
+        }
+        return users.findByUsername(username);
+    }
+
+    private static String noSuchAccount(String username) {
+        return "There is no account with the username " + username + ".";
+    }
+
+    /* 3.3.8 UC-A2 step 8.4.5: the deleted account can no longer receive a notification, so the
+     * administrators that remain are told instead. The one who performed the deletion is left out,
+     * because the confirmation dialog already told them. */
+    private void notifyRemainingAdmins(String actorUsername, String deletedUsername) {
+        String message = "An administrator deleted the account of @" + deletedUsername + ".";
+        for (User admin : users.getUsersByRole(UserRole.ADMIN)) {
+            if (actorUsername != null && admin.getUsername().equalsIgnoreCase(actorUsername)) {
+                continue;
+            }
+            notifications.send(admin.getUsername(), "Account deleted", message,
+                    NotificationCategory.ACCOUNT);
+        }
+    }
+}

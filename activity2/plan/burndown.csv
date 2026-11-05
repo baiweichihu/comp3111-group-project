@@ -24,5 +24,6 @@ task_id,task,owner,estimate_hours,remaining_W1_2026-10-28_to_11-01,remaining_W2_
 3.6,,,,,,,
 3.7,,,,,,,
 3.8,,,,,,,
+9.0,Data Layer Refactor (SQLite + repository),Linfeng,6,6,0,0,0
 TOTAL,,,,,,,
 IDEAL,,,,,,,

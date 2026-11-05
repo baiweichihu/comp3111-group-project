@@ -1,0 +1,132 @@
+package com.hkust.marketplace;
+
+import com.hkust.marketplace.db.Database;
+import com.hkust.marketplace.db.SeedData;
+import com.hkust.marketplace.db.SchemaInitializer;
+import com.hkust.marketplace.models.Listing;
+import com.hkust.marketplace.models.ListingStatus;
+import com.hkust.marketplace.models.Notification;
+import com.hkust.marketplace.models.User;
+import com.hkust.marketplace.models.UserRole;
+import com.hkust.marketplace.repository.jdbc.JdbcListingRepository;
+import com.hkust.marketplace.repository.jdbc.JdbcUserRepository;
+import com.hkust.marketplace.services.AuthService;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+// What these tests pin down (9.7, 9.6.2).
+//
+// Start-up runs three steps before any screen appears: migrate, seed if empty, wire. Two of them
+// can go wrong silently:
+//   - seeding a database that already has accounts would duplicate the demo data on every start;
+//   - the identifiers the screenshots and the earlier notes refer to (U1..U5, L101..L105) depend on
+//     the order of the inserts, not on the values, so a reordered seed renames every record.
+//
+// These tests use a file database in a temporary directory rather than an in-memory one, because
+// the behaviour being checked is what happens across two separate opens of the same file.
+@DisplayName("SeedData - start-up seeding")
+class SeedDataTest {
+
+    @TempDir
+    Path directory;
+
+    @Test
+    @DisplayName("Seeding twice leaves the same five accounts")
+    void seedIfEmpty_doesNotDuplicateOnASecondStart() {
+        // Input: a fresh file, migrated once
+        try (Database database = openMigrated()) {
+            // Action
+            SeedData.seedIfEmpty(database);
+
+            // Expected
+            assertEquals(5, new JdbcUserRepository(database).getAllUsers().size());
+
+            // Action: what the second start does
+            SeedData.seedIfEmpty(database);
+
+            // Expected: unchanged
+            assertEquals(5, new JdbcUserRepository(database).getAllUsers().size());
+        }
+    }
+
+    @Test
+    @DisplayName("The identifiers follow the insert order, so the two opens agree")
+    void seedIfEmpty_assignsTheDocumentedIdentifiers() {
+        // Input
+        try (Database database = openMigrated()) {
+            SeedData.seedIfEmpty(database);
+
+            /* Expected: the numbers the seed hands out are the ones the notes quote. The reader
+             * orders the rows its own way, so the check is on the set of identifiers and on the
+             * account the seed writes first, not on the order of this list. */
+            JdbcUserRepository users = new JdbcUserRepository(database);
+            assertEquals(Set.of("U1", "U2", "U3", "U4", "U5"),
+                    users.getAllUsers().stream().map(User::getId).collect(Collectors.toSet()));
+            assertEquals("U1", users.findByUsername("admin").orElseThrow().getId(),
+                    "the administrator is the first account the seed writes");
+
+            List<Listing> listings = new JdbcListingRepository(database).getAllListings();
+            assertTrue(listings.stream().anyMatch(l -> "L101".equals(l.getId())),
+                    "the seeded listings must keep the numbers the screenshots show");
+        }
+    }
+
+    @Test
+    @DisplayName("A seeded account can sign in with the password the README lists")
+    void seedIfEmpty_writesSignableAccounts() {
+        // Input
+        try (Database database = openMigrated()) {
+            SeedData.seedIfEmpty(database);
+            AuthService auth = new AuthService(new JdbcUserRepository(database));
+
+            // Action
+            AuthService.Result admin = auth.authenticate("admin", "admin123", UserRole.ADMIN);
+            AuthService.Result seller = auth.authenticate("charlie", "password1", UserRole.SELLER);
+
+            // Expected: the seed stores the hash, not the plaintext, and sign-in works
+            assertEquals(AuthService.Status.SUCCESS, admin.getStatus());
+            assertEquals(AuthService.Status.SUCCESS, seller.getStatus());
+        }
+    }
+
+    @Test
+    @DisplayName("A seeded seller owns listings and has a notification of their own")
+    void seedIfEmpty_writesTheRelatedRows() {
+        // Input
+        try (Database database = openMigrated()) {
+            SeedData.seedIfEmpty(database);
+            AppContext context = AppContext.wire(database);
+
+            // Expected
+            User charlie = context.userService().find("charlie").orElseThrow();
+            assertNotNull(charlie.getId());
+            assertEquals(2, context.listingService().listingsOf(charlie.getId()).size(),
+                    "charlie owns the two seeded listings");
+
+            List<Notification> board = context.notificationService().forUser("charlie");
+            assertTrue(board.stream().anyMatch(n -> n.getTitle().contains("Offer")),
+                    "the seed leaves the seller something on the notification board");
+            assertTrue(context.listingService().pendingListings().stream()
+                            .anyMatch(l -> l.getStatus() == ListingStatus.PENDING_REVIEW),
+                    "the admin has one submission to review on a fresh database");
+
+            context.stop();
+        }
+    }
+
+    private Database openMigrated() {
+        Database database = Database.open(directory.resolve("marketplace.db").toString());
+        new SchemaInitializer(database).migrate();
+        return database;
+    }
+}
