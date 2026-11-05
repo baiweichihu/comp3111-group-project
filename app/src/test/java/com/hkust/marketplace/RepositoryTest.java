@@ -31,6 +31,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -281,6 +282,62 @@ class RepositoryTest {
     }
 
     @Test
+    @DisplayName("The deal filter combines its conditions with AND, and both date ends are inclusive")
+    void deals_filterCombinesEveryCondition() {
+        // Input: three deals on different days and of different kinds
+        Deal textbook = newDeal("Calculus Textbook", ListingType.SELL, DealStatus.COMPLETED,
+                LocalDateTime.of(2026, 11, 1, 10, 0), buyer.getId());
+        Deal lamp = newDeal("Desk Lamp", ListingType.LEND, DealStatus.IN_PROGRESS,
+                LocalDateTime.of(2026, 11, 3, 10, 0), buyer.getId());
+        Deal notes = newDeal("Old Notes", ListingType.GIVEAWAY, DealStatus.CANCELLED,
+                LocalDateTime.of(2026, 11, 5, 23, 30), "U-someone-else");
+        deals.insert(textbook);
+        deals.insert(lamp);
+        deals.insert(notes);
+
+        // Action + Expected: no condition keeps everything
+        assertEquals(3, deals.getDealsFiltered(null, null, null, null, null, null, null).size());
+
+        // Expected: one condition at a time
+        assertEquals(1, deals.getDealsFiltered(ListingType.LEND, null, null, null, null, null, null).size());
+        assertEquals(1, deals.getDealsFiltered(null, DealStatus.COMPLETED, null, null, null, null, null).size());
+        assertEquals(2, deals.getDealsFiltered(null, null, buyer.getId(), null, null, null, null).size());
+        assertEquals(3, deals.getDealsFiltered(null, null, null, seller.getId(), null, null, null).size());
+
+        // Expected: the keyword matches the title case-insensitively
+        assertEquals(1, deals.getDealsFiltered(null, null, null, null, null, null, "calculus").size());
+
+        // Expected: 9.3.10, both ends of the range include the whole calendar day, so a deal struck
+        // at 23:30 on the closing day is not dropped by comparing it to a bare date
+        assertEquals(1, deals.getDealsFiltered(null, null, null, null,
+                LocalDate.of(2026, 11, 5), LocalDate.of(2026, 11, 5), null).size());
+        assertEquals(2, deals.getDealsFiltered(null, null, null, null,
+                LocalDate.of(2026, 11, 3), null, null).size());
+
+        // Expected: the conditions are ANDed, not ORed
+        assertEquals(0, deals.getDealsFiltered(ListingType.SELL, null, null, null, null, null, "lamp").size());
+
+        // Expected: a blank owner is the same as no owner, not an id nobody has
+        assertEquals(3, deals.getDealsFiltered(null, null, "   ", "  ", null, null, null).size());
+    }
+
+    @Test
+    @DisplayName("A deal read is answered without a query when the id it needs is absent")
+    void deals_treatAMissingIdentifierAsAnEmptyAnswer() {
+        // Input: one stored deal, so a wrong query would show up as the wrong count
+        Deal deal = newDeal("Calculus Textbook", ListingType.SELL, DealStatus.IN_PROGRESS,
+                LocalDateTime.of(2026, 11, 1, 10, 0), buyer.getId());
+        deals.insert(deal);
+
+        // Action + Expected
+        assertTrue(deals.getDealsForBuyerId(null).isEmpty());
+        assertTrue(deals.getDealsForUserId(null).isEmpty());
+        assertTrue(deals.getDealsForListingId(null).isEmpty());
+        assertEquals(0, deals.countFinishedDealsForUserId(null));
+        assertEquals(1, deals.getDealsForBuyerId(buyer.getId()).size(), "the stored deal is still found");
+    }
+
+    @Test
     @DisplayName("Only the offers still waiting are reported as open")
     void offers_reportOnlyTheOpenOnes() {
         // Input
@@ -295,6 +352,77 @@ class RepositoryTest {
         assertEquals(2, open.size());
         assertEquals(3, offers.getOffersForListing("L101").size());
         assertTrue(open.stream().allMatch(offer -> offer.getStatus().isOpen()));
+    }
+
+    @Test
+    @DisplayName("An offer moves through the states the buyer part names, and two of them are open")
+    void offers_moveThroughTheirLifecycle() {
+        // Input: PENDING, the state a buyer's offer, borrow request or claim starts in
+        Offer offer = newOffer("O-life", OfferStatus.PENDING);
+        offers.insert(offer);
+        assertEquals(1, offers.getOpenOffersForListing("L101").size());
+
+        // Action + Expected: the seller counters, so the offer still waits - on the buyer now
+        offer.setStatus(OfferStatus.COUNTERED);
+        offers.update(offer);
+        assertEquals(OfferStatus.COUNTERED, offers.findById("O-life").orElseThrow().getStatus());
+        assertTrue(offers.findById("O-life").orElseThrow().getStatus().isOpen(),
+                "BR-9 counts a countered offer as still waiting");
+
+        // Action + Expected: the buyer accepts, which is the only path to a deal
+        offer.setStatus(OfferStatus.ACCEPTED);
+        offers.update(offer);
+        assertEquals(OfferStatus.ACCEPTED, offers.findById("O-life").orElseThrow().getStatus());
+        assertFalse(offers.findById("O-life").orElseThrow().getStatus().isOpen());
+        assertTrue(offers.getOpenOffersForListing("L101").isEmpty());
+
+        // Expected: a settled offer keeps its row, because the trading record outlives the question
+        assertEquals(1, offers.getOffersForListing("L101").size());
+    }
+
+    @Test
+    @DisplayName("A withdrawn or declined offer closes and stops counting as open")
+    void offers_closeWhenTheyAreWithdrawnOrDeclined() {
+        // Input
+        Offer offer = newOffer("O-closed", OfferStatus.PENDING);
+        offers.insert(offer);
+        assertEquals(1, offers.getOpenOffersForListing("L101").size());
+
+        // Action: the buyer withdraws it
+        offer.setStatus(OfferStatus.WITHDRAWN);
+        offers.update(offer);
+
+        // Expected
+        assertEquals(OfferStatus.WITHDRAWN, offers.findById("O-closed").orElseThrow().getStatus());
+        assertFalse(offers.findById("O-closed").orElseThrow().getStatus().isOpen());
+        assertTrue(offers.getOpenOffersForListing("L101").isEmpty());
+
+        // Action: the seller declines the same offer instead, which is the other closed state
+        offer.setStatus(OfferStatus.DECLINED);
+        offers.update(offer);
+
+        // Expected
+        assertEquals(OfferStatus.DECLINED, offers.findById("O-closed").orElseThrow().getStatus());
+        assertTrue(offers.getOpenOffersForListing("L101").isEmpty());
+        assertEquals(1, offers.getAllOffers().size(), "a closed offer is kept, not deleted");
+    }
+
+    @Test
+    @DisplayName("An offer is found from either side of it, and is removed with the account (BR-27)")
+    void offers_areFoundFromBothSidesAndFollowTheirAccount() {
+        // Input: the fixture puts the buyer and the seller on the same offer
+        offers.insert(newOffer("O-sides", OfferStatus.PENDING));
+
+        // Action + Expected: 3.3.9 asks from both ends
+        assertEquals(1, offers.getOffersForUserId(buyer.getId()).size());
+        assertEquals(1, offers.getOffersForUserId(seller.getId()).size());
+        assertEquals(0, offers.getOffersForUserId("U-not-an-account").size());
+
+        // Action: the buyer's account is deleted
+        offers.removeForUserId(buyer.getId());
+
+        // Expected
+        assertTrue(offers.getOffersForListing("L101").isEmpty(), "the deleted account's offers are gone");
     }
 
     // --- reviews -------------------------------------------------------------------------------
@@ -435,6 +563,21 @@ class RepositoryTest {
         offer.setPrice(150.0);
         offer.setStatus(status);
         return offer;
+    }
+
+    private Deal newDeal(String title, ListingType type, DealStatus status, LocalDateTime created,
+                         String buyerId) {
+        Deal deal = new Deal();
+        deal.setListingId("L101");
+        deal.setListingTitle(title);
+        deal.setBuyerId(buyerId);
+        deal.setBuyerUsername(buyerId.equals(buyer.getId()) ? buyer.getUsername() : "someone");
+        deal.setSellerId(seller.getId());
+        deal.setSellerUsername(seller.getUsername());
+        deal.setDealType(type);
+        deal.setStatus(status);
+        deal.setCreatedAt(created);
+        return deal;
     }
 
     private Review newReview(int rating) {

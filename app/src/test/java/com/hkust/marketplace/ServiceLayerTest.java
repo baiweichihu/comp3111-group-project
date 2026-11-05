@@ -24,6 +24,7 @@ import com.hkust.marketplace.repository.jdbc.JdbcReportRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcReviewRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcUserRepository;
 import com.hkust.marketplace.services.AuthService;
+import com.hkust.marketplace.services.DealService;
 import com.hkust.marketplace.services.ListingService;
 import com.hkust.marketplace.services.ReportService;
 import com.hkust.marketplace.services.ReviewService;
@@ -249,6 +250,89 @@ class ServiceLayerTest {
         assertTrue(hasNotification(SELLER, "Listing deleted"));
     }
 
+    // --- seller submission and withdrawal (3.1.6, BR-24) ---------------------------------------
+
+    @Test
+    @DisplayName("A submission without a seller id takes it from the username and joins the queue")
+    void submitForReview_queuesTheSubmissionAndTellsTheAdministrators() {
+        // Input: the seller's form knows the username from the session, not the identifier
+        Listing listing = draft("Calculus Textbook");
+        listing.setSellerId(null);
+
+        // Action
+        ServiceResult result = context.listingService().submitForReview(listing);
+
+        // Expected: 9.3.12 the row needs both, and "my listings" reads by the identifier
+        assertTrue(result.isSuccess(), result.getMessage());
+        Listing stored = listings.findById(listing.getId()).orElseThrow();
+        assertEquals(ListingStatus.PENDING_REVIEW, stored.getStatus());
+        assertEquals(seller.getId(), stored.getSellerId());
+        assertEquals(1, context.listingService().pendingListings().size(), "3.2 has one item to review");
+        assertTrue(hasNotification(ADMIN, "New listing submitted"), "the administrators are told");
+    }
+
+    @Test
+    @DisplayName("A seller withdraws an own listing, and no buyer is told about it")
+    void withdrawBySeller_deletesAnOwnListing() {
+        // Input
+        Listing listing = liveListing("Calculus Textbook");
+
+        // Action
+        ServiceResult result = context.listingService().withdrawBySeller(listing.getId(), SELLER);
+
+        // Expected: a withdrawal asks for no reason and reaches no buyer, unlike a takedown
+        assertTrue(result.isSuccess(), result.getMessage());
+        assertTrue(listings.findById(listing.getId()).isEmpty());
+        assertFalse(hasNotification(BUYER, "Listing removed"), "only a takedown tells the buyers");
+    }
+
+    @Test
+    @DisplayName("Another account's listing cannot be withdrawn")
+    void withdrawBySeller_refusesAListingOfAnotherAccount() {
+        // Input
+        Listing listing = liveListing("Calculus Textbook");
+
+        // Action: the buyer asks to withdraw the seller's listing
+        ServiceResult result = context.listingService().withdrawBySeller(listing.getId(), BUYER);
+
+        // Expected
+        assertFalse(result.isSuccess());
+        assertEquals("This listing belongs to another account.", result.getMessage());
+        assertTrue(listings.findById(listing.getId()).isPresent(), "the listing is untouched");
+    }
+
+    @Test
+    @DisplayName("A listing with a waiting offer cannot be withdrawn, and the offer is named")
+    void withdrawBySeller_refusesAListingWithAnOpenOffer() {
+        // Input
+        Listing listing = liveListing("Calculus Textbook");
+        openOffer(listing);
+
+        // Action
+        ServiceResult result = context.listingService().withdrawBySeller(listing.getId(), SELLER);
+
+        // Expected: BR-24, the same guard as a permanent deletion
+        assertFalse(result.isSuccess());
+        assertTrue(result.getMessage().contains("Offer"), result.getMessage());
+        assertTrue(listings.findById(listing.getId()).isPresent());
+    }
+
+    @Test
+    @DisplayName("A listing with a deal cannot be withdrawn, and the deal is named")
+    void withdrawBySeller_refusesAListingWithADeal() {
+        // Input
+        Listing listing = liveListing("Calculus Textbook");
+        runningDeal(listing);
+
+        // Action
+        ServiceResult result = context.listingService().withdrawBySeller(listing.getId(), SELLER);
+
+        // Expected
+        assertFalse(result.isSuccess());
+        assertTrue(result.getMessage().contains("Deal"), result.getMessage());
+        assertTrue(listings.findById(listing.getId()).isPresent());
+    }
+
     // --- account deletion (BR-27) --------------------------------------------------------------
 
     @Test
@@ -460,6 +544,45 @@ class ServiceLayerTest {
         // Action: deactivating twice is refused (BR-20)
         assertFalse(usersService.deactivate("diana").isSuccess());
         assertTrue(usersService.activate("diana").isSuccess());
+    }
+
+    // --- reads the admin portal makes (3.5, 3.6) -----------------------------------------------
+
+    @Test
+    @DisplayName("The board is read whole or by category, and a blank recipient writes nothing")
+    void notifications_areReadByCategoryAndIgnoredForABlankName() {
+        // Input: two categories on one board, plus one send with no recipient
+        context.notificationService().send(BUYER, "Listing approved", "'Desk Lamp' is live.",
+                NotificationCategory.LISTING);
+        context.notificationService().send(BUYER, "Account updated", "Your details were saved.",
+                NotificationCategory.ACCOUNT);
+        context.notificationService().send("  ", "Nobody", "No recipient.", NotificationCategory.LISTING);
+
+        // Action + Expected: 1.2.18, the filter keeps one category and a null one keeps every row
+        assertEquals(2, context.notificationService().forUser(BUYER).size());
+        assertEquals(1, context.notificationService().forUser(BUYER, NotificationCategory.ACCOUNT).size());
+        assertEquals(2, context.notificationService().forUser(BUYER, null).size());
+        assertEquals(2, context.notificationService().countUnread(BUYER));
+        assertTrue(context.notificationService().forUser("nobody").isEmpty(),
+                "a blank recipient is a no-op, not a row for a nameless account");
+    }
+
+    @Test
+    @DisplayName("A deal is read from either side and on its listing, and no id means no deal")
+    void deals_areReadFromEitherSideAndOnTheirListing() {
+        // Input
+        Listing listing = liveListing("Calculus Textbook");
+        Deal deal = runningDeal(listing);
+        DealService service = context.dealService();
+
+        // Action + Expected: 3.3.4, a deal counts on both sides of it
+        assertEquals(1, service.allDeals().size());
+        assertEquals(1, service.forUser(buyer.getId()).size());
+        assertEquals(1, service.forUser(seller.getId()).size());
+        assertEquals(1, service.forListing(listing.getId()).size());
+        assertEquals(0, service.countFinishedForUser(buyer.getId()), "a running deal is not finished");
+        assertTrue(service.find(deal.getId()).isPresent());
+        assertTrue(service.find(null).isEmpty(), "no id is answered without a query");
     }
 
     // --- fixtures ------------------------------------------------------------------------------
