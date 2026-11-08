@@ -119,6 +119,11 @@ activity2/
 │   ├── Gantt_Chart_Sample.pdf
 │   └── burndown-chart-template.xlsx
 ├── minutes/                       ← meeting notes (markdown drafts are git-ignored)
+│   ├── meeting-01/                ← 2026-10-28, the sprint kick-off
+│   │   ├── 2026-10-28-meeting-01.tex
+│   │   └── 2026-10-28-meeting-01.pdf
+│   ├── meeting-02/                ← week 2 (placeholder until the minutes exist)
+│   └── meeting-03/                ← week 3 (placeholder until the minutes exist)
 ├── plan/                          ← plain-text templates for the two charts
 │   ├── burndown.csv
 │   └── gantt-chart.csv
@@ -251,6 +256,11 @@ activity2/
 │   ├── Gantt_Chart_Sample.pdf
 │   └── burndown-chart-template.xlsx
 ├── minutes/                       ← 会议纪要（markdown 草稿不入库）
+│   ├── meeting-01/                ← 2026-10-28，Sprint 启动会
+│   │   ├── 2026-10-28-meeting-01.tex
+│   │   └── 2026-10-28-meeting-01.pdf
+│   ├── meeting-02/                ← 第二周（纪要未出，先占位）
+│   └── meeting-03/                ← 第三周（纪要未出，先占位）
 ├── plan/                          ← 两张图的纯文本模板
 │   ├── burndown.csv
 │   └── gantt-chart.csv
