@@ -40,7 +40,9 @@ desktop.ini
 .env.*
 # Activity 2 meeting notes: the markdown drafts are kept locally, only the
 # exported PDF versions go into the submission and into the repository.
+# Each meeting has its own folder (meeting-01, meeting-02, ...), hence **/.
 activity2/minutes/*.md
+activity2/minutes/**/*.md
 
 # ---- SQLite database (created at runtime) ----
 # 9.1.3 The database file and the two write-ahead-log side files are runtime state, not
