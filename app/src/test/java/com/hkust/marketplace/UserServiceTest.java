@@ -136,16 +136,64 @@ class UserServiceTest {
                 "the password it replaced stops working");
     }
 
+    /* 3.4.3 / 3.4.8 The name is corrected through the same rule as any other edit; nothing else
+     * moves, and the account is told (BR-3, BR-26). */
     @Test
     @DisplayName("The administrator edits their own profile through the same rule")
     void updateOwnProfile_editsTheAdministratorsOwnAccount() {
         // Action
-        ServiceResult result = context.userService().updateOwnProfile(ADMIN, "Head Admin", null, null);
+        ServiceResult result = context.userService()
+                .updateOwnProfile(ADMIN, null, "Head Admin", null, null);
 
         // Expected: UC-C1 step 3.2, one rule seen from the other side
         assertTrue(result.isSuccess(), result.getMessage());
         assertEquals("Head Admin", users.findByUsername(ADMIN).orElseThrow().getFullName());
         assertTrue(hasNotification(ADMIN, "Account updated"));
+    }
+
+    /* 3.4.3 BR-16: an administrator's own password change is confirmed with the current password,
+     * the one place BR-16 applies to an administrator. */
+    @Test
+    @DisplayName("A password change on the administrator's own account needs the current password")
+    void updateOwnProfile_changesThePasswordWithTheCurrentOne() {
+        // Action: the fixture's ADMIN password is admin123
+        ServiceResult result = context.userService()
+                .updateOwnProfile(ADMIN, "admin123", "Administrator", "NewPassw0rd", "NewPassw0rd");
+
+        // Expected: BR-4, the new password signs in and the old one stops working
+        assertTrue(result.isSuccess(), result.getMessage());
+        assertTrue(context.authService().authenticate(ADMIN, "NewPassw0rd", UserRole.ADMIN).isSuccess());
+        assertFalse(context.authService().authenticate(ADMIN, "admin123", UserRole.ADMIN).isSuccess());
+    }
+
+    /* 3.4.4 A3: a wrong current password is refused and the stored hash is left alone. */
+    @Test
+    @DisplayName("A wrong current password is refused and writes nothing")
+    void updateOwnProfile_refusesAWrongCurrentPassword() {
+        // Input
+        String before = users.findByUsername(ADMIN).orElseThrow().getPasswordHash();
+
+        // Action
+        ServiceResult result = context.userService()
+                .updateOwnProfile(ADMIN, "wrong123", "Administrator", "NewPassw0rd", "NewPassw0rd");
+
+        // Expected
+        assertEquals("The current password is not correct.", result.getMessage());
+        assertEquals(before, users.findByUsername(ADMIN).orElseThrow().getPasswordHash());
+    }
+
+    /* 3.4.7 A7: a save that changes nothing is refused, and no notification is sent. */
+    @Test
+    @DisplayName("A save that changes nothing is refused")
+    void updateOwnProfile_refusesAProfileThatDidNotChange() {
+        // Action
+        ServiceResult result = context.userService()
+                .updateOwnProfile(ADMIN, null, "Administrator", null, null);
+
+        // Expected
+        assertEquals("There is nothing to update.", result.getMessage());
+        assertFalse(hasNotification(ADMIN, "Account updated"),
+                "nothing changed, so nothing is announced");
     }
 
     // --- deactivate and activate (BR-20, BR-25) ------------------------------------------------

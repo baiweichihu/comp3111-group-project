@@ -16,6 +16,7 @@ import com.hkust.marketplace.repository.DealRepository;
 import com.hkust.marketplace.repository.ListingRepository;
 import com.hkust.marketplace.repository.OfferRepository;
 import com.hkust.marketplace.repository.UserRepository;
+import com.hkust.marketplace.utils.PasswordHasher;
 import com.hkust.marketplace.validation.PasswordPolicy;
 import com.hkust.marketplace.validation.UserValidator;
 
@@ -217,14 +218,52 @@ public final class UserService {
      * Saves the administrator's own profile, which is the same edit seen from the other side
      * (UC-C1 step 3.2).
      *
-     * @param username        the administrator editing their own account
-     * @param newFullName     the corrected display name, may be null
-     * @param newRawPassword  the new password, or null/empty to keep the stored one
-     * @param confirmPassword the new password typed again
+     * <p>A password change is the one place BR-16 applies to an administrator: the current
+     * password is asked for because the administrator knows it, and it is checked against the
+     * stored hash (A3). Correcting the name alone asks for no password, and the password is left
+     * alone when its fields are empty.
+     *
+     * <p>Nothing changed is refused (A7) instead of being written, so a save that changes nothing
+     * adds no "Account updated" notification.
+     *
+     * @param username           the administrator editing their own account
+     * @param currentRawPassword the password they signed in with, or null when the password is
+     *                           not being changed
+     * @param newFullName        the corrected display name, may be null
+     * @param newRawPassword     the new password, or null/empty to keep the stored one
+     * @param confirmPassword    the new password typed again; checked only when one was typed
      * @return {@link ServiceResult#ok()} once the profile is written back
      */
-    public ServiceResult updateOwnProfile(String username, String newFullName, String newRawPassword,
+    public ServiceResult updateOwnProfile(String username, String currentRawPassword,
+                                          String newFullName, String newRawPassword,
                                           String confirmPassword) {
+        Optional<User> found = find(username);
+        if (found.isEmpty()) {
+            return ServiceResult.refused(noSuchAccount(username));
+        }
+        User account = found.get();
+        boolean passwordTyped = newRawPassword != null && !newRawPassword.isEmpty();
+        String storedName = account.getFullName() == null ? "" : account.getFullName();
+        String typedName = newFullName == null ? "" : newFullName.trim();
+        if (!passwordTyped && typedName.equals(storedName)) {
+            if (currentRawPassword != null && !currentRawPassword.isEmpty()) {
+                /* 3.4.3 A current password was typed, but no new one came with it. */
+                return ServiceResult.refused(
+                        "Enter a new password, or leave the current password field empty.");
+            }
+            /* 3.4.7 A7: no field changed, so nothing is written and no notification is sent. */
+            return ServiceResult.refused("There is nothing to update.");
+        }
+        if (passwordTyped) {
+            if (currentRawPassword == null || currentRawPassword.isEmpty()) {
+                /* 3.4.3 BR-16: a password change is confirmed with the current password. */
+                return ServiceResult.refused("Enter your current password to set a new one.");
+            }
+            if (!PasswordHasher.verify(currentRawPassword, account.getPasswordHash())) {
+                /* 3.4.4 A3: the typed current password does not reproduce the stored hash. */
+                return ServiceResult.refused("The current password is not correct.");
+            }
+        }
         return editAccount(username, username, newFullName, newRawPassword, confirmPassword);
     }
 

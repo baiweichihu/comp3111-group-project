@@ -1358,6 +1358,8 @@ public class AdminDashboardController {
         contentPane.getChildren().add(scroll);
     }
 
+    /* 3.4 The administrator's own profile: the name, a read-only username and the three-field
+     * password change (UC-C1 3.2.1-3.2.6, A1-A3, A7; BR-3, BR-16, BR-26). */
     @FXML
     private void showProfile() {
         setActive(btnProfile, "My Profile");
@@ -1372,38 +1374,95 @@ public class AdminDashboardController {
         form.getChildren().add(titleLbl);
 
         TextField name = new TextField(user != null ? user.getFullName() : "");
-        PasswordField pass = new PasswordField();
-        pass.setPromptText("New password (optional)");
+        /* 3.4.1 UC-C1 3.2.1: the username is shown read-only and no password is ever pre-filled. */
+        Label usernameLabel = new Label("Username: " + (user != null ? user.getUsername() : ""));
+        usernameLabel.setStyle(META_STYLE);
+        /* 3.4.3 The three password fields that make a password change (BR-16). */
+        PasswordField currentPass = new PasswordField();
+        currentPass.setPromptText("Current password (only when changing it)");
+        PasswordField newPass = new PasswordField();
+        newPass.setPromptText("New password (optional)");
+        PasswordField confirmPass = new PasswordField();
+        confirmPass.setPromptText("Confirm new password");
         Label error = new Label();
         error.setStyle("-fx-text-fill: #c62828;");
         error.setWrapText(true);
         Button save = new Button("Save");
         save.getStyleClass().add("btn-success");
         save.setOnAction(e -> {
-            /* 3.4.8 The administrator's own profile goes through the same rule as any other edit
-             * (BR-26), with the password left alone when the field is empty. */
             if (user == null) {
                 error.setText("You are not signed in.");
                 return;
             }
-            String password = pass.getText() == null ? "" : pass.getText();
-            ServiceResult result = userService.updateOwnProfile(user.getUsername(), name.getText(),
-                    password.isEmpty() ? null : password,
-                    password.isEmpty() ? null : password);
-            if (!result.isSuccess()) {
-                error.setText(String.join(" ", result.getMessages()));
+            String trimmedName = name.getText() == null ? "" : name.getText().trim();
+            String current = currentPass.getText() == null ? "" : currentPass.getText();
+            String next = newPass.getText() == null ? "" : newPass.getText();
+            String confirm = confirmPass.getText() == null ? "" : confirmPass.getText();
+
+            /* 3.4.1 A1 is judged here so that a failed name keeps the password fields as typed;
+             * every password branch below clears them instead. The rule itself is the one
+             * UserValidator owns, so the two paths cannot drift apart. */
+            Optional<String> nameFailure = UserValidator.validateFullName(trimmedName);
+            if (nameFailure.isPresent()) {
+                error.setText(nameFailure.get());
                 return;
             }
-            new Alert(Alert.AlertType.INFORMATION, "Profile updated.").showAndWait();
+
+            /* 3.4.3 / 3.4.4 / 3.4.6 / 3.4.7 BR-16: the three password values travel separately, so
+             * A2 and A3 are reachable from the form; A7 is decided by the service. */
+            ServiceResult result = userService.updateOwnProfile(user.getUsername(),
+                    current.isEmpty() ? null : current,
+                    trimmedName,
+                    next.isEmpty() ? null : next,
+                    confirm.isEmpty() ? null : confirm);
+            if (!result.isSuccess()) {
+                error.setText(String.join(" ", result.getMessages()));
+                currentPass.clear();     // A2 and A3 both clear the password fields
+                newPass.clear();
+                confirmPass.clear();
+                currentPass.requestFocus();
+                return;
+            }
+
+            /* 3.4.9 The confirmation names what changed, and the session is re-read so that the
+             * header and the next password check see the stored values rather than the snapshot
+             * taken at sign-in. */
+            boolean nameChanged = !trimmedName.equals(user.getFullName() == null ? "" : user.getFullName());
+            boolean passwordChanged = !next.isEmpty();
+            String message;
+            if (nameChanged && passwordChanged) {
+                message = "Full name and password updated.";
+            } else if (passwordChanged) {
+                message = "Password updated.";
+            } else {
+                message = "Full name updated.";
+            }
+            User refreshed = userService.find(user.getUsername()).orElse(user);
+            SessionManager.login(refreshed);
+            welcomeLabel.setText("Admin: " + refreshed.getFullName());
+            new Alert(Alert.AlertType.INFORMATION, message).showAndWait();
             showProfile();
         });
-        form.getChildren().addAll(new Label("Full Name"), name, new Label("New Password"), pass,
+        form.getChildren().addAll(new Label("Full Name"), name, usernameLabel,
+                new Label("Current Password"), currentPass,
+                new Label("New Password"), newPass,
+                new Label("Confirm New Password"), confirmPass,
                 error, save);
         contentPane.getChildren().add(form);
     }
 
+    /* 3.4.10 UC-C1 3.3.1: signing out is confirmed first, so a stray click does not end the session. */
     @FXML
     private void logout() {
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                "The session will be closed and you will return to the welcome screen.",
+                ButtonType.OK, ButtonType.CANCEL);
+        confirm.setHeaderText("Sign out?");
+        confirm.initOwner(ownerWindow());
+        Optional<ButtonType> answer = confirm.showAndWait();
+        if (answer.isEmpty() || answer.get() != ButtonType.OK) {
+            return;
+        }
         SessionManager.logout();
         SceneManager.showWelcome();
     }
