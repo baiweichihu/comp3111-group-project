@@ -67,18 +67,8 @@ public class AdminDashboardController {
     private String userStateFilter = ALL_STATES;
     private String userKeyword = "";
 
-    /*
-     * TODO 3.7.3 —— 挂牌页的筛选值（UC-A1 step 4.2.2）。字段与常量已在下面声明，余下的是读取与
-     * 控件。
-     *
-     * 现状：三个 All ... 常量与五个值字段已建（见下方）；seller 与 keyword 用空串表示「不限」，
-     * 因此只需要三个常量，没有第四个。筛选条与读取逻辑还没有：showAllListings 仍直接渲染
-     * listingService.allListings()。
-     * 待做：buildListingFilterBar 只建一次，改筛选时只重建列表容器（refreshListingList），这样
-     * 关键字框的光标不丢；visibleListings() 读这五个字段并调 ListingService.filtered。
-     * 注意 seller 一栏输入的是用户名，而 filtered 的第 4 个形参是 sellerId：
-     * 先用 userService.find(用户名) 取 id，取不到则结果为空并走 A2 空态文案。
-     */
+    /* 3.7.3 The listing filter values outlive showAllListings(), which rebuilds the screen after
+     * every action; a blank seller or keyword means "any". */
     private static final String ALL_LISTING_STATUSES = "All statuses";
     private static final String ALL_LISTING_TYPES = "All types";
     private static final String ALL_LISTING_CATEGORIES = "All categories";
@@ -749,36 +739,12 @@ public class AdminDashboardController {
         return card;
     }
 
-    /*
-     * 3.7 当前状态：3.7.2 / 3.7.3 / 3.7.4 / 3.7.5 / 3.7.6 / 3.7.7 / 3.7.11 / 3.7.12 已按骨架落地
-     * 主路径；3.7.10（逐字确认的重试出口）与 3.7.13（与卖家端复用同一表单组件，需 Wai Kin 同意）
-     * 仍待做，见各自位置的注释。3.7.1（按发布时间降序）与 3.7.8 / 3.7.9（永久删除与其阻塞提示）
-     * 此前已完成。
-     *
-     * 结构（3.7.3）：筛选条 buildListingFilterBar 只建一次，筛选值存在字段里，改筛选只重建列表
-     * 容器 refreshListingList，所以关键字框的光标不丢。visibleListings 把五个字段翻成
-     * ListingService.filtered 的实参，卖家一栏先 userService.find 取 id，查不到账户即空结果。
-     *
-     * 行内容（3.7.2，UC-A1 step 4.2.1）：标题、卖家用户名与全名、分类、价格与借期、面交地点、
-     * 状态、发布日期、浏览量；四个动作见 listingRow 上的 3.7.5 注释。
-     *
-     * 空态（A1 / A2）：系统里本来没有挂牌，与筛选后为空，是两句话。
-     *
-     * 详情（3.7.4）在 showListingDetails：打开时 incrementViewCount 递增浏览量，随后重读该条，
-     * 分基本信息、描述、照片、offers、deals、reports 六段；offers 走 ListingService.offersFor。
-     *
-     * 编辑（3.7.6）在 showEditListingDialog：状态不由界面设置，saveEdits 保持库里的值（BR-21），
-     * 改了 type 之后的价格或借期重新校验也在 service 里完成。照片段只做展示。
-     *
-     * 下架（3.7.7）在 takeDownListing：DialogService.promptReason 一次收齐确认与理由（BR-19），
-     * takeDown 在一个事务里结算挂起 offer、进行中 deal 与 open 报表，并通知卖家与相关买家。
-     *
-     * 代新增（3.7.11 / 3.7.12）在 showCreateListingOnBehalfDialog：卖家下拉列出全部 SELLER，
-     * 含停用账号，选中停用者由 createOnBehalf 拒绝并提示（A9）。
-     *
-     * 3.7.13 与卖家端复用同一表单组件：需改 controllers/seller/SellerDashboardController.java，
-     * 按 AGENTS 9.6 先取得 Wai Kin 同意；未取得前 Admin 侧自建同字段同校验的表单。
-     */
+    /* 3.7 Manage All Listings (UC-A1): five filters over the whole collection (3.7.3), a row per
+     * listing with four actions (3.7.2, 3.7.5), details that count the visit before reading the row
+     * back (3.7.4), an edit that keeps the stored state (3.7.6), a removal that asks for a reason
+     * (3.7.7), and a form that creates a listing for any seller, deactivated ones included
+     * (3.7.11, 3.7.12). An empty result and an empty system are two different messages (A1, A2).
+     * The bar is built once and only the list below it is redrawn, so typing keeps the caret. */
     @FXML
     private void showAllListings() {
         setActive(btnAllListings, "Manage All Listings");
