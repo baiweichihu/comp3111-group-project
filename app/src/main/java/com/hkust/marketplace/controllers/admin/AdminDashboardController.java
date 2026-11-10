@@ -4,6 +4,8 @@ import com.hkust.marketplace.models.*;
 import com.hkust.marketplace.services.DealService;
 import com.hkust.marketplace.services.ListingService;
 import com.hkust.marketplace.services.NotificationService;
+import com.hkust.marketplace.services.PhotoStore;
+import com.hkust.marketplace.services.PhotoStoreException;
 import com.hkust.marketplace.services.ReportService;
 import com.hkust.marketplace.services.ReviewService;
 import com.hkust.marketplace.services.ServiceResult;
@@ -11,6 +13,7 @@ import com.hkust.marketplace.services.UserService;
 import com.hkust.marketplace.utils.SceneManager;
 import com.hkust.marketplace.ui.DialogService;
 import com.hkust.marketplace.utils.SessionManager;
+import com.hkust.marketplace.validation.ListingValidator;
 import com.hkust.marketplace.validation.UserValidator;
 import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
@@ -25,11 +28,15 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
+import javafx.stage.FileChooser;
 import javafx.stage.Window;
+import javafx.util.StringConverter;
 
 import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -60,6 +67,18 @@ public class AdminDashboardController {
     private String userRoleFilter = ALL_ROLES;
     private String userStateFilter = ALL_STATES;
     private String userKeyword = "";
+
+    /* 3.7.3 The listing filter values outlive showAllListings(), which rebuilds the screen after
+     * every action; a blank seller or keyword means "any". */
+    private static final String ALL_LISTING_STATUSES = "All statuses";
+    private static final String ALL_LISTING_TYPES = "All types";
+    private static final String ALL_LISTING_CATEGORIES = "All categories";
+
+    private String listingStatusFilter = ALL_LISTING_STATUSES;
+    private String listingTypeFilter = ALL_LISTING_TYPES;
+    private String listingCategoryFilter = ALL_LISTING_CATEGORIES;
+    private String listingSellerFilter = "";
+    private String listingKeyword = "";
 
     @FXML private StackPane contentPane;
     @FXML private Label pageTitle;
@@ -178,9 +197,27 @@ public class AdminDashboardController {
             return resource;
         }
         File file = new File(src);
-        if (!file.isFile()) {
+        if (file.isFile()) {
+            return toUrl(file);
+        }
+        return storedPhotoUrl(src);
+    }
+
+    /* 9.11.1 A value in listing_photos.path is relative to the photo root, not to the directory the
+     * application runs from, so the plain file lookup above cannot find it. */
+    private URL storedPhotoUrl(String src) {
+        try {
+            Path stored = PhotoStore.resolve(src);
+            if (stored == null || !Files.isRegularFile(stored)) {
+                return null;
+            }
+            return stored.toUri().toURL();
+        } catch (PhotoStoreException | MalformedURLException notAStoredPhoto) {
             return null;
         }
+    }
+
+    private URL toUrl(File file) {
         try {
             return file.toURI().toURL();
         } catch (MalformedURLException e) {
@@ -385,6 +422,155 @@ public class AdminDashboardController {
         return view;
     }
 
+    /* 3.7.6 / 3.7.11 One photo slot: a path already stored, or a file chosen but not copied yet.
+     * Nothing touches the disk until the dialog is saved, so closing it leaves the stored set alone. */
+    private static final class PhotoSlot {
+
+        private final String storedPath;
+        private final File chosen;
+
+        private PhotoSlot(String storedPath, File chosen) {
+            this.storedPath = chosen == null ? storedPath : null;
+            this.chosen = chosen;
+        }
+
+        private String previewSource() {
+            return chosen == null ? storedPath : chosen.getAbsolutePath();
+        }
+    }
+
+    /* The editor shared by the edit dialog and the create-on-behalf dialog: up to six slots, each one
+     * replaced or dropped, and the ordered paths it returns become positions 0..n-1. */
+    private final class PhotoEditor {
+
+        private final List<String> original = new ArrayList<>();
+        private final List<PhotoSlot> slots = new ArrayList<>();
+        private final HBox strip = new HBox(8);
+        private final VBox box = new VBox(6);
+        private final Button add = new Button("+ Add photo");
+
+        private PhotoEditor(List<String> storedPaths) {
+            if (storedPaths != null) {
+                for (String path : storedPaths) {
+                    if (path != null && !path.isBlank()) {
+                        original.add(path);
+                        slots.add(new PhotoSlot(path, null));
+                    }
+                }
+            }
+            strip.setAlignment(Pos.CENTER_LEFT);
+            add.getStyleClass().addAll("btn-outline", "btn-sm");
+            add.setOnAction(e -> choosePhoto(-1));
+
+            Label hint = new Label("Up to " + ListingValidator.MAX_PHOTOS
+                    + " photos: jpg, jpeg, png or webp, 5 MB each.");
+            hint.setStyle(META_STYLE);
+            hint.setWrapText(true);
+
+            box.getChildren().addAll(strip, add, hint);
+            rebuild();
+        }
+
+        private VBox node() {
+            return box;
+        }
+
+        private int size() {
+            return slots.size();
+        }
+
+        /* Copies the chosen files and returns the paths to store, position by position. Positions
+         * move up when a slot is dropped, so a stored file is copied from its old slot into the new
+         * one; processing in ascending order keeps every source ahead of the slot being written. */
+        private List<String> apply(String listingId) {
+            List<String> stored = new ArrayList<>();
+            for (int position = 0; position < slots.size(); position++) {
+                PhotoSlot slot = slots.get(position);
+                if (slot.chosen != null) {
+                    stored.add(PhotoStore.save(slot.chosen, listingId, position));
+                } else if (original.indexOf(slot.storedPath) == position) {
+                    stored.add(slot.storedPath);
+                } else {
+                    Path source = PhotoStore.resolve(slot.storedPath);
+                    stored.add(PhotoStore.save(source.toFile(), listingId, position));
+                }
+            }
+            for (int position = slots.size(); position < original.size(); position++) {
+                PhotoStore.delete(original.get(position));
+            }
+            return stored;
+        }
+
+        private void choosePhoto(int replaceAt) {
+            File chosen = chooseImageFile();
+            if (chosen == null) {
+                return;
+            }
+            if (replaceAt < 0) {
+                slots.add(new PhotoSlot(null, chosen));
+            } else {
+                slots.set(replaceAt, new PhotoSlot(null, chosen));
+            }
+            rebuild();
+        }
+
+        private void rebuild() {
+            strip.getChildren().clear();
+            if (slots.isEmpty()) {
+                Label none = new Label("No photos yet.");
+                none.setStyle("-fx-text-fill: #9aa0b0; -fx-font-size: 12px;");
+                strip.getChildren().add(none);
+            }
+            for (int position = 0; position < slots.size(); position++) {
+                strip.getChildren().add(slotView(position));
+            }
+            add.setDisable(slots.size() >= ListingValidator.MAX_PHOTOS);
+        }
+
+        private VBox slotView(int position) {
+            ImageView view = new ImageView(loadImage(slots.get(position).previewSource()));
+            view.setFitWidth(80);
+            view.setFitHeight(80);
+            view.setPreserveRatio(true);
+
+            Button replace = new Button("Replace");
+            replace.getStyleClass().addAll("btn-outline", "btn-sm");
+            replace.setMaxWidth(Double.MAX_VALUE);
+            replace.setOnAction(e -> choosePhoto(position));
+
+            Button remove = new Button("Remove");
+            remove.getStyleClass().addAll("btn-danger", "btn-sm");
+            remove.setMaxWidth(Double.MAX_VALUE);
+            remove.setOnAction(e -> {
+                slots.remove(position);
+                rebuild();
+            });
+
+            VBox slot = new VBox(4, view, replace, remove);
+            slot.setAlignment(Pos.TOP_CENTER);
+            slot.setPrefWidth(80);
+            return slot;
+        }
+    }
+
+    private File chooseImageFile() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Choose a photo");
+        chooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Images", "*.jpg", "*.jpeg", "*.png", "*.webp"),
+                new FileChooser.ExtensionFilter("All files", "*.*"));
+        return chooser.showOpenDialog(ownerWindow());
+    }
+
+    /* A placeholder of the right length: the six-photo cap is judged before any file is copied. */
+    private List<String> plannedPhotos(int count) {
+        List<String> planned = new ArrayList<>();
+        for (int position = 0; position < count; position++) {
+            planned.add("");
+        }
+        return planned;
+    }
+
     private long countLiveListings(String username) {
         return userService.find(username)
                 .map(seller -> listingService.countBySeller(seller.getId(), ListingStatus.LIVE))
@@ -554,6 +740,12 @@ public class AdminDashboardController {
         return card;
     }
 
+    /* 3.7 Manage All Listings (UC-A1): five filters over the whole collection (3.7.3), a row per
+     * listing with four actions (3.7.2, 3.7.5), details that count the visit before reading the row
+     * back (3.7.4), an edit that keeps the stored state (3.7.6), a removal that asks for a reason
+     * (3.7.7), and a form that creates a listing for any seller, deactivated ones included
+     * (3.7.11, 3.7.12). An empty result and an empty system are two different messages (A1, A2).
+     * The bar is built once and only the list below it is redrawn, so typing keeps the caret. */
     @FXML
     private void showAllListings() {
         setActive(btnAllListings, "Manage All Listings");
@@ -562,43 +754,223 @@ public class AdminDashboardController {
         VBox root = new VBox(12);
         root.setPadding(new Insets(4));
 
+        VBox listBox = new VBox(12);
+        HBox bar = buildListingFilterBar(listBox);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        /* 3.7.11 / 3.7.12 The entry an administrator writes on a seller's behalf. */
         Button addBtn = new Button("+ Add Listing (on behalf of seller)");
         addBtn.getStyleClass().add("btn-primary");
-        addBtn.setOnAction(e -> new Alert(Alert.AlertType.INFORMATION,
-                "Admin can create a listing on behalf of a seller here.\nSame form fields as Seller Create Listing.\n(UI placeholder)").showAndWait());
-        root.getChildren().add(addBtn);
+        addBtn.setOnAction(e -> showCreateListingOnBehalfDialog());
+        bar.getChildren().addAll(spacer, addBtn);
 
-        for (Listing l : listingService.allListings()) {
-            HBox row = new HBox(12);
-            row.getStyleClass().add("card");
-            row.setAlignment(Pos.CENTER_LEFT);
-            row.setPadding(new Insets(12));
+        root.getChildren().addAll(bar, listBox);
+        refreshListingList(listBox);
 
-            VBox info = new VBox(3);
-            HBox.setHgrow(info, Priority.ALWAYS);
-            Label t = new Label(l.getTitle());
-            t.setStyle("-fx-font-weight: bold;");
-            Label m = new Label(l.getSellerFullName() + " · " + l.getTypeDisplay() + " · " + l.getStatusDisplay());
-            m.setStyle("-fx-text-fill: #5a5a7a; -fx-font-size: 12px;");
-            info.getChildren().addAll(t, m);
-
-            Button edit = new Button("Edit");
-            edit.getStyleClass().addAll("btn-outline", "btn-sm");
-            edit.setOnAction(e -> new Alert(Alert.AlertType.INFORMATION, "Edit listing dialog (demo).").showAndWait());
-
-            Button remove = new Button("Remove");
-            remove.getStyleClass().addAll("btn-danger", "btn-sm");
-            remove.setOnAction(e -> removeListing(l));
-
-            row.getChildren().addAll(info, edit, remove);
-            root.getChildren().add(row);
-        }
         ScrollPane scroll = new ScrollPane(root);
         scroll.setFitToWidth(true);
         contentPane.getChildren().add(scroll);
     }
 
-    /* 3.7 BR-24: a listing that carries trading history cannot be deleted; the takedown of BR-23 is
+    /* 3.7.3 The bar is built once and only the list below it is rebuilt, so the keyword field keeps
+     * its caret. The three drop-downs name their unset value, the two text fields leave it empty. */
+    private HBox buildListingFilterBar(VBox listBox) {
+        HBox bar = new HBox(10);
+        bar.setAlignment(Pos.CENTER_LEFT);
+        bar.setPadding(new Insets(0, 4, 8, 4));
+
+        ComboBox<String> statusBox = new ComboBox<>(FXCollections.observableArrayList(statusOptions()));
+        statusBox.setValue(listingStatusFilter);
+        statusBox.setPrefWidth(150);
+        statusBox.valueProperty().addListener((obs, oldValue, newValue) -> {
+            listingStatusFilter = newValue == null ? ALL_LISTING_STATUSES : newValue;
+            refreshListingList(listBox);
+        });
+
+        ComboBox<String> typeBox = new ComboBox<>(FXCollections.observableArrayList(typeOptions()));
+        typeBox.setValue(listingTypeFilter);
+        typeBox.setPrefWidth(120);
+        typeBox.valueProperty().addListener((obs, oldValue, newValue) -> {
+            listingTypeFilter = newValue == null ? ALL_LISTING_TYPES : newValue;
+            refreshListingList(listBox);
+        });
+
+        ComboBox<String> categoryBox = new ComboBox<>(FXCollections.observableArrayList(categoryOptions()));
+        categoryBox.setValue(listingCategoryFilter);
+        categoryBox.setPrefWidth(150);
+        categoryBox.valueProperty().addListener((obs, oldValue, newValue) -> {
+            listingCategoryFilter = newValue == null ? ALL_LISTING_CATEGORIES : newValue;
+            refreshListingList(listBox);
+        });
+
+        TextField sellerField = new TextField();
+        sellerField.setPromptText("Seller username");
+        sellerField.setPrefWidth(150);
+        sellerField.setText(listingSellerFilter);
+        sellerField.textProperty().addListener((obs, oldValue, newValue) -> {
+            listingSellerFilter = newValue == null ? "" : newValue;
+            refreshListingList(listBox);
+        });
+
+        TextField keywordField = new TextField();
+        keywordField.setPromptText("Title or description");
+        keywordField.setPrefWidth(200);
+        keywordField.setText(listingKeyword);
+        keywordField.textProperty().addListener((obs, oldValue, newValue) -> {
+            listingKeyword = newValue == null ? "" : newValue;
+            refreshListingList(listBox);
+        });
+
+        bar.getChildren().addAll(new Label("Status:"), statusBox, new Label("Type:"), typeBox,
+                new Label("Category:"), categoryBox, new Label("Seller:"), sellerField,
+                new Label("Search:"), keywordField);
+        return bar;
+    }
+
+    private List<String> statusOptions() {
+        List<String> options = new ArrayList<>();
+        options.add(ALL_LISTING_STATUSES);
+        for (ListingStatus status : ListingStatus.values()) {
+            options.add(status.getLabel());
+        }
+        return options;
+    }
+
+    private List<String> typeOptions() {
+        List<String> options = new ArrayList<>();
+        options.add(ALL_LISTING_TYPES);
+        for (ListingType type : ListingType.values()) {
+            options.add(type.getLabel());
+        }
+        return options;
+    }
+
+    private List<String> categoryOptions() {
+        List<String> options = new ArrayList<>();
+        options.add(ALL_LISTING_CATEGORIES);
+        options.addAll(ReferenceData.CATEGORIES);
+        return options;
+    }
+
+    /* 3.7.3 Only the list is rebuilt when a filter changes. A seller name that no account carries
+     * filters everything out, which is the same empty result a keyword can produce (A2). */
+    private void refreshListingList(VBox listBox) {
+        listBox.getChildren().clear();
+
+        List<Listing> visible = visibleListings();
+        if (visible.isEmpty()) {
+            Label empty = new Label(emptyListingMessage());
+            empty.getStyleClass().add("subtitle-label");
+            empty.setWrapText(true);
+            listBox.getChildren().add(empty);
+            return;
+        }
+        for (Listing l : visible) {
+            listBox.getChildren().add(listingRow(l));
+        }
+    }
+
+    private List<Listing> visibleListings() {
+        String seller = listingSellerFilter == null ? "" : listingSellerFilter.trim();
+        String sellerId = null;
+        if (!seller.isEmpty()) {
+            sellerId = userService.find(seller).map(User::getId).orElse("");
+            if (sellerId.isEmpty()) {
+                return List.of();
+            }
+        }
+        String keyword = listingKeyword == null || listingKeyword.isBlank() ? null : listingKeyword;
+        return listingService.filtered(selectedListingStatus(), selectedListingType(),
+                selectedListingCategory(), sellerId, keyword);
+    }
+
+    private ListingStatus selectedListingStatus() {
+        return Arrays.stream(ListingStatus.values())
+                .filter(status -> status.getLabel().equals(listingStatusFilter))
+                .findFirst().orElse(null);
+    }
+
+    private ListingType selectedListingType() {
+        return Arrays.stream(ListingType.values())
+                .filter(type -> type.getLabel().equals(listingTypeFilter))
+                .findFirst().orElse(null);
+    }
+
+    private String selectedListingCategory() {
+        return ALL_LISTING_CATEGORIES.equals(listingCategoryFilter) ? null : listingCategoryFilter;
+    }
+
+    /* 3.7.3 A1 and A2 are different sentences: nothing in the system, or nothing under the filters.
+     * Whether a filter is set is read from the fields, so the empty screen costs no extra query. */
+    private String emptyListingMessage() {
+        boolean filtered = selectedListingStatus() != null || selectedListingType() != null
+                || selectedListingCategory() != null
+                || (listingSellerFilter != null && !listingSellerFilter.isBlank())
+                || (listingKeyword != null && !listingKeyword.isBlank());
+        if (!filtered) {
+            return "No listings in the system yet.";
+        }
+        return "No listing matches these filters — status: " + listingStatusFilter
+                + ", type: " + listingTypeFilter + ", category: " + listingCategoryFilter
+                + ", seller: " + (listingSellerFilter.isBlank() ? "any" : listingSellerFilter)
+                + ", search: " + (listingKeyword.isBlank() ? "any" : listingKeyword) + ".";
+    }
+
+    /* 3.7.2 UC-A1 step 4.2.1: every field of a row, and the four actions of 3.7.5. */
+    private HBox listingRow(Listing l) {
+        HBox row = new HBox(12);
+        row.getStyleClass().add("card");
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(12));
+
+        VBox info = new VBox(3);
+        HBox.setHgrow(info, Priority.ALWAYS);
+        Label title = new Label(l.getTitle());
+        title.setStyle("-fx-font-weight: bold;");
+        Label owner = new Label("@" + l.getSellerUsername() + " · " + l.getSellerFullName()
+                + " · " + l.getCategory());
+        owner.setStyle(META_STYLE);
+        Label price = new Label(l.getPriceDisplay()
+                + (l.getLendingDays() == null ? "" : " · " + l.getLendingDays() + " day(s) lending")
+                + " · " + l.getMeetupLocation());
+        price.setStyle(META_STYLE);
+        Label state = new Label(l.getStatusDisplay() + " · posted " + formatDateTime(l.getPostedAt())
+                + " · " + l.getViewCount() + " view(s)");
+        state.setStyle(META_STYLE);
+        info.getChildren().addAll(title, owner, price, state);
+
+        Button details = new Button("Details");
+        details.getStyleClass().addAll("btn-outline", "btn-sm");
+        details.setOnAction(e -> showListingDetails(l));
+
+        Button edit = new Button("Edit");
+        edit.getStyleClass().addAll("btn-outline", "btn-sm");
+        edit.setOnAction(e -> showEditListingDialog(l));
+
+        /* 3.7.5 / 3.7.7 A takedown applies only while the listing is still in circulation (BR-20);
+         * the tooltip says which state blocks it, so a greyed button is not a dead end. */
+        Button takeDown = new Button("Remove");
+        takeDown.getStyleClass().addAll("btn-danger", "btn-sm");
+        takeDown.setDisable(!ListingService.canBeTakenDown(l.getStatus()));
+        if (takeDown.isDisabled()) {
+            takeDown.setTooltip(new Tooltip("A " + l.getStatusDisplay() + " listing cannot be taken down."));
+        }
+        takeDown.setOnAction(e -> takeDownListing(l));
+
+        /* 3.7.5 / 3.7.9 The permanent deletion stays enabled on every row: A12 asks the refusal to
+         * list what stands in the way, and a greyed button could never show that. */
+        Button delete = new Button("Delete");
+        delete.getStyleClass().addAll("btn-danger", "btn-sm");
+        delete.setOnAction(e -> removeListing(l));
+
+        row.getChildren().addAll(info, details, edit, takeDown, delete);
+        return row;
+    }
+
+    /* 3.7.10 A13: a title that does not match keeps the dialog open, clears the field and says what
+     * is wrong, so the confirmation is retried in place instead of being started over.
+     *
+     * 3.7 BR-24: a listing that carries trading history cannot be deleted; the takedown of BR-23 is
      * the removal available then, and the refusal names the record that stands in the way. The
      * title is typed to confirm, and ListingService rechecks both conditions before it writes. */
     private void removeListing(Listing listing) {
@@ -613,21 +985,493 @@ public class AdminDashboardController {
             refused.showAndWait();
             return;
         }
-        TextInputDialog dialog = new TextInputDialog();
-        dialog.initOwner(ownerWindow());
+        showDeleteListingDialog(listing);
+    }
+
+    private void showDeleteListingDialog(Listing listing) {
+        Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle("Delete Listing");
         dialog.setHeaderText("Permanently delete '" + listing.getTitle() + "'?");
-        dialog.setContentText("Type the title to confirm:");
-        Optional<String> typed = dialog.showAndWait();
-        if (typed.isEmpty()) {
+        dialog.initOwner(ownerWindow());
+
+        Label warning = new Label("This cannot be undone.");
+        warning.setStyle("-fx-text-fill: #c62828; -fx-font-weight: bold;");
+
+        VBox removed = summaryBlock("Will be deleted", List.of(
+                "the listing '" + listing.getTitle() + "'",
+                "its photos"));
+        VBox kept = summaryBlock("Will be kept", List.of(
+                "its offers",
+                "its deals",
+                "its reports"));
+
+        Label instruction = new Label("Type " + listing.getTitle() + " to confirm.");
+        instruction.setStyle(META_STYLE);
+        TextField confirmField = new TextField();
+        confirmField.setPromptText(listing.getTitle());
+
+        Label error = new Label();
+        error.setStyle("-fx-text-fill: #c62828;");
+        error.setWrapText(true);
+
+        VBox body = new VBox(10, warning, removed, kept, instruction, confirmField, error);
+        body.setPadding(new Insets(12, 0, 0, 0));
+        body.setPrefWidth(460);
+        dialog.getDialogPane().setContent(body);
+
+        ButtonType delete = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancel = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().addAll(delete, cancel);
+
+        boolean[] deleted = {false};
+        dialog.getDialogPane().lookupButton(delete).addEventFilter(ActionEvent.ACTION, event -> {
+            String typed = confirmField.getText() == null ? "" : confirmField.getText().trim();
+            if (!typed.equals(listing.getTitle())) {
+                error.setText("The listing title does not match. Type it exactly as shown.");
+                confirmField.clear();
+                event.consume();
+                return;
+            }
+            ServiceResult result = listingService.deletePermanently(
+                    listing.getId(), typed, currentAdminUsername());
+            if (!result.isSuccess()) {
+                error.setText(String.join("\n", result.getMessages()));
+                event.consume();
+                return;
+            }
+            deleted[0] = true;
+        });
+
+        dialog.showAndWait();
+        if (deleted[0]) {
+            new Alert(Alert.AlertType.INFORMATION,
+                    "Listing '" + listing.getTitle() + "' deleted.").showAndWait();
+            showAllListings();
+        }
+    }
+
+    /* 3.7.7 BR-23: the reason is asked for and confirmed in one dialog (BR-19). The service settles
+     * the offers, the running deals and the open reports of that listing in a single transaction. */
+    private void takeDownListing(Listing listing) {
+        Optional<String> reason = DialogService.promptReason(ownerWindow(), "Take Down Listing",
+                "Why is '" + listing.getTitle() + "' being taken down? The seller and every buyer with"
+                        + " an active offer are told.", MAX_REASON_LENGTH);
+        if (reason.isEmpty()) {
             return;
         }
-        ServiceResult result = listingService.deletePermanently(
-                listing.getId(), typed.get(), currentAdminUsername());
+        ServiceResult result = listingService.takeDown(
+                listing.getId(), reason.get(), currentAdminUsername());
         if (!result.isSuccess()) {
             new Alert(Alert.AlertType.WARNING, String.join("\n", result.getMessages())).showAndWait();
         }
         showAllListings();
+    }
+
+    /* 3.7.4 UC-A1 step 4.2.4: the full record, every photo, the offers and deals behind it, and its
+     * reports. Opening the details counts as a view, which is where the counter of the brief moves. */
+    private void showListingDetails(Listing listing) {
+        listingService.incrementViewCount(listing.getId());
+        Listing current = listingService.find(listing.getId()).orElse(listing);
+
+        GridPane fields = new GridPane();
+        fields.setHgap(12);
+        fields.setVgap(6);
+        int row = 0;
+        addField(fields, row++, "Title", current.getTitle());
+        addField(fields, row++, "Seller", current.getSellerFullName() + " (@" + current.getSellerUsername() + ")");
+        addField(fields, row++, "Category", current.getCategory());
+        addField(fields, row++, "Type", current.getTypeDisplay());
+        addField(fields, row++, "Condition", current.getCondition());
+        addField(fields, row++, "Price", current.getPriceDisplay());
+        addField(fields, row++, "Lending days",
+                current.getLendingDays() == null ? "-" : current.getLendingDays() + " day(s)");
+        addField(fields, row++, "Meet-up", current.getMeetupLocation());
+        addField(fields, row++, "Posted", formatDateTime(current.getPostedAt()));
+        addField(fields, row++, "Status", current.getStatusDisplay());
+        addField(fields, row++, "Views", String.valueOf(current.getViewCount()));
+        addField(fields, row++, "Reviewed by", current.getReviewedBy());
+        addField(fields, row++, "Rejection reason", current.getRejectionReason());
+        addField(fields, row++, "Takedown reason", current.getRemovedReason());
+        addField(fields, row, "Written by admin", current.isCreatedByAdmin()
+                ? "yes (" + current.getCreatedBy() + ")" : "no");
+
+        List<String> offers = listingService.offersFor(current.getId()).stream()
+                .map(offer -> "@" + offer.getBuyerUsername() + " · " + offer.getStatus().getLabel()
+                        + (offer.getPrice() == null ? "" : " · HK$ " + offer.getPrice()))
+                .toList();
+        List<String> deals = dealService.forListing(current.getId()).stream()
+                .map(deal -> deal.getListingTitle() + " · @" + deal.getBuyerUsername() + " → @"
+                        + deal.getSellerUsername() + " · " + deal.getStatusDisplay())
+                .toList();
+        List<String> reports = reportService.forListing(current.getId()).stream()
+                .map(report -> "@" + report.getBuyerUsername() + " · " + report.getStatusDisplay()
+                        + " · " + report.getReason())
+                .toList();
+
+        VBox body = new VBox(10, fields,
+                section("Description", List.of(current.getDescription() == null ? "-" : current.getDescription())),
+                section("Photos", List.of()),
+                photoStrip(current.getPhotoPaths()),
+                section("Offers", offers),
+                section("Deals", deals),
+                section("Reports", reports));
+        showDialog("Listing Details", current.getTitle(), body);
+    }
+
+    /* 3.7.6 BR-21: the same fields as the seller's form (2.3), the seller read-only, and the status
+     * untouched -- an edit changes what the listing says, not where it is in its life. Re-checking a
+     * changed type is left to ListingValidator inside saveEdits. */
+    private void showEditListingDialog(Listing listing) {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Edit Listing");
+        dialog.setHeaderText("Edit '" + listing.getTitle() + "'");
+        dialog.initOwner(ownerWindow());
+
+        ComboBox<String> typeBox = new ComboBox<>(FXCollections.observableArrayList(
+                ListingType.SELL.getLabel(), ListingType.LEND.getLabel(),
+                ListingType.GIVEAWAY.getLabel()));
+        typeBox.setValue(listing.getType() == null ? null : listing.getType().getLabel());
+        typeBox.setMaxWidth(Double.MAX_VALUE);
+
+        TextField nameField = new TextField(listing.getTitle());
+
+        ComboBox<String> categoryBox = new ComboBox<>(
+                FXCollections.observableArrayList(ReferenceData.CATEGORIES));
+        categoryBox.setValue(listing.getCategory());
+        categoryBox.setMaxWidth(Double.MAX_VALUE);
+
+        ComboBox<String> conditionBox = new ComboBox<>(
+                FXCollections.observableArrayList(ReferenceData.CONDITIONS));
+        conditionBox.setValue(listing.getCondition());
+        conditionBox.setMaxWidth(Double.MAX_VALUE);
+
+        TextArea descriptionArea = new TextArea(
+                listing.getDescription() == null ? "" : listing.getDescription());
+        descriptionArea.setPrefRowCount(3);
+        descriptionArea.setWrapText(true);
+
+        TextField priceField = new TextField(plainNumber(listing.getPrice()));
+        priceField.setPromptText("Price (HK$) - required for Sell");
+
+        TextField daysField = new TextField(
+                listing.getLendingDays() == null ? "" : String.valueOf(listing.getLendingDays()));
+        daysField.setPromptText("Lending duration in days - required for Lend");
+
+        ComboBox<String> meetupBox = new ComboBox<>(
+                FXCollections.observableArrayList(ReferenceData.HKUST_LOCATIONS));
+        meetupBox.setValue(listing.getMeetupLocation());
+        meetupBox.setMaxWidth(Double.MAX_VALUE);
+
+        GridPane form = new GridPane();
+        form.setHgap(12);
+        form.setVgap(8);
+        form.addRow(0, new Label("Seller"), new Label("@" + listing.getSellerUsername() + " (read-only)"));
+        form.addRow(1, new Label("Type"), typeBox);
+        form.addRow(2, new Label("Item name"), nameField);
+        form.addRow(3, new Label("Category"), categoryBox);
+        form.addRow(4, new Label("Condition"), conditionBox);
+        form.addRow(5, new Label("Description"), descriptionArea);
+        form.addRow(6, new Label("Price (Sell only)"), priceField);
+        form.addRow(7, new Label("Lending days (Lend only)"), daysField);
+        form.addRow(8, new Label("Meet-up location"), meetupBox);
+
+        Label error = new Label();
+        error.setStyle("-fx-text-fill: #c62828;");
+        error.setWrapText(true);
+
+        /* 3.7.6 The photos are edited in place: a slot is replaced or dropped, and the chosen files
+         * are copied when Save is pressed so that closing the dialog leaves the stored ones alone. */
+        PhotoEditor photos = new PhotoEditor(listing.getPhotoPaths());
+        VBox body = new VBox(10, form, photos.node(), error);
+        body.setPadding(new Insets(12, 0, 0, 0));
+        dialog.getDialogPane().setContent(body);
+
+        ButtonType saveButton = new ButtonType("Save", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancelButton = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().addAll(saveButton, cancelButton);
+
+        boolean[] saved = {false};
+        dialog.getDialogPane().lookupButton(saveButton).addEventFilter(ActionEvent.ACTION, event -> {
+            Double price = parseDouble(priceField.getText());
+            Integer days = parseInteger(daysField.getText());
+            if (!priceField.getText().isBlank() && price == null) {
+                error.setText("Enter a number for the price.");
+                event.consume();
+                return;
+            }
+            if (!daysField.getText().isBlank() && days == null) {
+                error.setText("Enter a whole number of days.");
+                event.consume();
+                return;
+            }
+
+            Listing draft = new Listing();
+            draft.setId(listing.getId());
+            draft.setSellerId(listing.getSellerId());
+            draft.setSellerUsername(listing.getSellerUsername());
+            draft.setSellerFullName(listing.getSellerFullName());
+            draft.setPhotoPaths(plannedPhotos(photos.size()));
+            draft.setTitle(nameField.getText());
+            draft.setDescription(descriptionArea.getText());
+            draft.setCategory(categoryBox.getValue());
+            draft.setCondition(conditionBox.getValue());
+            draft.setMeetupLocation(meetupBox.getValue());
+            draft.setType(typeFromLabel(typeBox.getValue()));
+            draft.setPrice(price);
+            draft.setLendingDays(days);
+
+            /* The fields are judged before a file is copied: a rejected edit must not leave the
+             * stored photos replaced by ones the form would not have accepted. */
+            List<String> failures = ListingValidator.validate(draft);
+            if (!failures.isEmpty()) {
+                error.setText(String.join("\n", failures));
+                event.consume();
+                return;
+            }
+            try {
+                draft.setPhotoPaths(photos.apply(listing.getId()));
+            } catch (PhotoStoreException failed) {
+                error.setText(failed.getMessage());
+                event.consume();
+                return;
+            }
+
+            ServiceResult result = listingService.saveEdits(draft, currentAdminUsername());
+            if (!result.isSuccess()) {
+                error.setText(String.join("\n", result.getMessages()));
+                event.consume();
+                return;
+            }
+            saved[0] = true;
+        });
+
+        dialog.showAndWait();
+        if (saved[0]) {
+            new Alert(Alert.AlertType.INFORMATION, "Listing updated.").showAndWait();
+            showAllListings();
+        }
+    }
+
+    private ListingType typeFromLabel(String label) {
+        return Arrays.stream(ListingType.values())
+                .filter(type -> type.getLabel().equals(label))
+                .findFirst().orElse(null);
+    }
+
+    private Double parseDouble(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        try {
+            return Double.valueOf(text.trim());
+        } catch (NumberFormatException notANumber) {
+            return null;
+        }
+    }
+
+    private Integer parseInteger(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(text.trim());
+        } catch (NumberFormatException notANumber) {
+            return null;
+        }
+    }
+
+    private String plainNumber(Double value) {
+        if (value == null) {
+            return "";
+        }
+        return value == Math.floor(value) ? String.valueOf(value.intValue()) : String.valueOf(value);
+    }
+
+    /* 3.7.11 / 3.7.12 BR-22: the entry goes live under the chosen seller, records that an
+     * administrator wrote it, and tells the seller. The picker lists every seller, deactivated ones
+     * included, so that choosing one shows the refusal of A9 instead of a missing row. */
+    private void showCreateListingOnBehalfDialog() {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Add Listing");
+        dialog.setHeaderText("Create a listing on behalf of a seller");
+        dialog.initOwner(ownerWindow());
+
+        List<User> sellers = userService.usersByRole(UserRole.SELLER);
+        ComboBox<User> sellerBox = new ComboBox<>();
+        sellerBox.setMaxWidth(Double.MAX_VALUE);
+        sellerBox.setPromptText("Choose a seller");
+        sellerBox.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(User seller) {
+                return seller == null ? "" : sellerLabel(seller);
+            }
+
+            @Override
+            public User fromString(String text) {
+                return null;
+            }
+        });
+
+        TextField sellerSearch = new TextField();
+        sellerSearch.setPromptText("Search seller by username or full name");
+        sellerSearch.textProperty().addListener(
+                (observable, oldText, newText) -> refreshSellerChoices(sellerBox, sellers, newText));
+        refreshSellerChoices(sellerBox, sellers, "");
+
+        ComboBox<String> typeBox = new ComboBox<>(FXCollections.observableArrayList(
+                ListingType.SELL.getLabel(), ListingType.LEND.getLabel(),
+                ListingType.GIVEAWAY.getLabel()));
+        typeBox.setValue(ListingType.SELL.getLabel());
+        typeBox.setMaxWidth(Double.MAX_VALUE);
+
+        TextField nameField = new TextField();
+
+        ComboBox<String> categoryBox = new ComboBox<>(
+                FXCollections.observableArrayList(ReferenceData.CATEGORIES));
+        categoryBox.setMaxWidth(Double.MAX_VALUE);
+
+        ComboBox<String> conditionBox = new ComboBox<>(
+                FXCollections.observableArrayList(ReferenceData.CONDITIONS));
+        conditionBox.setMaxWidth(Double.MAX_VALUE);
+
+        TextArea descriptionArea = new TextArea();
+        descriptionArea.setPrefRowCount(3);
+        descriptionArea.setWrapText(true);
+
+        TextField priceField = new TextField();
+        priceField.setPromptText("Price (HK$) - required for Sell");
+
+        TextField daysField = new TextField();
+        daysField.setPromptText("Lending duration in days - required for Lend");
+
+        ComboBox<String> meetupBox = new ComboBox<>(
+                FXCollections.observableArrayList(ReferenceData.HKUST_LOCATIONS));
+        meetupBox.setMaxWidth(Double.MAX_VALUE);
+
+        GridPane form = new GridPane();
+        form.setHgap(12);
+        form.setVgap(8);
+        VBox sellerPicker = new VBox(4, sellerSearch, sellerBox);
+        GridPane.setHgrow(sellerPicker, Priority.ALWAYS);
+        form.addRow(0, new Label("Seller"), sellerPicker);
+        form.addRow(1, new Label("Type"), typeBox);
+        form.addRow(2, new Label("Item name"), nameField);
+        form.addRow(3, new Label("Category"), categoryBox);
+        form.addRow(4, new Label("Condition"), conditionBox);
+        form.addRow(5, new Label("Description"), descriptionArea);
+        form.addRow(6, new Label("Price (Sell only)"), priceField);
+        form.addRow(7, new Label("Lending days (Lend only)"), daysField);
+        form.addRow(8, new Label("Meet-up location"), meetupBox);
+
+        Label error = new Label();
+        error.setStyle("-fx-text-fill: #c62828;");
+        error.setWrapText(true);
+
+        /* 3.7.11 The picker is the one the edit dialog uses, so both forms store photos the same way. */
+        PhotoEditor photos = new PhotoEditor(List.of());
+
+        VBox body = new VBox(10, form, photos.node(), error);
+        body.setPadding(new Insets(12, 0, 0, 0));
+        dialog.getDialogPane().setContent(body);
+        dialog.getDialogPane().setPrefWidth(520);
+
+        ButtonType createButton = new ButtonType("Create", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancelButton = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().addAll(createButton, cancelButton);
+
+        boolean[] created = {false};
+        String[] notice = {null};
+        dialog.getDialogPane().lookupButton(createButton).addEventFilter(ActionEvent.ACTION, event -> {
+            User seller = sellerBox.getSelectionModel().getSelectedItem();
+            if (seller == null) {
+                error.setText("Choose the seller this listing belongs to.");
+                event.consume();
+                return;
+            }
+            Double price = parseDouble(priceField.getText());
+            Integer days = parseInteger(daysField.getText());
+            if (!priceField.getText().isBlank() && price == null) {
+                error.setText("Enter a number for the price.");
+                event.consume();
+                return;
+            }
+            if (!daysField.getText().isBlank() && days == null) {
+                error.setText("Enter a whole number of days.");
+                event.consume();
+                return;
+            }
+
+            Listing draft = new Listing();
+            draft.setTitle(nameField.getText());
+            draft.setDescription(descriptionArea.getText());
+            draft.setCategory(categoryBox.getValue());
+            draft.setCondition(conditionBox.getValue());
+            draft.setMeetupLocation(meetupBox.getValue());
+            draft.setType(typeFromLabel(typeBox.getValue()));
+            draft.setPrice(price);
+            draft.setLendingDays(days);
+
+            ServiceResult result = listingService.createOnBehalf(
+                    seller.getUsername(), draft, currentAdminUsername());
+            if (!result.isSuccess()) {
+                error.setText(String.join("\n", result.getMessages()));
+                event.consume();
+                return;
+            }
+            /* The entry exists now, so its identifier can name the photo directory. A photo that
+             * cannot be stored is reported once the dialog closes: the listing is already published
+             * and a retry would create a duplicate, so only the photos are given up. */
+            if (photos.size() > 0) {
+                try {
+                    draft.setPhotoPaths(photos.apply(draft.getId()));
+                    ServiceResult attached = listingService.saveEdits(draft, currentAdminUsername());
+                    if (!attached.isSuccess()) {
+                        notice[0] = String.join("\n", attached.getMessages());
+                    }
+                } catch (PhotoStoreException failed) {
+                    notice[0] = failed.getMessage();
+                }
+            }
+            created[0] = true;
+        });
+
+        dialog.showAndWait();
+        if (created[0]) {
+            String message = notice[0] == null
+                    ? "Listing created and published on the seller's behalf."
+                    : "Listing created, but its photos could not be saved: " + notice[0];
+            new Alert(Alert.AlertType.INFORMATION, message).showAndWait();
+            showAllListings();
+        }
+    }
+
+    /* 3.7.11 A seller is shown by username and full name, with the deactivated ones marked so the
+     * administrator can see why the service would refuse them (A9). */
+    private static String sellerLabel(User seller) {
+        return "@" + seller.getUsername() + " · " + seller.getFullName()
+                + (seller.isActive() ? "" : " · deactivated");
+    }
+
+    /* 3.7.11 The search box narrows the picker by username or full name, ignoring case. A choice
+     * the new text no longer matches is dropped from the list and the selection with it, so Create
+     * asks for a seller again instead of keeping an account the administrator cannot see. */
+    private void refreshSellerChoices(ComboBox<User> picker, List<User> sellers, String keyword) {
+        User chosen = picker.getSelectionModel().getSelectedItem();
+        String needle = keyword == null ? "" : keyword.trim().toLowerCase();
+        List<User> matching = new ArrayList<>();
+        for (User seller : sellers) {
+            if (needle.isEmpty()
+                    || seller.getUsername().toLowerCase().contains(needle)
+                    || (seller.getFullName() != null
+                    && seller.getFullName().toLowerCase().contains(needle))) {
+                matching.add(seller);
+            }
+        }
+        picker.setItems(FXCollections.observableArrayList(matching));
+        picker.setPromptText(matching.isEmpty() ? "No seller matches the search" : "Choose a seller");
+        if (chosen != null && matching.contains(chosen)) {
+            picker.getSelectionModel().select(chosen);
+        }
     }
 
     @FXML

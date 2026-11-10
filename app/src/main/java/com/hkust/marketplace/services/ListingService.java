@@ -301,7 +301,7 @@ public final class ListingService {
             return ServiceResult.refused(noSuchListing(listingId));
         }
         Listing listing = found.get();
-        if (!isTakableDown(listing.getStatus())) {
+        if (!canBeTakenDown(listing.getStatus())) {
             return ServiceResult.refused(refusalOfState(listing, "taken down"));
         }
         Optional<String> reasonFailure = ReasonValidator.validate(reason);
@@ -434,6 +434,15 @@ public final class ListingService {
         }
 
         database.inTransaction(connection -> listings.removeById(listing.getId()));
+        /* 9.11.7 The rows go with the transaction above; the image files go after it commits. The
+         * file system has no rollback, so removing the files first would leave a rolled-back row
+         * pointing at pictures that no longer exist. A file that cannot be removed now only leaves
+         * an orphan directory, which PhotoStore.deleteOrphans() drops at the next start. */
+        try {
+            PhotoStore.deleteAll(listing.getId());
+        } catch (PhotoStoreException leftover) {
+            /* The listing is already gone; a stale picture is the smaller of the two problems. */
+        }
         notifications.send(listing.getSellerUsername(), "Listing deleted",
                 adminUsername + " deleted '" + listing.getTitle() + "' permanently.",
                 NotificationCategory.LISTING);
@@ -533,6 +542,21 @@ public final class ListingService {
         return listings.findById(listingId);
     }
 
+    /* 3.7.4 The details dialog lists the offers behind a listing. The repository stays inside this
+     * class, so the controller gains a service method rather than another repository to wire. */
+    /**
+     * The offers made on one listing, in any state (3.7.4).
+     *
+     * @param listingId the listing, may be null
+     * @return a new list on every call; empty when the id is null
+     */
+    public List<Offer> offersFor(String listingId) {
+        if (listingId == null) {
+            return List.of();
+        }
+        return offers.getOffersForListing(listingId);
+    }
+
     /**
      * Adds one to the view counter of a listing (1.2.9).
      *
@@ -546,9 +570,10 @@ public final class ListingService {
 
     // --- helpers -------------------------------------------------------------------------------
 
-    /* BR-20: a takedown applies to a listing that is still in circulation. Sold, Given, Rejected
-     * and Removed are already settled; Pending Review has never been live. */
-    private static boolean isTakableDown(ListingStatus status) {
+    /* 3.7.5 BR-20: the page greys the Remove button with this same test, so the statuses a takedown
+     * applies to are stated once. Sold, Given, Rejected and Removed are already settled; Pending
+     * Review has never been live. */
+    public static boolean canBeTakenDown(ListingStatus status) {
         return status == ListingStatus.LIVE || status == ListingStatus.RESERVED
                 || status == ListingStatus.LENT;
     }
