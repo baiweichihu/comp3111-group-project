@@ -50,7 +50,8 @@ public final class IdSequence {
             "review", new Format("R", 1),
             "notification", new Format("N", 1),
             "report", new Format("RP", 1),
-            "audit", new Format("AU", 1));
+            "audit", new Format("AU", 1),
+            "history", new Format("DH", 1));
 
     private final Database database;
 
@@ -65,7 +66,7 @@ public final class IdSequence {
      * Allocates the next identifier of one sequence.
      *
      * @param name one of {@code user}, {@code listing}, {@code deal}, {@code offer}, {@code review},
-     *             {@code notification}, {@code report}, {@code audit}
+     *             {@code notification}, {@code report}, {@code audit}, {@code history}
      * @return the identifier, prefix included, such as {@code L106}
      * @throws IllegalArgumentException if {@code name} is not a known sequence
      * @throws DataAccessException      if the number cannot be allocated; a failed allocation inside

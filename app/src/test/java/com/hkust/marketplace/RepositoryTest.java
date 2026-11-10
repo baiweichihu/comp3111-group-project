@@ -6,6 +6,7 @@ import com.hkust.marketplace.db.SchemaInitializer;
 import com.hkust.marketplace.models.AuditEntry;
 import com.hkust.marketplace.models.Deal;
 import com.hkust.marketplace.models.DealStatus;
+import com.hkust.marketplace.models.DealStatusChange;
 import com.hkust.marketplace.models.Listing;
 import com.hkust.marketplace.models.ListingReport;
 import com.hkust.marketplace.models.ListingStatus;
@@ -19,6 +20,7 @@ import com.hkust.marketplace.models.User;
 import com.hkust.marketplace.models.UserRole;
 import com.hkust.marketplace.repository.jdbc.JdbcAuditRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcDealRepository;
+import com.hkust.marketplace.repository.jdbc.JdbcDealStatusHistoryRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcListingRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcNotificationRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcOfferRepository;
@@ -38,6 +40,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -52,7 +55,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 //   - the two review reads differ by exactly the hidden reviews (BR-28);
 //   - an open report blocks a second one from the same buyer (BR-13), which is the index doing the
 //     work rather than the service;
-//   - identifiers keep their prefixes, so L101 / D501 / R1 / N1 / O1 / RP1 / AU1 still appear.
+//   - a deal's transitions read back in the order they happened, and only that deal's (9.12);
+//   - identifiers keep their prefixes, so L101 / D501 / R1 / N1 / O1 / RP1 / AU1 / DH1 still appear.
 //
 // Fixtures: one in-memory database per test, migrated and carrying a seller and a buyer, so no test
 // shares state with another.
@@ -67,6 +71,7 @@ class RepositoryTest {
     private JdbcUserRepository users;
     private JdbcListingRepository listings;
     private JdbcDealRepository deals;
+    private JdbcDealStatusHistoryRepository dealHistory;
     private JdbcOfferRepository offers;
     private JdbcReviewRepository reviews;
     private JdbcNotificationRepository notifications;
@@ -83,6 +88,7 @@ class RepositoryTest {
         users = new JdbcUserRepository(database);
         listings = new JdbcListingRepository(database);
         deals = new JdbcDealRepository(database);
+        dealHistory = new JdbcDealStatusHistoryRepository(database);
         offers = new JdbcOfferRepository(database);
         reviews = new JdbcReviewRepository(database);
         notifications = new JdbcNotificationRepository(database);
@@ -338,6 +344,30 @@ class RepositoryTest {
     }
 
     @Test
+    @DisplayName("The transitions of one deal read back in the order they happened, and only its own")
+    void dealStatusHistory_readsOneDealInOrder() {
+        // Input: three transitions of one deal entered out of order, and one of another deal that
+        // must not appear in the first deal's history.
+        dealHistory.insert(change("D1", DealStatus.COMPLETED, LocalDateTime.of(2026, 11, 8, 9, 0), "admin"));
+        dealHistory.insert(change("D1", DealStatus.IN_PROGRESS, LocalDateTime.of(2026, 11, 1, 9, 0), null));
+        dealHistory.insert(change("D1", DealStatus.RETURNED, LocalDateTime.of(2026, 11, 8, 9, 0), "charlie"));
+        dealHistory.insert(change("D2", DealStatus.CANCELLED, LocalDateTime.of(2026, 11, 2, 9, 0), "admin"));
+
+        // Action
+        List<DealStatusChange> history = dealHistory.getForDealId("D1");
+
+        // Expected: 3.5.5 prints the life of the trade, so the rows come back in time order whatever
+        // order they were written in. The two rows that share a time keep the order they arrived in,
+        // which is why the tie is broken by insertion rather than by the text of the identifier.
+        assertEquals(List.of(DealStatus.IN_PROGRESS, DealStatus.COMPLETED, DealStatus.RETURNED),
+                history.stream().map(DealStatusChange::getStatus).toList());
+        assertNull(history.get(0).getActorUsername(), "a seeded step names no account");
+        assertEquals("charlie", history.get(2).getActorUsername());
+        assertTrue(history.get(0).getId().startsWith("DH"), "the 9.12 sequence keeps its prefix");
+        assertTrue(dealHistory.getForDealId(null).isEmpty(), "no id is answered without a query");
+    }
+
+    @Test
     @DisplayName("Only the offers still waiting are reported as open")
     void offers_reportOnlyTheOpenOnes() {
         // Input
@@ -578,6 +608,16 @@ class RepositoryTest {
         deal.setStatus(status);
         deal.setCreatedAt(created);
         return deal;
+    }
+
+    private DealStatusChange change(String dealId, DealStatus status, LocalDateTime changedAt,
+                                    String actor) {
+        DealStatusChange change = new DealStatusChange();
+        change.setDealId(dealId);
+        change.setStatus(status);
+        change.setChangedAt(changedAt);
+        change.setActorUsername(actor);
+        return change;
     }
 
     private Review newReview(int rating) {

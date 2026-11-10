@@ -3,6 +3,7 @@ package com.hkust.marketplace;
 import com.hkust.marketplace.db.Database;
 import com.hkust.marketplace.models.Deal;
 import com.hkust.marketplace.models.DealStatus;
+import com.hkust.marketplace.models.DealStatusChange;
 import com.hkust.marketplace.models.Listing;
 import com.hkust.marketplace.models.ListingReport;
 import com.hkust.marketplace.models.ListingReportStatus;
@@ -41,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // What these tests pin down (9.5): the rules that reach more than one table.
@@ -51,6 +53,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 //   - an account deletion, which is refused while a record blocks it and otherwise removes the
 //     account, its notifications and its offers and writes an audit entry;
 //   - a hiding, which also recalculates the seller's average;
+//   - a status change of a deal, which also appends the transition the record of 3.5 prints (9.12);
 //   - the refusals that BR-19, BR-20, BR-13 and BR-24 require.
 //
 // Every test runs against an in-memory database of its own (TestDatabase), so nothing is shared
@@ -583,6 +586,45 @@ class ServiceLayerTest {
         assertEquals(0, service.countFinishedForUser(buyer.getId()), "a running deal is not finished");
         assertTrue(service.find(deal.getId()).isPresent());
         assertTrue(service.find(null).isEmpty(), "no id is answered without a query");
+    }
+
+    @Test
+    @DisplayName("Changing a deal status stamps the trade and appends exactly one transition")
+    void recordStatus_movesTheDealAndKeepsItsHistory() {
+        // Input
+        Listing listing = liveListing("Calculus Textbook");
+        Deal deal = runningDeal(listing);
+        DealService service = context.dealService();
+
+        // Action
+        service.recordStatus(deal.getId(), DealStatus.COMPLETED, ADMIN);
+
+        // Expected: the deal row and the transition move together (9.5.9), and closing the trade
+        // stamps the completion time, which is what the record of 3.5 prints as its second date.
+        Deal stored = deals.findById(deal.getId()).orElseThrow();
+        assertEquals(DealStatus.COMPLETED, stored.getStatus());
+        assertNotNull(stored.getCompletedAt(), "a closed trade carries the time it closed");
+        List<DealStatusChange> history = service.historyFor(deal.getId());
+        assertEquals(1, history.size());
+        assertEquals(DealStatus.COMPLETED, history.get(0).getStatus());
+        assertEquals(ADMIN, history.get(0).getActorUsername());
+
+        // Expected: reporting the status the deal already holds is not a second transition, so a
+        // flow that confirms the same handover twice does not leave two identical rows behind.
+        service.recordStatus(deal.getId(), DealStatus.COMPLETED, ADMIN);
+        assertEquals(1, service.historyFor(deal.getId()).size());
+    }
+
+    @Test
+    @DisplayName("Changing a deal that is not there is a programming error, and writes nothing")
+    void recordStatus_refusesAnUnknownDeal() {
+        // Action + Expected: the screens of this round cannot create or lose a deal, so a missing row
+        // is a wiring mistake rather than a refusal to phrase for the user.
+        assertThrows(IllegalArgumentException.class,
+                () -> context.dealService().recordStatus("D999", DealStatus.COMPLETED, ADMIN));
+        assertTrue(context.dealService().allDeals().isEmpty(), "nothing was written");
+        assertTrue(context.dealService().historyFor(null).isEmpty(),
+                "no id is answered without a query");
     }
 
     // --- fixtures ------------------------------------------------------------------------------
