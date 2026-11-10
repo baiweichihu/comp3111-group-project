@@ -245,6 +245,13 @@ public final class ListingService {
         return ServiceResult.ok();
     }
 
+    /*
+     * TODO 3.7.6 / 4.2.12 —— 本方法目前没有单测，接界面之前先补一条（BR-21）：
+     * 编辑后状态与库里原值相同、卖家收到 "Listing updated" 通知、把 type 改成 LEND 而没给借期
+     * 时被 ListingValidator 拒绝且不写库。
+     * 界面侧只负责把字段装进 Listing 并调本方法，不再自己判规则，见
+     * AdminDashboardController.showAllListings 的 TODO 3.7.6。
+     */
     /**
      * Writes back an edited listing (3.7, BR-21).
      *
@@ -301,7 +308,7 @@ public final class ListingService {
             return ServiceResult.refused(noSuchListing(listingId));
         }
         Listing listing = found.get();
-        if (!isTakableDown(listing.getStatus())) {
+        if (!canBeTakenDown(listing.getStatus())) {
             return ServiceResult.refused(refusalOfState(listing, "taken down"));
         }
         Optional<String> reasonFailure = ReasonValidator.validate(reason);
@@ -542,6 +549,21 @@ public final class ListingService {
         return listings.findById(listingId);
     }
 
+    /* 3.7.4 The details dialog lists the offers behind a listing. The repository stays inside this
+     * class, so the controller gains a service method rather than another repository to wire. */
+    /**
+     * The offers made on one listing, in any state (3.7.4).
+     *
+     * @param listingId the listing, may be null
+     * @return a new list on every call; empty when the id is null
+     */
+    public List<Offer> offersFor(String listingId) {
+        if (listingId == null) {
+            return List.of();
+        }
+        return offers.getOffersForListing(listingId);
+    }
+
     /**
      * Adds one to the view counter of a listing (1.2.9).
      *
@@ -555,9 +577,10 @@ public final class ListingService {
 
     // --- helpers -------------------------------------------------------------------------------
 
-    /* BR-20: a takedown applies to a listing that is still in circulation. Sold, Given, Rejected
-     * and Removed are already settled; Pending Review has never been live. */
-    private static boolean isTakableDown(ListingStatus status) {
+    /* 3.7.5 BR-20: the page greys the Remove button with this same test, so the statuses a takedown
+     * applies to are stated once. Sold, Given, Rejected and Removed are already settled; Pending
+     * Review has never been live. */
+    public static boolean canBeTakenDown(ListingStatus status) {
         return status == ListingStatus.LIVE || status == ListingStatus.RESERVED
                 || status == ListingStatus.LENT;
     }
