@@ -434,6 +434,15 @@ public final class ListingService {
         }
 
         database.inTransaction(connection -> listings.removeById(listing.getId()));
+        /* 9.11.7 The rows go with the transaction above; the image files go after it commits. The
+         * file system has no rollback, so removing the files first would leave a rolled-back row
+         * pointing at pictures that no longer exist. A file that cannot be removed now only leaves
+         * an orphan directory, which PhotoStore.deleteOrphans() drops at the next start. */
+        try {
+            PhotoStore.deleteAll(listing.getId());
+        } catch (PhotoStoreException leftover) {
+            /* The listing is already gone; a stale picture is the smaller of the two problems. */
+        }
         notifications.send(listing.getSellerUsername(), "Listing deleted",
                 adminUsername + " deleted '" + listing.getTitle() + "' permanently.",
                 NotificationCategory.LISTING);

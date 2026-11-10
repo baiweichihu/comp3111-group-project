@@ -3,10 +3,14 @@ package com.hkust.marketplace;
 import com.hkust.marketplace.db.Database;
 import com.hkust.marketplace.db.SeedData;
 import com.hkust.marketplace.db.SchemaInitializer;
+import com.hkust.marketplace.models.Listing;
+import com.hkust.marketplace.services.PhotoStore;
 import com.hkust.marketplace.utils.SceneManager;
 import javafx.application.Application;
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
+
+import java.util.List;
 
 /**
  * HKUST Marketplace - Main Application Entry Point.
@@ -57,6 +61,7 @@ public class MarketplaceApp extends Application {
             new SchemaInitializer(database).migrate();
             SeedData.seedIfEmpty(database);
             context = AppContext.wire(database);
+            removeOrphanPhotos();
             return true;
         } catch (RuntimeException e) {
             e.printStackTrace();
@@ -68,6 +73,28 @@ public class MarketplaceApp extends Application {
             failure.setHeaderText("Cannot start");
             failure.showAndWait();
             return false;
+        }
+    }
+
+    /**
+     * Drops photo directories that no listing claims (9.11.8).
+     *
+     * <p>Deleting a listing commits in the database before its files are removed (9.11.7), so a run
+     * that ends between the two steps leaves a directory behind. The sweep reads the identifiers
+     * that still exist and keeps the photo directory equal to what the database claims, rather than
+     * letting leftovers accumulate across runs.
+     *
+     * <p>A failure here is not fatal: the screens work with a stale directory present, so the error
+     * is printed and start-up continues.
+     */
+    private void removeOrphanPhotos() {
+        try {
+            List<String> liveIds = context.listingService().allListings().stream()
+                    .map(Listing::getId)
+                    .toList();
+            PhotoStore.deleteOrphans(liveIds);
+        } catch (RuntimeException notSwept) {
+            notSwept.printStackTrace();
         }
     }
 
