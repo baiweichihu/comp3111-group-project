@@ -42,7 +42,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 //     enumeration, the old "Accepted" deal spelling, a negative price, a rating outside one to five,
 //     a seventh photo, a photo outliving its listing, and a second open report from the same buyer
 //     (BR-13);
-//   - an audit entry outlives the record it names, which is the whole point of the table (BR-27).
+//   - an audit entry outlives the record it names, which is the whole point of the table (BR-27);
+//   - a deal transition carries one of the four DealStatus names and may name no actor (9.12), and
+//     a file left at the previous schema version gains the tables of the later steps.
 //
 // Fixtures: every test opens its own in-memory database, so no test shares state with another. The
 // one test that needs a file uses @TempDir, which JUnit deletes afterwards. The notes table is a
@@ -213,6 +215,29 @@ class DatabaseTest {
 
     // --- schema version ------------------------------------------------------------------------
 
+    @Test
+    @DisplayName("A file left at the previous version gains the tables of the later steps")
+    void migrate_upgradesAnOlderFile(@TempDir Path tempDir) throws Exception {
+        // Input: a file migrated by this build, then rewound to the version of the first release and
+        // stripped of the table the second step adds - which is the state of a database created
+        // before 9.12 as far as the header is concerned.
+        Path file = tempDir.resolve("marketplace.db");
+        database = Database.open(file.toString());
+        new SchemaInitializer(database).migrate();
+        database.inTransaction(connection -> {
+            execute(connection, "DROP TABLE deal_status_history");
+            execute(connection, "PRAGMA user_version = 1");
+        });
+
+        // Action
+        new SchemaInitializer(database).migrate();
+
+        // Expected: step 2 ran again and put its table back; step 1 was skipped, because its version
+        // was still recorded and re-running it is not what a newer file needs.
+        assertEquals(SchemaInitializer.SCHEMA_VERSION, new SchemaInitializer(database).version());
+        assertEquals(0, count(database, "deal_status_history"));
+    }
+
     // --- tables --------------------------------------------------------------------------------
 
     @Test
@@ -283,6 +308,26 @@ class DatabaseTest {
                 "the settled state is spelled COMPLETED from 1.1.10 on");
         db.inTransaction(connection -> insertDeal(connection, "D502", "COMPLETED"));
         assertEquals(1, count(db, "deals"));
+    }
+
+    @Test
+    @DisplayName("A reviewed state outside DealStatus is refused, and a transition may name no actor")
+    void dealStatusHistory_spellsTheSameFourStates() throws Exception {
+        // Input
+        Database db = memory();
+
+        // Action + Expected: 9.12 keeps the same four names as deals.status, so the life of a trade
+        // cannot contain a state the rest of the programme has no wording for. The old "Accepted"
+        // spelling fails here too, for the reason 1.1.10 gives.
+        assertThrows(DataAccessException.class,
+                () -> db.inTransaction(connection -> insertHistory(connection, "DH1", "Accepted", null)),
+                "a transition is stored by DealStatus name");
+        db.inTransaction(connection -> insertHistory(connection, "DH2", "COMPLETED", "admin"));
+
+        // Expected: a step no account performed leaves the actor empty, which is the normal case for
+        // the seeded trades and for a deal cancelled by a takedown of its listing (BR-23).
+        db.inTransaction(connection -> insertHistory(connection, "DH3", "IN_PROGRESS", null));
+        assertEquals(2, count(db, "deal_status_history"));
     }
 
     @Test
@@ -496,6 +541,20 @@ class DatabaseTest {
             statement.setString(5, kind);
             statement.setString(6, status);
             statement.setString(7, "2026-11-04T10:00");
+            statement.executeUpdate();
+        }
+    }
+
+    private static void insertHistory(Connection connection, String id, String status, String actor)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO deal_status_history (id, deal_id, status, changed_at, actor_username)"
+                        + " VALUES (?, ?, ?, ?, ?)")) {
+            statement.setString(1, id);
+            statement.setString(2, "D501");
+            statement.setString(3, status);
+            statement.setString(4, "2026-11-10T10:00");
+            statement.setString(5, actor);
             statement.executeUpdate();
         }
     }

@@ -3,6 +3,7 @@ package com.hkust.marketplace;
 import com.hkust.marketplace.db.Database;
 import com.hkust.marketplace.repository.AuditRepository;
 import com.hkust.marketplace.repository.DealRepository;
+import com.hkust.marketplace.repository.DealStatusHistoryRepository;
 import com.hkust.marketplace.repository.ListingRepository;
 import com.hkust.marketplace.repository.NotificationRepository;
 import com.hkust.marketplace.repository.OfferRepository;
@@ -11,6 +12,7 @@ import com.hkust.marketplace.repository.ReviewRepository;
 import com.hkust.marketplace.repository.UserRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcAuditRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcDealRepository;
+import com.hkust.marketplace.repository.jdbc.JdbcDealStatusHistoryRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcListingRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcNotificationRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcOfferRepository;
@@ -69,6 +71,7 @@ public final class AppContext {
     private final UserRepository userRepository;
     private final ListingRepository listingRepository;
     private final DealRepository dealRepository;
+    private final DealStatusHistoryRepository dealStatusHistoryRepository;
     private final OfferRepository offerRepository;
     private final ReviewRepository reviewRepository;
     private final NotificationRepository notificationRepository;
@@ -89,6 +92,7 @@ public final class AppContext {
         this.userRepository = new JdbcUserRepository(database);
         this.listingRepository = new JdbcListingRepository(database);
         this.dealRepository = new JdbcDealRepository(database);
+        this.dealStatusHistoryRepository = new JdbcDealStatusHistoryRepository(database);
         this.offerRepository = new JdbcOfferRepository(database);
         this.reviewRepository = new JdbcReviewRepository(database);
         this.notificationRepository = new JdbcNotificationRepository(database);
@@ -105,7 +109,7 @@ public final class AppContext {
                 notificationService);
         this.reportService = new ReportService(reportRepository, listingRepository, userRepository,
                 listingService, notificationService);
-        this.dealService = new DealService(dealRepository);
+        this.dealService = new DealService(database, dealRepository, dealStatusHistoryRepository);
     }
 
     /**

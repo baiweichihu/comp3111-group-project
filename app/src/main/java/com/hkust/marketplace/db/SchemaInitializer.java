@@ -19,9 +19,9 @@ import java.util.Objects;
  * halfway through on a database that was created by an earlier attempt, since SQLite's DDL is
  * transactional but a rolled-forward file on disk is still possible after a crash.
  *
- * <p>Version 1 holds every table of 9.3 as well as {@code id_sequence} (9.2.5). No database has been
- * shipped yet, so later tables are added to this same step instead of to a new one: there is nothing
- * in the field that a second step would have to upgrade.
+ * <p>Version 1 holds every table of 9.3 as well as {@code id_sequence} (9.2.5). Version 2 adds
+ * {@code deal_status_history} (9.12): a deal row can only say what its status is now, while the
+ * record of 3.5 has to show the states the trade passed through and when each of them began.
  *
  * <p>Column types are chosen for SQLite rather than for a general SQL database; the reasons are
  * written up in {@code data-layer-schema-design.md} outside the repository. In short: text keys keep
@@ -32,7 +32,7 @@ import java.util.Objects;
 public final class SchemaInitializer {
 
     /** The schema version this build expects; raising it means adding a step to {@link #applyVersion}. */
-    public static final int SCHEMA_VERSION = 1;
+    public static final int SCHEMA_VERSION = 2;
 
     private final Database database;
 
@@ -87,6 +87,7 @@ public final class SchemaInitializer {
     private void applyVersion(Connection connection, int version) throws SQLException {
         switch (version) {
             case 1 -> createVersionOne(connection);
+            case 2 -> createVersionTwo(connection);
             default -> throw new DataAccessException(
                     "No migration step is defined for schema version " + version + ".");
         }
@@ -107,6 +108,12 @@ public final class SchemaInitializer {
         createListingReports(connection);
         createAuditEntries(connection);
         createIndexes(connection);
+    }
+
+    /* Version 2. Only the tables a later step adds belong here; anything that existed in version 1 is
+     * left to the step that created it, because a file already at version 1 has those rows. */
+    private void createVersionTwo(Connection connection) throws SQLException {
+        createDealStatusHistory(connection);
     }
 
     /* 9.2.5 One row per identifier sequence. */
@@ -361,6 +368,34 @@ public final class SchemaInitializer {
                     timestamp      TEXT NOT NULL
                 )
                 """);
+    }
+
+    /* 9.12 The status a deal passed through, one row per change (3.5.5). The deal row can only say
+     * what its status is now; the record of 3.5 has to print every state the trade went through and
+     * when each began, and nothing else in the schema records that.
+     *
+     * Append only, like audit_entries: a transition is a fact about the past, so nothing in the
+     * application rewrites or removes one. There is no unique key on (deal_id, status) either,
+     * because a deal may return to a state it already held and both rows are then part of the life
+     * of the trade.
+     *
+     * No foreign key to deals, for the reason of 9.3.8: the trading record outlives the accounts that
+     * traded, and a cascade would delete exactly the history this table exists to keep.
+     * actor_username is nullable because the seeded trades were struck before anyone signed in. */
+    private void createDealStatusHistory(Connection connection) throws SQLException {
+        execute(connection, """
+                CREATE TABLE IF NOT EXISTS deal_status_history (
+                    id             TEXT    PRIMARY KEY,
+                    deal_id        TEXT    NOT NULL,
+                    status         TEXT    NOT NULL CHECK (status IN ('IN_PROGRESS', 'COMPLETED',
+                                                     'RETURNED', 'CANCELLED')),
+                    changed_at     TEXT    NOT NULL,
+                    actor_username TEXT
+                )
+                """);
+        execute(connection,
+                "CREATE INDEX IF NOT EXISTS deal_history_by_deal"
+                        + " ON deal_status_history(deal_id, changed_at)");
     }
 
     /* 9.3.9 Indexes. One per lookup that a screen actually makes; the *_username columns are left
