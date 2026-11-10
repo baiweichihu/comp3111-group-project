@@ -30,6 +30,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
+import javafx.util.StringConverter;
 
 import java.io.File;
 import java.net.MalformedURLException;
@@ -1296,14 +1297,26 @@ public class AdminDashboardController {
         dialog.initOwner(ownerWindow());
 
         List<User> sellers = userService.usersByRole(UserRole.SELLER);
-        List<String> sellerLabels = new ArrayList<>();
-        for (User seller : sellers) {
-            sellerLabels.add("@" + seller.getUsername() + " · " + seller.getFullName()
-                    + (seller.isActive() ? "" : " · deactivated"));
-        }
-        ComboBox<String> sellerBox = new ComboBox<>(FXCollections.observableArrayList(sellerLabels));
+        ComboBox<User> sellerBox = new ComboBox<>();
         sellerBox.setMaxWidth(Double.MAX_VALUE);
         sellerBox.setPromptText("Choose a seller");
+        sellerBox.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(User seller) {
+                return seller == null ? "" : sellerLabel(seller);
+            }
+
+            @Override
+            public User fromString(String text) {
+                return null;
+            }
+        });
+
+        TextField sellerSearch = new TextField();
+        sellerSearch.setPromptText("Search seller by username or full name");
+        sellerSearch.textProperty().addListener(
+                (observable, oldText, newText) -> refreshSellerChoices(sellerBox, sellers, newText));
+        refreshSellerChoices(sellerBox, sellers, "");
 
         ComboBox<String> typeBox = new ComboBox<>(FXCollections.observableArrayList(
                 ListingType.SELL.getLabel(), ListingType.LEND.getLabel(),
@@ -1338,7 +1351,9 @@ public class AdminDashboardController {
         GridPane form = new GridPane();
         form.setHgap(12);
         form.setVgap(8);
-        form.addRow(0, new Label("Seller"), sellerBox);
+        VBox sellerPicker = new VBox(4, sellerSearch, sellerBox);
+        GridPane.setHgrow(sellerPicker, Priority.ALWAYS);
+        form.addRow(0, new Label("Seller"), sellerPicker);
         form.addRow(1, new Label("Type"), typeBox);
         form.addRow(2, new Label("Item name"), nameField);
         form.addRow(3, new Label("Category"), categoryBox);
@@ -1367,8 +1382,8 @@ public class AdminDashboardController {
         boolean[] created = {false};
         String[] notice = {null};
         dialog.getDialogPane().lookupButton(createButton).addEventFilter(ActionEvent.ACTION, event -> {
-            int index = sellerBox.getSelectionModel().getSelectedIndex();
-            if (index < 0 || index >= sellers.size()) {
+            User seller = sellerBox.getSelectionModel().getSelectedItem();
+            if (seller == null) {
                 error.setText("Choose the seller this listing belongs to.");
                 event.consume();
                 return;
@@ -1397,7 +1412,7 @@ public class AdminDashboardController {
             draft.setLendingDays(days);
 
             ServiceResult result = listingService.createOnBehalf(
-                    sellers.get(index).getUsername(), draft, currentAdminUsername());
+                    seller.getUsername(), draft, currentAdminUsername());
             if (!result.isSuccess()) {
                 error.setText(String.join("\n", result.getMessages()));
                 event.consume();
@@ -1427,6 +1442,35 @@ public class AdminDashboardController {
                     : "Listing created, but its photos could not be saved: " + notice[0];
             new Alert(Alert.AlertType.INFORMATION, message).showAndWait();
             showAllListings();
+        }
+    }
+
+    /* 3.7.11 A seller is shown by username and full name, with the deactivated ones marked so the
+     * administrator can see why the service would refuse them (A9). */
+    private static String sellerLabel(User seller) {
+        return "@" + seller.getUsername() + " · " + seller.getFullName()
+                + (seller.isActive() ? "" : " · deactivated");
+    }
+
+    /* 3.7.11 The search box narrows the picker by username or full name, ignoring case. A choice
+     * the new text no longer matches is dropped from the list and the selection with it, so Create
+     * asks for a seller again instead of keeping an account the administrator cannot see. */
+    private void refreshSellerChoices(ComboBox<User> picker, List<User> sellers, String keyword) {
+        User chosen = picker.getSelectionModel().getSelectedItem();
+        String needle = keyword == null ? "" : keyword.trim().toLowerCase();
+        List<User> matching = new ArrayList<>();
+        for (User seller : sellers) {
+            if (needle.isEmpty()
+                    || seller.getUsername().toLowerCase().contains(needle)
+                    || (seller.getFullName() != null
+                    && seller.getFullName().toLowerCase().contains(needle))) {
+                matching.add(seller);
+            }
+        }
+        picker.setItems(FXCollections.observableArrayList(matching));
+        picker.setPromptText(matching.isEmpty() ? "No seller matches the search" : "Choose a seller");
+        if (chosen != null && matching.contains(chosen)) {
+            picker.getSelectionModel().select(chosen);
         }
     }
 
