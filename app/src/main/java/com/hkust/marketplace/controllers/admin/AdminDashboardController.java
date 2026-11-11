@@ -10,20 +10,21 @@ import com.hkust.marketplace.services.ReportService;
 import com.hkust.marketplace.services.ReviewService;
 import com.hkust.marketplace.services.ServiceResult;
 import com.hkust.marketplace.services.UserService;
+import com.hkust.marketplace.utils.DealCsv;
 import com.hkust.marketplace.utils.SceneManager;
 import com.hkust.marketplace.ui.DialogService;
 import com.hkust.marketplace.utils.SessionManager;
 import com.hkust.marketplace.validation.ListingValidator;
 import com.hkust.marketplace.validation.UserValidator;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
-import javafx.scene.LightBase;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.TextFieldListCell;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
@@ -32,12 +33,14 @@ import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
 
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -79,6 +82,24 @@ public class AdminDashboardController {
     private String listingCategoryFilter = ALL_LISTING_CATEGORIES;
     private String listingSellerFilter = "";
     private String listingKeyword = "";
+
+    /* 3.5.3 The seven filters of the record, kept as fields so that a change redraws the rows only and the
+     * caret in the keyword box stays where it was (the shape 3.7.3 uses). A null date means that end of
+     * the range is open; neither date starts with a default, or A1 of 3.5.4 could never be reached. */
+    private static final String ALL_DEAL_TYPES = "All types";
+    private static final String ALL_DEAL_STATUSES = "All statuses";
+
+    private String dealTypeFilter = ALL_DEAL_TYPES;
+    private String dealStatusFilter = ALL_DEAL_STATUSES;
+    private String dealBuyerFilter = "";
+    private String dealSellerFilter = "";
+    private String dealKeyword = "";
+    private LocalDate dealFrom;
+    private LocalDate dealTo;
+
+    /* 3.5.1 The rows of the All Deals Record. The table is built once and this list is what changes,
+     * so a change of filter keeps the scroll position and the selected row. */
+    private final ObservableList<Deal> dealRows = FXCollections.observableArrayList();
 
     @FXML private StackPane contentPane;
     @FXML private Label pageTitle;
@@ -2070,6 +2091,12 @@ public class AdminDashboardController {
                 + "' and keyword '" + (userKeyword == null ? "" : userKeyword.trim()) + "'.";
     }
 
+    /* 3.5 The All Deals Record (UC-A3 3.1). A read-only page: the filter bar narrows a table of seven
+     * columns, an open row shows the whole record, and the same rows can be exported as they stand.
+     *
+     * Every row is asked for through dealService rather than a repository (4.1), so the screen holds no
+     * SQL; nothing on the page writes, because finishing, returning and cancelling a trade belong to the
+     * buyer and seller flows (3.5.6). */
     @FXML
     private void showDeals() {
         setActive(btnDeals, "All Deals Record");
@@ -2078,31 +2105,453 @@ public class AdminDashboardController {
         VBox root = new VBox(12);
         root.setPadding(new Insets(4));
 
-        HBox filters = new HBox(10);
-        filters.setAlignment(Pos.CENTER_LEFT);
-        TextField search = new TextField();
-        search.setPromptText("Search by item / user...");
-        ComboBox<String> typeFilter = new ComboBox<>(FXCollections.observableArrayList("All Types", "Sell", "Lend", "Giveaway"));
-        typeFilter.getSelectionModel().selectFirst();
-        filters.getChildren().addAll(search, typeFilter);
-        root.getChildren().add(filters);
+        /* 3.5.4 One label carries the empty wording, toggled rather than added and removed, so the table
+         * stays where it is and a change of filter keeps the scroll position and the selected row. */
+        Label emptyLabel = new Label();
+        emptyLabel.getStyleClass().add("subtitle-label");
+        emptyLabel.setWrapText(true);
+        emptyLabel.setManaged(false);
+        emptyLabel.setVisible(false);
 
-        TableView<String[]> table = new TableView<>();
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        String[] headers = {"Item", "Buyer", "Seller", "Type", "Status", "Date"};
-        for (int i = 0; i < headers.length; i++) {
-            final int idx = i;
-            TableColumn<String[], String> col = new TableColumn<>(headers[i]);
-            col.setCellValueFactory(c -> new javafx.beans.property.SimpleStringProperty(c.getValue()[idx]));
-            table.getColumns().add(col);
-        }
-        table.setItems(FXCollections.observableArrayList(
-                new String[]{"Calculus Textbook", "alice", "charlie", "Sell", "Accepted", "2026-01-15"},
-                new String[]{"USB Hub", "bob", "diana", "Giveaway", "Completed", "2025-12-01"}
-        ));
-        root.getChildren().add(table);
+        TableView<Deal> table = buildDealTable();
+        VBox listBox = new VBox(8, emptyLabel, table);
+        VBox.setVgrow(table, Priority.ALWAYS);
+
+        /* 3.5.7 The count on the left, the export on the right, and a spacer that takes the slack so the
+         * count does not drift to the middle when the window grows. Both are refreshed with the rows. */
+        Label countLabel = new Label();
+        countLabel.getStyleClass().add("subtitle-label");
+
+        Button exportButton = new Button("Export CSV");
+        exportButton.getStyleClass().add("btn-outline");
+        exportButton.setOnAction(e -> exportDeals(List.copyOf(dealRows)));
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox toolRow = new HBox(10, countLabel, spacer, exportButton);
+        toolRow.setAlignment(Pos.CENTER_LEFT);
+
+        FlowPane bar = buildDealFilterBar(
+                () -> refreshDealList(emptyLabel, countLabel, exportButton));
+
+        VBox.setVgrow(listBox, Priority.ALWAYS);
+        root.getChildren().addAll(bar, toolRow, listBox);
         contentPane.getChildren().add(root);
+
+        refreshDealList(emptyLabel, countLabel, exportButton);
     }
+
+    /* 3.5.1 / 3.5.2 The table is built once and fed through the dealRows field, so a change of filter
+     * only replaces the contents: the scroll position and the selected row survive. The seven columns
+     * are the fields of UC-A3 3.1.1; the two non-text ones are turned into wording here rather than
+     * by a cell formatter, so what the export of 3.5.7 writes is what the screen shows.
+     *
+     * A deal with neither borrowEnd nor completedAt prints "-" in the second date column, which is the
+     * "where there is one" of the requirement. The placeholder is left empty because 3.5.4 owns the
+     * wording of an empty table. */
+    private TableView<Deal> buildDealTable() {
+        TableView<Deal> table = new TableView<>(dealRows);
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.setPlaceholder(new Label(""));
+
+        TableColumn<Deal, String> titleCol = new TableColumn<>("Item Title");
+        titleCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getListingTitle()));
+        titleCol.setPrefWidth(180);
+
+        TableColumn<Deal, String> buyerCol = new TableColumn<>("Buyer");
+        buyerCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getBuyerUsername()));
+        buyerCol.setPrefWidth(100);
+
+        TableColumn<Deal, String> sellerCol = new TableColumn<>("Seller");
+        sellerCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getSellerUsername()));
+        sellerCol.setPrefWidth(100);
+
+        TableColumn<Deal, String> typeCol = new TableColumn<>("Deal Type");
+        typeCol.setCellValueFactory(c -> new SimpleStringProperty(
+                DealCsv.typeText(c.getValue().getDealType())));
+        typeCol.setPrefWidth(100);
+
+        TableColumn<Deal, String> startCol = new TableColumn<>("Start Date");
+        startCol.setCellValueFactory(c -> new SimpleStringProperty(dateText(
+                c.getValue().getBorrowStart())));
+        startCol.setPrefWidth(100);
+
+        /* The trade ends either by the item coming back or by the sale completing, and the seeded
+         * rows can carry neither, which is why both are tried before printing the dash. */
+        TableColumn<Deal, String> closeCol = new TableColumn<>("Return / Complete");
+        closeCol.setCellValueFactory(c -> new SimpleStringProperty(closeDateText(c.getValue())));
+        closeCol.setPrefWidth(130);
+
+        TableColumn<Deal, String> statusCol = new TableColumn<>("Status");
+        statusCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getStatusDisplay()));
+        statusCol.setPrefWidth(110);
+
+        table.getColumns().addAll(titleCol, buyerCol, sellerCol, typeCol, startCol, closeCol, statusCol);
+
+        table.setRowFactory(tv -> {
+            TableRow<Deal> row = new TableRow<>();
+            row.setOnMouseClicked(e -> {
+                showDealDetails(row.getItem());
+            });
+            return row;
+        });
+
+        return table;
+    }
+
+    /* 3.5.5 The full record of one deal (UC-A3 3.1.4): the listing with its fields, both parties, every
+     * status the trade passed with its time, the review when there is one, and the reports on that
+     * listing. Reading changes nothing (UC-A3 3.1.5), so the view count of the listing is left alone --
+     * showListingDetails raises it, this does not. There is no action in this dialog either: a review is
+     * hidden in the ALL RATINGS activity, never from a deal (3.5.6). */
+    private void showDealDetails(Deal deal) {
+        if (deal == null) {
+            return;
+        }
+
+        GridPane transaction = new GridPane();
+        transaction.setHgap(12);
+        transaction.setVgap(6);
+        int row = 0;
+        addField(transaction, row++, "Deal id", deal.getId());
+        addField(transaction, row++, "Item title", deal.getListingTitle());
+        addField(transaction, row++, "Deal type", DealCsv.typeText(deal.getDealType()));
+        addField(transaction, row++, "Status", deal.getStatusDisplay());
+        addField(transaction, row++, "Offer price",
+                deal.getOfferPrice() == null ? null : "HK$ " + deal.getOfferPrice());
+        addField(transaction, row++, "Start date", dateText(deal.getBorrowStart()));
+        addField(transaction, row++, "Return date", dateText(deal.getBorrowEnd()));
+        addField(transaction, row++, "Opened at", formatDateTime(deal.getCreatedAt()));
+        addField(transaction, row++, "Completed at", formatDateTime(deal.getCompletedAt()));
+        addField(transaction, row, "Rated", deal.isRated() ? "Yes" : "No");
+
+        Listing listing = listingService.find(deal.getListingId()).orElse(null);
+        List<String> listingLines = listing == null
+                ? List.of("The listing is no longer stored.")
+                : List.of(
+                        "Title: " + orDash(listing.getTitle()),
+                        "Category: " + orDash(listing.getCategory()),
+                        "Type: " + orDash(listing.getTypeDisplay()),
+                        "Condition: " + orDash(listing.getCondition()),
+                        "Price: " + orDash(listing.getPriceDisplay()),
+                        "Lending days: " + (listing.getLendingDays() == null
+                                ? "-" : listing.getLendingDays() + " day(s)"),
+                        "Meet-up: " + orDash(listing.getMeetupLocation()),
+                        "Posted: " + formatDateTime(listing.getPostedAt()),
+                        "Listing status: " + orDash(listing.getStatusDisplay()),
+                        "Views: " + listing.getViewCount());
+
+        /* The trade passes through these one after another; the times come from the table of 9.12, so an
+         * empty list means the history of that deal was never written rather than that nothing happened. */
+        List<String> history = dealService.historyFor(deal.getId()).stream()
+                .map(change -> change.getStatusDisplay() + " · " + formatDateTime(change.getChangedAt())
+                        + " · " + (change.getActorUsername() == null || change.getActorUsername().isBlank()
+                                ? "system" : "by " + change.getActorUsername()))
+                .toList();
+
+        /* 3.5.5 Hidden reviews are printed too, with the decision and its reason (BR-28), because the
+         * administrator reading a deal is the one who has to see what was hidden about it. */
+        List<String> reviews = reviewService.forDeal(deal.getId()).stream()
+                .map(review -> review.getRating() + "/5 · @" + review.getBuyerUsername()
+                        + " · " + formatDateTime(review.getCreatedAt())
+                        + (review.getComment() == null || review.getComment().isBlank()
+                                ? "" : " · " + review.getComment().trim())
+                        + (review.isHidden()
+                                ? " · hidden by " + orDash(review.getHiddenBy())
+                                        + " (" + orDash(review.getHiddenReason()) + ")"
+                                : ""))
+                .toList();
+
+        List<String> reports = reportService.forListing(deal.getListingId()).stream()
+                .map(report -> "@" + report.getBuyerUsername() + " · " + report.getStatusDisplay()
+                        + " · " + report.getReason())
+                .toList();
+
+        VBox body = new VBox(10, transaction,
+                section("Buyer", List.of(partyLine(deal.getBuyerUsername()))),
+                section("Seller", List.of(partyLine(deal.getSellerUsername()))),
+                section("Listing", listingLines),
+                photoStrip(listing == null ? List.of() : listing.getPhotoPaths()),
+                section("Status history",
+                        history.isEmpty() ? List.of("No transition was recorded for this deal.") : history),
+                section("Review",
+                        reviews.isEmpty() ? List.of("No review for this deal.") : reviews),
+                section("Reports",
+                        reports.isEmpty() ? List.of("No report on this listing.") : reports));
+        showDialog("Deal Details", deal.getListingTitle(), body);
+    }
+
+    /* 3.5.5 A party of a deal, named by the username the trade was struck under (BR-27 keeps that text
+     * after the account is gone). The account may no longer exist, so the missing case is spelled out
+     * rather than reached through get(). */
+    private String partyLine(String username) {
+        if (username == null || username.isBlank()) {
+            return "-";
+        }
+        return userService.find(username)
+                .map(user -> orDash(user.getFullName()) + " (@" + user.getUsername() + ") · "
+                        + (user.isActive() ? "active" : "deactivated"))
+                .orElse("@" + username + " · account deleted");
+    }
+
+    private static String orDash(String value) {
+        return value == null || value.isBlank() ? "-" : value;
+    }
+
+    /* 3.5.7 What the tool row counts is the rows on the screen, not the rows in the database, so the
+     * number always explains the table below it. The four states are listed in the order of the filter
+     * bar; a record whose status is not one of them still counts in the total but in no breakdown. */
+    private static String dealCounts(List<Deal> visible) {
+        if (visible == null || visible.isEmpty()) {
+            return "Total 0";
+        }
+        StringBuilder line = new StringBuilder("Total " + visible.size());
+        for (DealStatus status : List.of(DealStatus.IN_PROGRESS, DealStatus.COMPLETED,
+                DealStatus.RETURNED, DealStatus.CANCELLED)) {
+            long count = visible.stream().filter(deal -> deal.getStatus() == status).count();
+            line.append(" · ").append(status.getLabel()).append(' ').append(count);
+        }
+        return line.toString();
+    }
+     /* 3.5.7 The rows as they stand, written where the administrator chooses. A cancel is not a failure
+      * and says nothing; a write that fails is reported with the file name, because otherwise the user
+      * would believe the file was stored. The writing itself is DealCsv, which holds no window type. */
+     private void exportDeals(List<Deal> visible) {
+         if (visible == null || visible.isEmpty()) {
+             return;
+         }
+         FileChooser chooser = new FileChooser();
+         chooser.setTitle("Export deals");
+         chooser.getExtensionFilters().add(
+                 new FileChooser.ExtensionFilter("CSV files", "*.csv"));
+         chooser.setInitialFileName("deals-" + LocalDate.now() + ".csv");
+         File file = chooser.showSaveDialog(ownerWindow());
+         if (file == null) {
+             return;
+         }
+         try {
+             DealCsv.write(file.toPath(), visible);
+         } catch (IOException e) {
+             Alert alert = new Alert(Alert.AlertType.ERROR);
+             alert.setTitle("Export failed");
+             alert.setHeaderText("Could not write " + file.getName());
+             alert.setContentText(e.getMessage() == null
+                     ? e.getClass().getSimpleName() : e.getMessage());
+             alert.initOwner(ownerWindow());
+             alert.showAndWait();
+         }
+     }
+
+    /* 3.5.2 The closing date of a trade: the return date when there is one, otherwise the day it
+     * completed; a dash when neither is stored. */
+    private static String closeDateText(Deal deal) {
+        if (deal.getBorrowEnd() != null) {
+            return deal.getBorrowEnd().toString();
+        }
+        if (deal.getCompletedAt() != null) {
+            return deal.getCompletedAt().toLocalDate().toString();
+        }
+        return "-";
+    }
+
+    /* 3.5.2 Dates print as the bare calendar day; the screen has no use for the time of day. */
+    private static String dateText(LocalDate date) {
+        return date == null ? "-" : date.toString();
+    }
+
+    /* 3.5.3 The filter bar is built once and never rebuilt, which is what keeps the caret in the keyword
+     * box while the user types. Every control follows a Label, or a row of bare fields would not say which
+     * one is the buyer; a cleared date writes null back, and null means that end of the range is open.
+     * The type options are the wording of DealCsv, the same one the column and the export use. */
+    private FlowPane buildDealFilterBar(Runnable onFilterChanged) {
+        FlowPane bar = new FlowPane(10, 8);
+        bar.setAlignment(Pos.CENTER_LEFT);
+        bar.setPadding(new Insets(0, 4, 8, 4));
+
+        ComboBox<String> typeBox = new ComboBox<>(FXCollections.observableArrayList(
+                ALL_DEAL_TYPES, DealCsv.typeText(ListingType.SELL),
+                DealCsv.typeText(ListingType.LEND), DealCsv.typeText(ListingType.GIVEAWAY)));
+        typeBox.setValue(dealTypeFilter);
+        typeBox.setPrefWidth(130);
+        typeBox.valueProperty().addListener((obs, oldValue, newValue) -> {
+            dealTypeFilter = newValue == null ? ALL_DEAL_TYPES : newValue;
+            onFilterChanged.run();
+        });
+
+        /* The states follow the reading order of the flow rather than the order of the enum, so the entry
+         * the administrator reaches for most often is the first one below "any". */
+        ComboBox<String> statusBox = new ComboBox<>(FXCollections.observableArrayList(
+                ALL_DEAL_STATUSES, DealStatus.IN_PROGRESS.getLabel(), DealStatus.COMPLETED.getLabel(),
+                DealStatus.RETURNED.getLabel(), DealStatus.CANCELLED.getLabel()));
+        statusBox.setValue(dealStatusFilter);
+        statusBox.setPrefWidth(130);
+        statusBox.valueProperty().addListener((obs, oldValue, newValue) -> {
+            dealStatusFilter = newValue == null ? ALL_DEAL_STATUSES : newValue;
+            onFilterChanged.run();
+        });
+
+        /* The pickers and the fields move together: each is filled from its field, and clearing a picker
+         * writes null back. Otherwise the box would look empty while the query still carried a range the
+         * user cannot see. Both ends cover the whole calendar day (9.3.10). */
+        DatePicker fromPicker = new DatePicker(dealFrom);
+        fromPicker.setPrefWidth(140);
+        fromPicker.valueProperty().addListener((obs, oldValue, newValue) -> {
+            dealFrom = newValue;
+            onFilterChanged.run();
+        });
+
+        DatePicker toPicker = new DatePicker(dealTo);
+        toPicker.setPrefWidth(140);
+        toPicker.valueProperty().addListener((obs, oldValue, newValue) -> {
+            dealTo = newValue;
+            onFilterChanged.run();
+        });
+
+        /* The hint goes into the prompt, not into the constructor, which would put the sentence in as
+         * the text the user has to delete before typing. */
+        TextField buyerField = new TextField(dealBuyerFilter);
+        buyerField.setPromptText("Buyer username");
+        buyerField.setPrefWidth(140);
+        buyerField.textProperty().addListener((obs, oldValue, newValue) -> {
+            dealBuyerFilter = newValue == null ? "" : newValue;
+            onFilterChanged.run();
+        });
+
+        TextField sellerField = new TextField(dealSellerFilter);
+        sellerField.setPromptText("Seller username");
+        sellerField.setPrefWidth(140);
+        sellerField.textProperty().addListener((obs, oldValue, newValue) -> {
+            dealSellerFilter = newValue == null ? "" : newValue;
+            onFilterChanged.run();
+        });
+
+        TextField keywordField = new TextField(dealKeyword);
+        keywordField.setPromptText("Title, buyer or seller");
+        keywordField.setPrefWidth(180);
+        keywordField.textProperty().addListener((obs, oldValue, newValue) -> {
+            dealKeyword = newValue == null ? "" : newValue;
+            onFilterChanged.run();
+        });
+
+        bar.getChildren().addAll(new Label("Type:"), typeBox, new Label("Status:"), statusBox,
+                new Label("From:"), fromPicker, new Label("To:"), toPicker,
+                new Label("Buyer:"), buyerField, new Label("Seller:"), sellerField,
+                new Label("Search:"), keywordField);
+        return bar;
+    }
+
+    /* 3.5.1 / 3.5.4 / 3.5.7 The single place that redraws the page for a new set of rows. Only the
+     * contents of the table change, so the caret in the keyword box does not jump and the scroll position
+     * survives a change of filter. The count, the empty wording and the state of the export all come from
+     * the same list: computed apart, they would eventually disagree -- an empty table, a count of three,
+     * and a button still offering to export. */
+    private void refreshDealList(Label emptyLabel, Label countLabel, Button exportButton) {
+        List<Deal> visible = visibleDeals();
+        dealRows.setAll(visible);
+
+        boolean empty = visible.isEmpty();
+        emptyLabel.setText(empty ? emptyDealMessage() : "");
+        emptyLabel.setVisible(empty);
+        emptyLabel.setManaged(empty);
+
+        countLabel.setText(dealCounts(visible));
+        exportButton.setDisable(empty);
+    }
+
+    /* 3.5.4 The two empty states are told apart by whether any filter is set (UC-A3 A1 / A2). A1 says
+     * the system holds no deals; A2 repeats the conditions, because an empty table the administrator
+     * cannot explain is indistinguishable from a broken query. The wording comes from the fields
+     * alone, so no second query is made to find out why the first one returned nothing. */
+    private String emptyDealMessage() {
+        boolean filtered = !ALL_DEAL_TYPES.equals(dealTypeFilter)
+                || !ALL_DEAL_STATUSES.equals(dealStatusFilter)
+                || dealFrom != null
+                || dealTo != null
+                || !trimmed(dealBuyerFilter).isEmpty()
+                || !trimmed(dealSellerFilter).isEmpty()
+                || !trimmed(dealKeyword).isEmpty();
+        if (!filtered) {
+            return "No deals in the system yet.";
+        }
+        String type = ALL_DEAL_TYPES.equals(dealTypeFilter) ? "any" : dealTypeFilter;
+        String status = ALL_DEAL_STATUSES.equals(dealStatusFilter) ? "any" : dealStatusFilter;
+        return "No deal matches these filters — type: " + type
+                + ", status: " + status
+                + ", buyer: " + orAny(dealBuyerFilter)
+                + ", seller: " + orAny(dealSellerFilter)
+                + ", from: " + (dealFrom == null ? "any" : dealFrom)
+                + ", to: " + (dealTo == null ? "any" : dealTo)
+                + ", search: " + orAny(dealKeyword) + ".";
+    }
+
+    private static String trimmed(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private static String orAny(String value) {
+        String text = trimmed(value);
+        return text.isEmpty() ? "any" : text;
+    }
+
+    /* 3.5.6 Nothing on this page writes: finishing, returning and cancelling a trade belong to the buyer
+     * and seller flows, so the administrator only reads. The write paths are in 3.7 and 3.8. */
+
+    /* 3.5.3 The one query path of the page. The buyer and seller boxes are usernames, while the repository
+     * filters on account ids, so each is looked up first, and a name that matches no account yields no
+     * rows rather than no condition -- otherwise a typo would list every trade instead of none. A blank
+     * keyword is null, which means no condition; case and the three columns it covers belong to the
+     * repository. */
+    private List<Deal> visibleDeals() {
+        String buyerName = dealBuyerFilter == null ? "" : dealBuyerFilter.trim();
+        String buyerId = null;
+        if (!buyerName.isEmpty()) {
+            buyerId = userService.find(buyerName).map(User::getId).orElse("");
+            if (buyerId.isEmpty()) {
+                return List.of();
+            }
+        }
+
+        String sellerName = dealSellerFilter == null ? "" : dealSellerFilter.trim();
+        String sellerId = null;
+        if (!sellerName.isEmpty()) {
+            sellerId = userService.find(sellerName).map(User::getId).orElse("");
+            if (sellerId.isEmpty()) {
+                return List.of();
+            }
+        }
+
+        String keyword = dealKeyword == null || dealKeyword.isBlank() ? null : dealKeyword;
+        return dealService.filtered(selectedDealType(), selectedDealStatus(), buyerId, sellerId,
+                dealFrom, dealTo, keyword);
+    }
+
+    /* 3.5.3 The wording of the dropdown turned back into the kind of trade it stands for. Anything else,
+     * including the "any" entry, is null, which the repository reads as no condition. */
+    private ListingType selectedDealType() {
+        if (DealCsv.typeText(ListingType.SELL).equals(dealTypeFilter)) {
+            return ListingType.SELL;
+        }
+        if (DealCsv.typeText(ListingType.LEND).equals(dealTypeFilter)) {
+            return ListingType.LEND;
+        }
+        if (DealCsv.typeText(ListingType.GIVEAWAY).equals(dealTypeFilter)) {
+            return ListingType.GIVEAWAY;
+        }
+        return null;
+    }
+
+    /* 3.5.3 The same reading for the status, whose wording is DealStatus.getLabel(). */
+    private DealStatus selectedDealStatus() {
+        for (DealStatus status : DealStatus.values()) {
+            if (status.getLabel().equals(dealStatusFilter)) {
+                return status;
+            }
+        }
+        return null;
+    }
+
+
+
 
     @FXML
     private void showRatings() {
