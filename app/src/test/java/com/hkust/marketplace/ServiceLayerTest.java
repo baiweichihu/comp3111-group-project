@@ -589,6 +589,44 @@ class ServiceLayerTest {
     }
 
     @Test
+    @DisplayName("The deal filter is forwarded unchanged, and a review is read from its own deal")
+    void deals_filterAndReviewAreReadThroughTheService() {
+        // Input: one bought deal and one lent deal, and a review attached to the first only
+        Listing bought = liveListing("Calculus Textbook");
+        Deal sold = runningDeal(bought);
+        Listing lent = liveListing("Desk Lamp");
+        Deal borrowed = runningDeal(lent);
+        borrowed.setDealType(ListingType.LEND);
+        deals.update(borrowed);
+
+        Review review = new Review();
+        review.setSellerId(seller.getId());
+        review.setSellerUsername(seller.getUsername());
+        review.setBuyerId(buyer.getId());
+        review.setBuyerUsername(buyer.getUsername());
+        review.setDealId(sold.getId());
+        review.setListingTitle(bought.getTitle());
+        review.setRating(4);
+        review.setComment("As described.");
+        reviews.insert(review);
+
+        // Expected: 3.5.3, the screens filter through the service rather than the repository (4.1)
+        DealService dealsRead = context.dealService();
+        assertEquals(1, dealsRead.filtered(ListingType.SELL, null, null, null, null, null, null).size());
+        assertEquals(1, dealsRead.filtered(null, DealStatus.IN_PROGRESS, null, null, null, null,
+                "Textbook").size(), "the keyword reaches the title through the forwarding");
+        assertEquals(2, dealsRead.filtered(null, null, buyer.getId(), null, null, null, null).size(),
+                "a null id in the other slots means any");
+
+        // Expected: 3.5.5, a review is read from the deal it belongs to, and only from that one
+        assertEquals(1, context.reviewService().forDeal(sold.getId()).size());
+        assertEquals(0, context.reviewService().forDeal(borrowed.getId()).size(),
+                "the other deal carries no review");
+        assertTrue(context.reviewService().forDeal(null).isEmpty(),
+                "no id is answered without a query");
+    }
+
+    @Test
     @DisplayName("Changing a deal status stamps the trade and appends exactly one transition")
     void recordStatus_movesTheDealAndKeepsItsHistory() {
         // Input

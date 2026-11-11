@@ -196,6 +196,13 @@ public final class ReviewService {
         return reviews.getReviewsWrittenByBuyerId(buyerId);
     }
 
+    /* 3.5.5 The review a deal carries, for the record the All Deals screen opens. A read with no rule of
+     * its own: hidden reviews are included (BR-28), and a null id is answered with an empty list by the
+     * repository rather than by a check here. */
+    public List<Review> forDeal(String dealId) {
+        return reviews.getReviewsForDealId(dealId);
+    }
+
     /**
      * The multi-condition filter of 3.8 (1.2.12); every argument is optional.
      *

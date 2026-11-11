@@ -115,9 +115,17 @@ public final class JdbcDealRepository extends JdbcRepository implements DealRepo
             and(where, "substr(created_at, 1, 10) <= ?");
             params.add(to.toString());
         }
+        /* 3.5.3 The keyword covers the title and both usernames (UC-A3 3.1.2). The three columns are
+         * one condition inside one pair of brackets, not three separate and(...) calls: three calls
+         * would combine with the other filters as OR and return rows the user excluded. The columns
+         * are the *_username text rather than the ids, so a deal stays searchable by the name it was
+         * traded under after the account is gone (BR-27). */
         String pattern = contains(keyword);
         if (pattern != null) {
-            and(where, "lower(listing_title) LIKE ?");
+            and(where, "(lower(listing_title) LIKE ? OR lower(buyer_username) LIKE ?"
+                    + " OR lower(seller_username) LIKE ?)");
+            params.add(pattern);
+            params.add(pattern);
             params.add(pattern);
         }
         return query("SELECT " + COLUMNS + " FROM deals" + where + " ORDER BY created_at DESC",
