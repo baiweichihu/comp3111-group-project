@@ -26,8 +26,8 @@ task_id,activity,owner,start_date,end_date,duration_days,status
 3.8,,,,,
 9.0,Data Layer Refactor (SQLite + repository),Linfeng,2026-11-04,2026-11-05,2,Done
 MILESTONE-1,Activity 1 submitted,,,,,
-MILESTONE-2,Integration complete,,2026-11-15,2026-11-15,1,
-MILESTONE-3,Final submission,,2026-11-16,2026-11-16,1,
+MILESTONE-2,Integration complete,,,,,
+MILESTONE-3,Final submission,,,,,
 ,,,,,
 ,,,,,
 ,,,,,
