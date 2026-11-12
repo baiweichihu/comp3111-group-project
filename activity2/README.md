@@ -41,18 +41,19 @@ A single still cannot show more than one step, so:
 
 ### Timeline
 
-The deadline is **16 November 2026, 18:00**. That leaves three working weeks.
+The deadline is **26 November 2026, 23:59**. That leaves four working weeks.
 
 | Week | Dates | Focus |
 |---|---|---|
 | Week 1 | Wed 28 Oct – Sun 1 Nov | Sprint planning, backlog fixed, implementation starts |
 | Week 2 | Mon 2 Nov – Sun 8 Nov | Implementation continues, mid-sprint review |
 | Week 3 | Mon 9 Nov – Sun 15 Nov | Integration, tests, coverage, documentation assembly |
-| Final day | Mon 16 Nov, until 18:00 | Zip, final checks, Canvas submission |
+| Week 4 | Mon 16 Nov – Sun 22 Nov | Integration, tests and coverage continue; documentation assembly |
+| Final days | Mon 23 Nov – Thu 26 Nov, until 23:59 | Zip, final checks, Canvas submission |
 
 ### One sprint only
 
-This phase is a **single sprint**, running from 28 October 2026 to the submission on 16 November 2026. The course template and the task sheet call it **Sprint 2**, so keep that name — we do not need a Sprint 1 document, and the backlog, the burn-down chart and the Gantt chart all describe this one sprint.
+This phase is a **single sprint**, running from 28 October 2026 to the submission on 26 November 2026. The course template and the task sheet call it **Sprint 2**, so keep that name — we do not need a Sprint 1 document, and the backlog, the burn-down chart and the Gantt chart all describe this one sprint.
 
 ### Backlog
 
@@ -82,7 +83,7 @@ In the spreadsheet: `A1` is `Sprint Tasks (Sprint Backlog)` with one task per ro
 Practical points:
 
 - Update it **once a week on a fixed day**, from the real state of the work. Do not fill it in at the end: a line that only drops on the last day is obviously backfilled.
-- Add a second series for the **ideal line** (from the initial total hours straight down to zero on 16 November) so the actual line can be judged against a plan.
+- Add a second series for the **ideal line** (from the initial total hours straight down to zero on 26 November) so the actual line can be judged against a plan.
 
 ### Gantt chart
 
@@ -178,18 +179,19 @@ COMP 3111 F2026 的 Activity 2 分两部分。**文档部分**是一份由组长
 
 ### 时间轴
 
-截止时间是 **2026 年 11 月 16 日 18:00**，可用时间只有三周。
+截止时间是 **2026 年 11 月 26 日 23:59**，可用时间只有四周。
 
 | 周次 | 日期 | 重点 |
 |---|---|---|
 | Week 1 | 10 月 28 日（周三）– 11 月 1 日（周日） | Sprint 规划、backlog 定稿、开始实现 |
 | Week 2 | 11 月 2 日 – 11 月 8 日 | 继续实现、中期检查 |
 | Week 3 | 11 月 9 日 – 11 月 15 日 | 联调、测试与覆盖率、文档整合 |
-| 最后一天 | 11 月 16 日 18:00 前 | 打包 ZIP、终检、Canvas 提交 |
+| Week 4 | 11 月 16 日 – 11 月 22 日 | 继续联调、测试与覆盖率，文档整合 |
+| 最后几天 | 11 月 23 日 – 11 月 26 日，23:59 前 | 打包 ZIP、终检、Canvas 提交 |
 
 ### 只有一个 Sprint
 
-这一阶段是**一个 Sprint**，从 2026 年 10 月 28 日到 11 月 16 日提交。课程模板与任务书都称它为 **Sprint 2**，沿用这个名字即可 —— 我们不需要写 Sprint 1 的文档，backlog、燃尽图、甘特图描述的都是这一个 Sprint。
+这一阶段是**一个 Sprint**，从 2026 年 10 月 28 日到 11 月 26 日提交。课程模板与任务书都称它为 **Sprint 2**，沿用这个名字即可 —— 我们不需要写 Sprint 1 的文档，backlog、燃尽图、甘特图描述的都是这一个 Sprint。
 
 ### Backlog
 
@@ -219,7 +221,7 @@ COMP 3111 F2026 的 Activity 2 分两部分。**文档部分**是一份由组长
 几个实操要点：
 
 - **每周固定一天更新一次**，填真实状态。不要最后补填 —— 只在最后一天下降的曲线一眼就能看出是事后编的。
-- 再加一条**理想线**（从起始总工时直线降到 11 月 16 日的 0）作为第二个序列，实际线才有对照。
+- 再加一条**理想线**（从起始总工时直线降到 11 月 26 日的 0）作为第二个序列，实际线才有对照。
 
 ### 甘特图
 
