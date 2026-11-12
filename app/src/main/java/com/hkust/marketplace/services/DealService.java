@@ -4,9 +4,11 @@ import com.hkust.marketplace.db.Database;
 import com.hkust.marketplace.models.Deal;
 import com.hkust.marketplace.models.DealStatus;
 import com.hkust.marketplace.models.DealStatusChange;
+import com.hkust.marketplace.models.ListingType;
 import com.hkust.marketplace.repository.DealRepository;
 import com.hkust.marketplace.repository.DealStatusHistoryRepository;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -70,6 +72,16 @@ public final class DealService {
      */
     public List<Deal> forListing(String listingId) {
         return deals.getDealsForListingId(listingId);
+    }
+
+    /* 3.5.3 The screens filter through this method rather than through the repository, so that the
+     * layer boundary of 4.1 holds and the conditions stay testable without JavaFX. Every argument is
+     * optional: a null means "any", and buyerId / sellerId are account identifiers, not usernames —
+     * the controller turns what the user typed into an id first. There is no refusal branch, since a
+     * combination that matches nothing is an empty list rather than an error (UC-A3 3.1.2). */
+    public List<Deal> filtered(ListingType type, DealStatus status, String buyerId, String sellerId,
+                               LocalDate from, LocalDate to, String keyword) {
+        return deals.getDealsFiltered(type, status, buyerId, sellerId, from, to, keyword);
     }
 
     /**

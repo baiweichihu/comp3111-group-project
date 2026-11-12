@@ -312,6 +312,17 @@ class RepositoryTest {
 
         // Expected: the keyword matches the title case-insensitively
         assertEquals(1, deals.getDealsFiltered(null, null, null, null, null, null, "calculus").size());
+        // Expected: the keyword covers both usernames too, case-insensitively (UC-A3 3.1.2). The two
+        // deals of this buyer come back from one name, so the filter reads the text rather than the id.
+        assertEquals(2, deals.getDealsFiltered(null, null, null, null, null, null,
+                buyer.getUsername().toUpperCase()).size(),
+                "a buyer name matches that buyer's deals whatever the case");
+        assertEquals(3, deals.getDealsFiltered(null, null, null, null, null, null,
+                seller.getUsername()).size(),
+                "the seller holds all three deals");
+        assertEquals(1, deals.getDealsFiltered(ListingType.GIVEAWAY, null, null, null, null, null,
+                "someone").size(),
+                "the keyword is ANDed with the other conditions, not ORed");
 
         // Expected: 9.3.10, both ends of the range include the whole calendar day, so a deal struck
         // at 23:30 on the closing day is not dropped by comparing it to a bare date

@@ -73,6 +73,16 @@ public final class JdbcReviewRepository extends JdbcRepository implements Review
                 + " ORDER BY created_at DESC", JdbcReviewRepository::map, buyerId);
     }
 
+    /* 3.5.5 No hidden = 0 here: the administrator sees hidden reviews too (BR-28). deal_id carries no
+     * index; the table is small enough that a scan is cheaper than the migration it would take. */
+    @Override
+    public List<Review> getReviewsForDealId(String dealId) {
+        if (dealId == null) {
+            return new ArrayList<>();
+        }
+        return query("SELECT " + COLUMNS + " FROM reviews WHERE deal_id = ?"
+                + " ORDER BY created_at DESC", JdbcReviewRepository::map, dealId);
+    }
     @Override
     public List<Review> getReviewsFiltered(String sellerId, String buyerId, Integer rating,
                                            LocalDate from, LocalDate to) {

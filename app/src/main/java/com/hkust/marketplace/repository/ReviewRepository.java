@@ -29,6 +29,12 @@ public interface ReviewRepository {
     /** The reviews an account wrote as a buyer (3.3.4). */
     List<Review> getReviewsWrittenByBuyerId(String buyerId);
 
+    /* 3.5.5 The review a deal carries, for the record the All Deals screen opens. A list rather than an
+     * Optional: deal_id has no unique index, so a second review must not be dropped silently. Hidden
+     * reviews are included, which is the same reading as receivedBySeller (BR-28); the hidden = 0 of
+     * getReviewsForSellerId belongs to the seller pages and not here. */
+    List<Review> getReviewsForDealId(String dealId);
+
     /**
      * The multi-condition filter of 3.8 (1.2.12). Every argument is optional and combined with AND;
      * hidden reviews are included.
