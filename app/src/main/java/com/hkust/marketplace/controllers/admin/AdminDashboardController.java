@@ -104,7 +104,8 @@ public class AdminDashboardController {
     @FXML private StackPane contentPane;
     @FXML private Label pageTitle;
     @FXML private Label welcomeLabel;
-    @FXML private Button btnReview, btnAllListings, btnUsers, btnDeals, btnRatings, btnNotifications, btnProfile;
+    @FXML private Button btnReview, btnAllListings, btnUsers, btnDeals, btnRatings, btnNotifications,
+            btnReports, btnProfile;
 
     private Button currentActiveBtn;
 
@@ -152,6 +153,9 @@ public class AdminDashboardController {
                     "The database is not connected. Restart the application."));
             return;
         }
+        /* 3.9.8 The badge is filled from the database here, so it is right before the queue is ever
+         * opened. */
+        refreshReportBadge();
         showReview();
     }
 
@@ -2649,6 +2653,270 @@ public class AdminDashboardController {
         ScrollPane scroll = new ScrollPane(root);
         scroll.setFitToWidth(true);
         contentPane.getChildren().add(scroll);
+    }
+
+    /* 3.9.1 / 3.9.2 UC-A3 OPEN REPORTS: the queue lists the OPEN reports only, oldest first as the
+     * repository returns them. Both decisions run through ReportService, which owns the state move
+     * (OPEN to DISMISSED, or OPEN to ACTIONED together with the takedown). */
+    @FXML
+    private void showReports() {
+        setActive(btnReports, "Reported Listings");
+        contentPane.getChildren().clear();
+
+        VBox root = new VBox(10);
+        root.setPadding(new Insets(4));
+
+        List<ListingReport> queue = reportService.openReports();
+        if (queue.isEmpty()) {
+            /* 3.9.2 A1: this page has no filter, so an empty queue is the only empty state there is. */
+            Label empty = new Label("No open reports.");
+            empty.getStyleClass().add("subtitle-label");
+            root.getChildren().add(empty);
+        } else {
+            for (ListingReport report : queue) {
+                root.getChildren().add(reportRow(report));
+            }
+        }
+
+        ScrollPane scroll = new ScrollPane(root);
+        scroll.setFitToWidth(true);
+        contentPane.getChildren().add(scroll);
+
+        /* 3.9.8 The count changes with a decision, and the reloaded page keeps the label in step. */
+        refreshReportBadge();
+    }
+
+    /* 3.9.2 One row per open report, carrying the fields of UC-A3 step 3.3.1 and the three actions.
+     * The report is a snapshot taken when the page was built; a decision on a stale copy is refused
+     * by the service and explained by reportDecisionRefused. */
+    private HBox reportRow(ListingReport report) {
+        HBox row = new HBox(12);
+        row.getStyleClass().add("card");
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(12));
+
+        VBox info = new VBox(4);
+        HBox.setHgrow(info, Priority.ALWAYS);
+
+        Label title = new Label(report.getListingTitle() == null ? "-" : report.getListingTitle());
+        title.setStyle("-fx-font-weight: bold;");
+
+        Label meta = new Label("By @" + report.getBuyerUsername()
+                + " · seller @" + report.getSellerUsername()
+                + " · " + formatDateTime(report.getCreatedAt())
+                + " · listing " + listingStatusText(report)
+                + " · " + otherOpenReportsOnSameListing(report) + " other open report(s)");
+        meta.setStyle(META_STYLE);
+        meta.setWrapText(true);
+
+        Label reason = new Label(report.getReason() == null ? "-" : report.getReason());
+        reason.setWrapText(true);
+        reason.setStyle(META_STYLE);
+
+        info.getChildren().addAll(title, meta, reason);
+
+        Button details = new Button("Details");
+        details.getStyleClass().addAll("btn-outline", "btn-sm");
+        details.setOnAction(e -> showReportDetails(report));
+
+        Button dismiss = new Button("Dismiss");
+        dismiss.getStyleClass().addAll("btn-outline", "btn-sm");
+        dismiss.setOnAction(e -> dismissReport(report));
+
+        /* 3.9.6 Greyed by canTakeDownReportedListing, with a tooltip saying why, so a disabled control
+         * does not look like a broken one. */
+        Button takeDown = new Button("Take Down");
+        takeDown.getStyleClass().addAll("btn-outline", "btn-sm");
+        boolean canTakeDown = canTakeDownReportedListing(report);
+        takeDown.setDisable(!canTakeDown);
+        if (!canTakeDown) {
+            takeDown.setTooltip(new Tooltip(
+                    "Only a live listing can be taken down; dismiss the report instead."));
+        }
+        takeDown.setOnAction(e -> takeDownReport(report));
+
+        HBox actions = new HBox(8, details, dismiss, takeDown);
+        actions.setAlignment(Pos.CENTER_RIGHT);
+
+        row.getChildren().addAll(info, actions);
+        return row;
+    }
+
+    /* 3.9.8 The open report count on the sidebar entry; zero prints no number at all, so the label
+     * does not carry a permanent "(0)". Called from initialize and from showReports, which is enough
+     * while this screen is the only place a report is decided. */
+    private void refreshReportBadge() {
+        if (btnReports == null || reportService == null) {
+            return;
+        }
+        long open = reportService.countOpen();
+        btnReports.setText(open > 0 ? "  Reports (" + open + ")" : "  Reports");
+    }
+
+    /* 3.9.2 The listing's current status. A report outlives the listing it names, so a deleted one
+     * reads "deleted" rather than a dash, which would look like a field that failed to load. */
+    private String listingStatusText(ListingReport report) {
+        Optional<Listing> listing = listingService.find(report.getListingId());
+        return listing.isEmpty() ? "deleted" : listing.get().getStatusDisplay();
+    }
+
+    /* 3.9.2 How many other open reports name the same listing: one complaint against an item, or
+     * several, which is what makes a takedown the likelier decision. The report being printed is
+     * excluded by id, because every read builds new objects. */
+    private int otherOpenReportsOnSameListing(ListingReport report) {
+        return (int) reportService.forListing(report.getListingId()).stream()
+                .filter(other -> other.getStatus() == ListingReportStatus.OPEN)
+                .filter(other -> !other.getId().equals(report.getId()))
+                .count();
+    }
+
+    /* 3.9.3 UC-A3 step 3.3.2: the listing as a buyer sees it, the report in full, every earlier
+     * report about the same listing with its outcome, and the seller's standing. Read only -- the two
+     * decisions have entry points of their own. */
+    private void showReportDetails(ListingReport report) {
+        VBox body = new VBox(10);
+
+        Optional<Listing> found = listingService.find(report.getListingId());
+        if (found.isEmpty()) {
+            body.getChildren().add(section("Listing", List.of(
+                    "This listing has been deleted. The report kept its title, '"
+                            + report.getListingTitle() + "', and its seller, @"
+                            + report.getSellerUsername() + ".")));
+        } else {
+            Listing listing = found.get();
+            GridPane fields = new GridPane();
+            fields.setHgap(12);
+            fields.setVgap(6);
+            int row = 0;
+            addField(fields, row++, "Title", listing.getTitle());
+            addField(fields, row++, "Seller",
+                    listing.getSellerFullName() + " (@" + listing.getSellerUsername() + ")");
+            addField(fields, row++, "Category", listing.getCategory());
+            addField(fields, row++, "Type", listing.getTypeDisplay());
+            addField(fields, row++, "Condition", listing.getCondition());
+            addField(fields, row++, "Price", listing.getPriceDisplay());
+            addField(fields, row++, "Lending days",
+                    listing.getLendingDays() == null ? "-" : listing.getLendingDays() + " day(s)");
+            addField(fields, row++, "Meet-up", listing.getMeetupLocation());
+            addField(fields, row++, "Status", listing.getStatusDisplay());
+            addField(fields, row++, "Posted", formatDateTime(listing.getPostedAt()));
+            addField(fields, row, "Description", listing.getDescription());
+            body.getChildren().addAll(fields, photoStrip(listing.getPhotoPaths()));
+        }
+
+        body.getChildren().add(section("Report",
+                List.of("@" + report.getBuyerUsername() + " · " + formatDateTime(report.getCreatedAt())
+                                + " · " + report.getStatusDisplay(),
+                        report.getReason() == null ? "-" : report.getReason())));
+
+        /* The full history of the listing, not only the open ones: an administrator deciding the
+         * current report has to see how the earlier complaints were settled. */
+        List<String> history = new ArrayList<>();
+        for (ListingReport other : reportService.forListing(report.getListingId())) {
+            String line = "@" + other.getBuyerUsername() + " · " + other.getStatusDisplay()
+                    + " · reported " + formatDateTime(other.getCreatedAt())
+                    + (other.getId().equals(report.getId()) ? " (this report)" : "");
+            if (other.getHandledBy() != null) {
+                line += " · handled by @" + other.getHandledBy()
+                        + " on " + formatDateTime(other.getHandledAt());
+            }
+            history.add(line);
+        }
+        body.getChildren().add(section("History of this listing", history));
+
+        List<String> standing = new ArrayList<>();
+        Optional<User> seller = userService.find(report.getSellerUsername());
+        if (seller.isEmpty()) {
+            standing.add("The seller's account no longer exists.");
+        } else {
+            User account = seller.get();
+            standing.add(account.getRatingCount() == 0
+                    ? "No rating yet"
+                    : "Average " + plainNumber(account.getAverageRating()) + " from "
+                            + account.getRatingCount() + " rating(s)");
+            int hidden = reviewService.receivedBySeller(account.getId()).size() - account.getRatingCount();
+            if (hidden > 0) {
+                standing.add(hidden + " review(s) hidden from the seller's page");
+            }
+        }
+        body.getChildren().add(section("Seller rating", standing));
+
+        showDialog("Report Details", report.getListingTitle(), body);
+    }
+
+    /* 3.9.6 UC-A3 A6: only a live, reserved or lent listing can be taken down; on anything else the
+     * button stays disabled and Dismiss is the only decision. ListingService.takeDown runs the same
+     * test, which is what refuses a state that changed after this page was built. */
+    private boolean canTakeDownReportedListing(ListingReport report) {
+        Optional<Listing> listing = listingService.find(report.getListingId());
+        return listing.isPresent() && ListingService.canBeTakenDown(listing.get().getStatus());
+    }
+
+    /* 3.9.4 UC-A3 step 3.3.3: dismissing takes no written reason and leaves the listing untouched
+     * (BR-29); ReportService records who decided and tells the buyer. */
+    private void dismissReport(ListingReport report) {
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                "The listing stays as it is, and the buyer who filed the report is told the outcome.",
+                ButtonType.OK, ButtonType.CANCEL);
+        confirm.setHeaderText("Dismiss the report about '" + report.getListingTitle() + "'?");
+        confirm.initOwner(ownerWindow());
+        Optional<ButtonType> answer = confirm.showAndWait();
+        if (answer.isEmpty() || answer.get() != ButtonType.OK) {
+            return;
+        }
+
+        ServiceResult result = reportService.dismiss(report.getId(), currentAdminUsername());
+        if (!result.isSuccess()) {
+            reportDecisionRefused(report, result);
+            return;
+        }
+        showReports();
+    }
+
+    /* 3.9.5 UC-A3 step 3.3.4: the reason comes from the same dialog the takedown of 3.7.7 uses
+     * (BR-19), and ListingService settles the listing together with every open report about it in a
+     * single transaction, which is what BR-29 asks for. */
+    private void takeDownReport(ListingReport report) {
+        Optional<String> reason = DialogService.promptReason(ownerWindow(), "Take Down Reported Listing",
+                "Reason for taking down '" + report.getListingTitle() + "'", MAX_REASON_LENGTH);
+        if (reason.isEmpty()) {
+            return;
+        }
+
+        ServiceResult result = reportService.takeDownReported(report.getId(), reason.get(),
+                currentAdminUsername());
+        if (!result.isSuccess()) {
+            reportDecisionRefused(report, result);
+            return;
+        }
+        new Alert(Alert.AlertType.INFORMATION,
+                "The listing was taken down. Every open report about it is now actioned.").showAndWait();
+        showReports();
+    }
+
+    /* 3.9.7 UC-A3 A5: a decision that lost the race names who decided and what the outcome was,
+     * rather than repeating the service's refusal. The queue is reloaded on every branch, so the page
+     * never keeps showing a report that is already closed. */
+    private void reportDecisionRefused(ListingReport report, ServiceResult result) {
+        Optional<ListingReport> current = reportService.find(report.getId());
+        Alert alert;
+        if (current.isEmpty()) {
+            alert = new Alert(Alert.AlertType.ERROR, "Report " + report.getId()
+                    + " is no longer on the queue. It has been refreshed.");
+            alert.setHeaderText("This report cannot be found.");
+        } else if (current.get().getStatus() != ListingReportStatus.OPEN) {
+            ListingReport latest = current.get();
+            alert = new Alert(Alert.AlertType.WARNING, "It was "
+                    + latest.getStatusDisplay().toLowerCase() + " by "
+                    + (latest.getHandledBy() == null ? "another administrator" : latest.getHandledBy())
+                    + " on " + formatDateTime(latest.getHandledAt()) + ".");
+            alert.setHeaderText("This report has already been decided.");
+        } else {
+            alert = new Alert(Alert.AlertType.WARNING, String.join("\n", result.getMessages()));
+        }
+        alert.initOwner(ownerWindow());
+        alert.showAndWait();
+        showReports();
     }
 
     /* 3.4 The administrator's own profile: the name, a read-only username and the three-field
