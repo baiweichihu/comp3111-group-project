@@ -106,6 +106,17 @@ public class AdminDashboardController {
     private static final String ALL_NOTIFICATION_CATEGORIES = "All categories";
     private String notificationCategoryFilter = ALL_NOTIFICATION_CATEGORIES;
 
+    /* 3.8.2 The four filters of the rating list, kept as fields for the reason 3.5.3 gives: a change
+     * redraws the rows only, so the caret stays in the username box. A null date means that end of
+     * the range is open. */
+    private static final String ALL_RATING_SCORES = "All scores";
+
+    private String ratingSellerFilter = "";
+    private String ratingBuyerFilter = "";
+    private String ratingScoreFilter = ALL_RATING_SCORES;
+    private LocalDate ratingFromFilter;
+    private LocalDate ratingToFilter;
+
     @FXML private StackPane contentPane;
     @FXML private Label pageTitle;
     @FXML private Label welcomeLabel;
@@ -2565,58 +2576,324 @@ public class AdminDashboardController {
 
 
 
+    /* 3.8 UC-A3 ALL RATINGS: every review on the platform, hidden ones included (BR-28), with the
+     * filters of step 3.2.2, the detail of step 3.2.4 and the two decisions of step 3.2.5.
+     *
+     * A change of filter redraws the rows only, the shape 3.5.3 uses, so typing in a username box
+     * does not rebuild the box under the caret. A decision goes through showRatings, which rebuilds
+     * the page from the stored filter fields. */
+
     @FXML
     private void showRatings() {
         setActive(btnRatings, "Seller Ratings Overview");
         contentPane.getChildren().clear();
 
-        VBox root = new VBox(12);
+        /* The sidebar stays clickable when the assembly failed, so every page guards its own
+         * services; otherwise the first click after a failed start is a NullPointerException. */
+        if (reviewService == null) {
+            contentPane.getChildren().setAll(new Label(
+                    "The database is not connected. Restart the application."));
+            return;
+        }
+
+        VBox root = new VBox(10);
         root.setPadding(new Insets(4));
 
-        HBox filters = new HBox(10);
-        TextField userFilter = new TextField();
-        userFilter.setPromptText("Filter by seller...");
-        ComboBox<String> scoreFilter = new ComboBox<>(FXCollections.observableArrayList(
-                "All scores", "5 stars", "4 stars", "3 stars", "2 stars", "1 star"));
-        scoreFilter.getSelectionModel().selectFirst();
-        filters.getChildren().addAll(userFilter, scoreFilter);
-        root.getChildren().add(filters);
+        Label emptyLabel = new Label();
+        emptyLabel.getStyleClass().add("subtitle-label");
+        emptyLabel.setWrapText(true);
+        emptyLabel.setVisible(false);
+        emptyLabel.setManaged(false);
 
-        /* 3.8 Every review, hidden ones included: the administrator has to be able to see what was
-         * hidden in order to restore it (BR-28). */
-        for (Review r : reviewService.allReviews()) {
-            HBox row = new HBox(12);
-            row.getStyleClass().add("card");
-            row.setAlignment(Pos.CENTER_LEFT);
-            row.setPadding(new Insets(12));
+        VBox listBox = new VBox(8);
 
-            VBox info = new VBox(4);
-            HBox.setHgrow(info, Priority.ALWAYS);
-            Label stars = new Label("★".repeat(r.getRating()) + "☆".repeat(5 - r.getRating()) +
-                    "  @" + r.getSellerUsername() + " by @" + r.getBuyerUsername());
-            stars.setStyle("-fx-font-weight: bold;");
-            Label comment = new Label(r.getComment());
-            comment.setWrapText(true);
-            comment.setStyle("-fx-text-fill: #5a5a7a;");
-            info.getChildren().addAll(stars, comment);
+        root.getChildren().addAll(buildRatingFilterBar(() -> refreshRatingList(listBox, emptyLabel)),
+                emptyLabel, listBox);
 
-            Button hide = new Button(r.isHidden() ? "Unhide" : "Hide");
-            hide.getStyleClass().addAll("btn-outline", "btn-sm");
-            hide.setOnAction(e -> toggleReviewVisibility(r));
-            row.getChildren().addAll(info, hide);
-            root.getChildren().add(row);
-        }
         ScrollPane scroll = new ScrollPane(root);
         scroll.setFitToWidth(true);
         contentPane.getChildren().add(scroll);
+
+        refreshRatingList(listBox, emptyLabel);
     }
 
-    /* 3.8 BR-28 / BR-19: hiding needs a reason, which both parties are told; restoring needs none.
-     * Either way ReviewService recalculates the seller's average, so the figure on the user list
-     * changes with the flag here and is never left counting a hidden review. */
+    /* 3.8.2 UC-A3 step 3.2.2: seller, buyer, score and a date range, combined with AND. ReviewService
+     * takes ids, so a typed username is resolved first; a name that matches no account keeps no row
+     * rather than falling through as "no filter". */
+    private List<Review> filteredRatings() {
+        String sellerId = null;
+        String buyerId = null;
+        if (hasText(ratingSellerFilter)) {
+            Optional<User> seller = userService.find(usernameOnly(ratingSellerFilter));
+            if (seller.isEmpty()) {
+                return List.of();
+            }
+            sellerId = seller.get().getId();
+        }
+        if (hasText(ratingBuyerFilter)) {
+            Optional<User> buyer = userService.find(usernameOnly(ratingBuyerFilter));
+            if (buyer.isEmpty()) {
+                return List.of();
+            }
+            buyerId = buyer.get().getId();
+        }
+        return reviewService.filtered(sellerId, buyerId, ratingScore(), ratingFromFilter, ratingToFilter);
+    }
+
+    private FlowPane buildRatingFilterBar(Runnable onFilterChanged) {
+        FlowPane bar = new FlowPane(10, 8);
+        bar.setAlignment(Pos.CENTER_LEFT);
+        bar.setPadding(new Insets(0, 4, 8, 4));
+
+        /* The hint goes into the prompt, not into the constructor, which would put the sentence in as
+         * text the user has to delete before typing. */
+        TextField sellerField = new TextField(ratingSellerFilter);
+        sellerField.setPromptText("Seller username");
+        sellerField.setPrefWidth(140);
+        sellerField.textProperty().addListener((obs, oldValue, newValue) -> {
+            ratingSellerFilter = newValue == null ? "" : newValue;
+            onFilterChanged.run();
+        });
+
+        TextField buyerField = new TextField(ratingBuyerFilter);
+        buyerField.setPromptText("Buyer username");
+        buyerField.setPrefWidth(140);
+        buyerField.textProperty().addListener((obs, oldValue, newValue) -> {
+            ratingBuyerFilter = newValue == null ? "" : newValue;
+            onFilterChanged.run();
+        });
+
+        ComboBox<String> scoreBox = new ComboBox<>(FXCollections.observableArrayList(
+                ALL_RATING_SCORES, "5 stars", "4 stars", "3 stars", "2 stars", "1 star"));
+        scoreBox.setValue(ratingScoreFilter);
+        scoreBox.setPrefWidth(120);
+        scoreBox.valueProperty().addListener((obs, oldValue, newValue) -> {
+            ratingScoreFilter = newValue == null ? ALL_RATING_SCORES : newValue;
+            onFilterChanged.run();
+        });
+
+        /* Each end covers the whole calendar day (9.3.10), and clearing a picker writes null back so
+         * the box never looks empty while the query still carries a range the user cannot see. */
+        DatePicker fromPicker = new DatePicker(ratingFromFilter);
+        fromPicker.setPromptText("From");
+        fromPicker.setPrefWidth(140);
+        fromPicker.valueProperty().addListener((obs, oldValue, newValue) -> {
+            ratingFromFilter = newValue;
+            onFilterChanged.run();
+        });
+
+        DatePicker toPicker = new DatePicker(ratingToFilter);
+        toPicker.setPromptText("To");
+        toPicker.setPrefWidth(140);
+        toPicker.valueProperty().addListener((obs, oldValue, newValue) -> {
+            ratingToFilter = newValue;
+            onFilterChanged.run();
+        });
+
+        /* A picker cannot be emptied from the keyboard, so without this button one wrong date would
+         * narrow the list until the application restarts. */
+        Button clear = new Button("Clear filters");
+        clear.getStyleClass().addAll("btn-outline", "btn-sm");
+        clear.setOnAction(e -> {
+            ratingSellerFilter = "";
+            ratingBuyerFilter = "";
+            ratingScoreFilter = ALL_RATING_SCORES;
+            ratingFromFilter = null;
+            ratingToFilter = null;
+            showRatings();
+        });
+
+        bar.getChildren().addAll(sellerField, buyerField, scoreBox, fromPicker, toPicker, clear);
+        return bar;
+    }
+
+    /* 3.8.1 / 3.8.7 UC-A3 step 3.2.1 with the two empty states of A1 and A2. A platform with no review
+     * at all gets A1's wording even when a filter is set, because the filter is not why the list is
+     * empty; only a list that has rows elsewhere gets A2, which echoes the criteria back. */
+    private void refreshRatingList(VBox listBox, Label emptyLabel) {
+        listBox.getChildren().clear();
+        emptyLabel.setVisible(false);
+        emptyLabel.setManaged(false);
+
+        List<Review> reviews = filteredRatings();
+        if (!reviews.isEmpty()) {
+            for (Review review : reviews) {
+                listBox.getChildren().add(ratingRow(review));
+            }
+            return;
+        }
+
+        int total = reviewService.allReviews().size();
+        if (!hasRatingFilter() || total == 0) {
+            emptyLabel.setText("No rating has been given yet.");
+        } else {
+            emptyLabel.setText("No rating matches these filters — " + ratingFilterDescription()
+                    + ". Clear the filters to see all " + total + ".");
+        }
+        emptyLabel.setVisible(true);
+        emptyLabel.setManaged(true);
+    }
+
+    /* 3.8.1 UC-A3 step 3.2.1: seller, buyer, item, score, comment, date and, for a hidden review, who
+     * hid it, when and why. The decision is printed beside the flag rather than being carried by the
+     * button label, because BR-28 requires it to be attributable. */
+    private HBox ratingRow(Review review) {
+        HBox row = new HBox(12);
+        row.getStyleClass().add("card");
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(12));
+
+        VBox info = new VBox(4);
+        HBox.setHgrow(info, Priority.ALWAYS);
+
+        Label heading = new Label(starText(review.getRating()) + "  " + orDash(review.getListingTitle()));
+        heading.setStyle("-fx-font-weight: bold;");
+
+        Label comment = new Label(orDash(review.getComment()));
+        comment.setWrapText(true);
+        comment.setStyle("-fx-text-fill: #5a5a7a;");
+
+        Label people = new Label("@" + orDash(review.getSellerUsername()) + " ← @"
+                + orDash(review.getBuyerUsername()) + " · " + dateText(review.getCreatedAt() == null
+                        ? null : review.getCreatedAt().toLocalDate()));
+        people.setStyle("-fx-text-fill: #9aa0b0; -fx-font-size: 11px;");
+
+        info.getChildren().addAll(heading, comment, people);
+
+        if (review.isHidden()) {
+            Label hidden = new Label("Hidden by @" + orDash(review.getHiddenBy()) + " on "
+                    + formatDateTime(review.getHiddenAt()) + " — " + orDash(review.getHiddenReason()));
+            hidden.setWrapText(true);
+            hidden.setStyle("-fx-text-fill: #c62828; -fx-font-size: 11px;");
+            info.getChildren().add(hidden);
+        }
+
+        Button details = new Button("Details");
+        details.getStyleClass().addAll("btn-outline", "btn-sm");
+        details.setOnAction(e -> showRatingDetails(review));
+
+        /* 3.8.6 BR-20: one action button, labelled for the state the row was built in. */
+        Button action = new Button(review.isHidden() ? "Restore" : "Hide");
+        action.getStyleClass().addAll("btn-outline", "btn-sm");
+        action.setOnAction(e -> toggleReviewVisibility(review));
+
+        row.getChildren().addAll(info, details, action);
+        return row;
+    }
+
+    /* 3.8.3 UC-A3 step 3.2.4: the review in full, the deal it belongs to, the seller's average before
+     * and after the action this review would take, and the earlier moderation of that seller's
+     * reviews. Read only; the decision has its own button on the row. */
+    private void showRatingDetails(Review review) {
+        VBox body = new VBox(10);
+
+        GridPane fields = new GridPane();
+        fields.setHgap(12);
+        fields.setVgap(6);
+        int row = 0;
+        addField(fields, row++, "Rating",
+                starText(review.getRating()) + " (" + review.getRating() + "/5)");
+        addField(fields, row++, "Item", review.getListingTitle());
+        addField(fields, row++, "Seller", "@" + orDash(review.getSellerUsername()));
+        addField(fields, row++, "Buyer", "@" + orDash(review.getBuyerUsername()));
+        addField(fields, row++, "Date", formatDateTime(review.getCreatedAt()));
+        addField(fields, row++, "Comment", review.getComment());
+        addField(fields, row++, "Seller's reply", review.getSellerReply());
+        addField(fields, row, "Hidden", review.isHidden()
+                ? "Yes · by @" + orDash(review.getHiddenBy()) + " on "
+                        + formatDateTime(review.getHiddenAt()) + " · " + orDash(review.getHiddenReason())
+                : "No");
+        body.getChildren().add(fields);
+
+        /* A review may predate every deal, so the section says there is nothing to link to instead of
+         * staying empty. */
+        List<String> dealLines = new ArrayList<>();
+        Optional<Deal> deal = dealService.find(review.getDealId());
+        if (deal.isEmpty()) {
+            dealLines.add("This rating is not linked to a deal that is still stored.");
+        } else {
+            Deal found = deal.get();
+            dealLines.add(orDash(found.getListingTitle()) + " · "
+                    + DealCsv.typeText(found.getDealType()) + " · " + orDash(found.getStatusDisplay()));
+            dealLines.add("@" + orDash(found.getBuyerUsername()) + " from @"
+                    + orDash(found.getSellerUsername()) + " · opened "
+                    + formatDateTime(found.getCreatedAt()));
+        }
+        body.getChildren().add(section("Deal it belongs to", dealLines));
+
+        body.getChildren().add(section("Seller's average", sellerAverageLines(review)));
+
+        List<String> earlier = new ArrayList<>();
+        Optional<User> seller = userService.find(review.getSellerUsername());
+        if (seller.isPresent()) {
+            for (Review other : reviewService.receivedBySeller(seller.get().getId())) {
+                if (!other.isHidden()) {
+                    continue;
+                }
+                earlier.add(starText(other.getRating()) + " · hidden by @" + orDash(other.getHiddenBy())
+                        + " on " + formatDateTime(other.getHiddenAt())
+                        + " · " + orDash(other.getHiddenReason())
+                        + (other.getId().equals(review.getId()) ? " (this rating)" : ""));
+            }
+        }
+        if (earlier.isEmpty()) {
+            earlier.add("No rating of this seller has been hidden.");
+        }
+        body.getChildren().add(section("Earlier moderation of this seller's ratings", earlier));
+
+        showDialog("Rating Details", orDash(review.getListingTitle()), body);
+    }
+
+    /* 3.8.3 UC-A3 step 3.2.4: the figure the seller's page shows now, and the figure it would show
+     * after the decision this review would take. The "now" line reads the stored average, the same
+     * number the user list prints, so the detail cannot contradict the screen the administrator
+     * just came from; the stored figure counts visible reviews only (BR-28), which is why restoring
+     * adds this rating and hiding takes it away (3.8.8: nothing left reads as "No rating yet"). */
+    private List<String> sellerAverageLines(Review review) {
+        Optional<User> seller = userService.find(review.getSellerUsername());
+        if (seller.isEmpty()) {
+            return List.of("The seller's account no longer exists.");
+        }
+        User account = seller.get();
+        int count = account.getRatingCount();
+        double average = account.getAverageRating();
+
+        List<String> lines = new ArrayList<>();
+        lines.add(averageLine("Now", count, average));
+        if (review.isHidden()) {
+            lines.add(averageLine("After restoring", count + 1,
+                    (average * count + review.getRating()) / (count + 1)));
+        } else if (count <= 1) {
+            lines.add("After hiding: No rating yet");
+        } else {
+            lines.add(averageLine("After hiding", count - 1,
+                    (average * count - review.getRating()) / (count - 1)));
+        }
+        return lines;
+    }
+
+    private String averageLine(String label, int count, double average) {
+        return count == 0
+                ? label + ": No rating yet"
+                : label + ": " + plainNumber(average) + " from " + count + " rating(s)";
+    }
+
+    /* 3.8.4 / 3.8.5 BR-19, BR-20, BR-28: hiding needs a written reason and the reason dialog is also
+     * the confirmation; restoring needs no reason but does ask for confirmation, because it puts the
+     * review back on the seller's page. Either way ReviewService recalculates the seller's average,
+     * so the figure on the user list changes with the flag here. */
     private void toggleReviewVisibility(Review review) {
         ServiceResult result;
         if (review.isHidden()) {
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                    "The rating appears on the seller's page again, and the buyer and the seller are told.",
+                    ButtonType.OK, ButtonType.CANCEL);
+            confirm.setHeaderText("Restore this rating?");
+            confirm.initOwner(ownerWindow());
+            Optional<ButtonType> answer = confirm.showAndWait();
+            if (answer.isEmpty() || answer.get() != ButtonType.OK) {
+                return;
+            }
             result = reviewService.restore(review.getId(), currentAdminUsername());
         } else {
             Optional<String> reason = DialogService.promptReason(ownerWindow(), "Hide Rating",
@@ -2627,9 +2904,87 @@ public class AdminDashboardController {
             result = reviewService.hide(review.getId(), reason.get(), currentAdminUsername());
         }
         if (!result.isSuccess()) {
-            new Alert(Alert.AlertType.WARNING, String.join("\n", result.getMessages())).showAndWait();
+            reviewDecisionRefused(review, result);
+            return;
         }
         showRatings();
+    }
+
+    /* 3.8.9 UC-A3 A3: a decision that lost the race names the state the review is in now and says that
+     * nothing was stored, rather than repeating the service's refusal. The list is reloaded on every
+     * branch, so a row never keeps showing a flag that is already out of date. */
+    private void reviewDecisionRefused(Review review, ServiceResult result) {
+        Optional<Review> current = reviewService.find(review.getId());
+        Alert alert;
+        if (current.isEmpty()) {
+            alert = new Alert(Alert.AlertType.ERROR,
+                    "Rating " + review.getId() + " is no longer stored. The list has been refreshed.");
+            alert.setHeaderText("This rating cannot be found.");
+        } else if (current.get().isHidden() != review.isHidden()) {
+            Review latest = current.get();
+            String state = latest.isHidden()
+                    ? "hidden by @" + orDash(latest.getHiddenBy()) + " on "
+                            + formatDateTime(latest.getHiddenAt())
+                    : "visible";
+            alert = new Alert(Alert.AlertType.WARNING,
+                    "It is now " + state + ", and nothing has been stored.");
+            alert.setHeaderText("This rating has already been "
+                    + (latest.isHidden() ? "hidden" : "restored") + ".");
+        } else {
+            alert = new Alert(Alert.AlertType.WARNING, String.join("\n", result.getMessages()));
+        }
+        alert.initOwner(ownerWindow());
+        alert.showAndWait();
+        showRatings();
+    }
+
+    /* 3.8.2 The score labels are "5 stars" .. "1 star", so the leading character carries the value. */
+    private Integer ratingScore() {
+        if (!hasText(ratingScoreFilter) || ALL_RATING_SCORES.equals(ratingScoreFilter)) {
+            return null;
+        }
+        char first = ratingScoreFilter.charAt(0);
+        return Character.isDigit(first) ? first - '0' : null;
+    }
+
+    private boolean hasRatingFilter() {
+        return hasText(ratingSellerFilter) || hasText(ratingBuyerFilter)
+                || ratingScore() != null || ratingFromFilter != null || ratingToFilter != null;
+    }
+
+    private String ratingFilterDescription() {
+        List<String> parts = new ArrayList<>();
+        if (hasText(ratingSellerFilter)) {
+            parts.add("seller @" + usernameOnly(ratingSellerFilter));
+        }
+        if (hasText(ratingBuyerFilter)) {
+            parts.add("buyer @" + usernameOnly(ratingBuyerFilter));
+        }
+        if (ratingScore() != null) {
+            parts.add(ratingScoreFilter.toLowerCase());
+        }
+        if (ratingFromFilter != null) {
+            parts.add("from " + dateText(ratingFromFilter));
+        }
+        if (ratingToFilter != null) {
+            parts.add("to " + dateText(ratingToFilter));
+        }
+        return String.join(", ", parts);
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    /* A username may be typed with the @ the lists print, so it is stripped before the lookup. */
+    private static String usernameOnly(String value) {
+        String text = value == null ? "" : value.trim();
+        return text.startsWith("@") ? text.substring(1).trim() : text;
+    }
+
+    private static String starText(int rating) {
+        int stars = Math.max(0, Math.min(5, rating));
+        return "★".repeat(stars) + "☆".repeat(5 - stars);
     }
 
     /* 3.6 UC-C2 View Notifications: the board of the signed-in administrator, with the filter of
