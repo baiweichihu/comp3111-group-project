@@ -3,9 +3,13 @@ package com.hkust.marketplace;
 import com.hkust.marketplace.db.Database;
 import com.hkust.marketplace.db.SeedData;
 import com.hkust.marketplace.db.SchemaInitializer;
+import com.hkust.marketplace.models.Deal;
+import com.hkust.marketplace.models.DealStatus;
 import com.hkust.marketplace.models.Listing;
 import com.hkust.marketplace.models.ListingStatus;
+import com.hkust.marketplace.models.ListingType;
 import com.hkust.marketplace.models.Notification;
+import com.hkust.marketplace.models.Review;
 import com.hkust.marketplace.models.User;
 import com.hkust.marketplace.models.UserRole;
 import com.hkust.marketplace.repository.jdbc.JdbcListingRepository;
@@ -21,6 +25,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -29,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 // Start-up runs three steps before any screen appears: migrate, seed if empty, wire. Two of them
 // can go wrong silently:
 //   - seeding a database that already has accounts would duplicate the demo data on every start;
-//   - the identifiers the screenshots and the earlier notes refer to (U1..U5, L101..L105) depend on
+//   - the identifiers the screenshots and the earlier notes refer to (U1..U6, L101..L105) depend on
 //     the order of the inserts, not on the values, so a reordered seed renames every record.
 //
 // These tests use a file database in a temporary directory rather than an in-memory one, because
@@ -41,7 +46,7 @@ class SeedDataTest {
     Path directory;
 
     @Test
-    @DisplayName("Seeding twice leaves the same five accounts")
+    @DisplayName("Seeding twice leaves the same six accounts")
     void seedIfEmpty_doesNotDuplicateOnASecondStart() {
         // Input: a fresh file, migrated once
         try (Database database = openMigrated()) {
@@ -49,13 +54,13 @@ class SeedDataTest {
             SeedData.seedIfEmpty(database);
 
             // Expected
-            assertEquals(5, new JdbcUserRepository(database).getAllUsers().size());
+            assertEquals(6, new JdbcUserRepository(database).getAllUsers().size());
 
             // Action: what the second start does
             SeedData.seedIfEmpty(database);
 
             // Expected: unchanged
-            assertEquals(5, new JdbcUserRepository(database).getAllUsers().size());
+            assertEquals(6, new JdbcUserRepository(database).getAllUsers().size());
         }
     }
 
@@ -70,7 +75,7 @@ class SeedDataTest {
              * orders the rows its own way, so the check is on the set of identifiers and on the
              * account the seed writes first, not on the order of this list. */
             JdbcUserRepository users = new JdbcUserRepository(database);
-            assertEquals(Set.of("U1", "U2", "U3", "U4", "U5"),
+            assertEquals(Set.of("U1", "U2", "U3", "U4", "U5", "U6"),
                     users.getAllUsers().stream().map(User::getId).collect(Collectors.toSet()));
             assertEquals("U1", users.findByUsername("admin").orElseThrow().getId(),
                     "the administrator is the first account the seed writes");
@@ -119,6 +124,63 @@ class SeedDataTest {
             assertTrue(context.listingService().pendingListings().stream()
                             .anyMatch(l -> l.getStatus() == ListingStatus.PENDING_REVIEW),
                     "the admin has one submission to review on a fresh database");
+
+            context.stop();
+        }
+    }
+
+    @Test
+    @DisplayName("A fresh database already carries trades, a linked rating and open complaints")
+    void seedIfEmpty_writesTheDemoTradingData() {
+        // Input
+        try (Database database = openMigrated()) {
+            SeedData.seedIfEmpty(database);
+            AppContext context = AppContext.wire(database);
+
+            // Expected: one trade per status and per listing type, over three buyers and both
+            // sellers, so the filters of 3.5 have something to narrow by whichever way they are set
+            List<Deal> deals = context.dealService().allDeals();
+            assertEquals(5, deals.size());
+            assertEquals(Set.of(DealStatus.IN_PROGRESS, DealStatus.COMPLETED, DealStatus.RETURNED,
+                            DealStatus.CANCELLED),
+                    deals.stream().map(Deal::getStatus).collect(Collectors.toSet()));
+            assertEquals(Set.of(ListingType.SELL, ListingType.LEND, ListingType.GIVEAWAY),
+                    deals.stream().map(Deal::getDealType).collect(Collectors.toSet()));
+            assertEquals(3, deals.stream().map(Deal::getBuyerUsername).distinct().count(),
+                    "three buyers, so the filter is not a single name");
+            assertEquals(2, deals.stream().map(Deal::getSellerUsername).distinct().count());
+
+            // Expected: each trade records how it reached its status, because 3.5.5 prints that
+            for (Deal deal : deals) {
+                assertFalse(context.dealService().historyFor(deal.getId()).isEmpty(),
+                        "every seeded trade has at least the state it was opened in");
+            }
+            Deal completed = deals.stream().filter(d -> d.getStatus() == DealStatus.COMPLETED)
+                    .findFirst().orElseThrow();
+            assertEquals(2, context.dealService().historyFor(completed.getId()).size(),
+                    "a finished trade shows both the state it opened in and the one it ended in");
+
+            // Expected: one rating belongs to a trade, and the complaint queue is not empty
+            assertTrue(context.reviewService().allReviews().stream()
+                            .anyMatch(r -> r.getDealId() != null),
+                    "so the detail of 3.5.5 has a rating to show against its trade");
+            assertEquals(3, context.reportService().openReports().size(),
+                    "the admin has complaints to decide on a fresh database");
+
+            // Expected: one hidden rating beside the visible ones, so the overview of 3.8 offers a
+            // RESTORE on a fresh database (4.7.3)
+            List<Review> ratings = context.reviewService().allReviews();
+            assertTrue(ratings.stream().anyMatch(Review::isHidden),
+                    "3.8 needs a hidden rating to restore");
+            User diana = context.userService().find("diana").orElseThrow();
+            assertTrue(context.reviewService().visibleForSeller(diana.getId()).stream()
+                            .noneMatch(Review::isHidden),
+                    "a hidden rating never reaches the seller view (BR-28)");
+
+            // Expected: the admin board carries the complaints, with the record a click opens (3.6.4)
+            assertTrue(context.notificationService().forUser("admin").stream()
+                            .anyMatch(n -> "report".equals(n.getTargetType())),
+                    "3.6 has nothing to jump to otherwise");
 
             context.stop();
         }
