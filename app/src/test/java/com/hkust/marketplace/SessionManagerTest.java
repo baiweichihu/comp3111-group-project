@@ -7,6 +7,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -95,5 +98,44 @@ class SessionManagerTest {
         assertNull(SessionManager.getCurrentUser());
         assertFalse(SessionManager.isLoggedIn());
         assertFalse(SessionManager.isBuyer());
+    }
+
+    // --- the checkpoint of 2.2.3 ----------------------------------------------------------------
+
+    @Test
+    @DisplayName("Refreshing without an account source leaves the session as it is")
+    void refresh_withoutASource_keepsTheSession() {
+        SessionManager.login(ADMIN);
+
+        assertTrue(SessionManager.refresh(null));
+        assertSame(ADMIN, SessionManager.getCurrentUser());
+    }
+
+    @Test
+    @DisplayName("Refreshing an empty session answers false and stays empty")
+    void refresh_withoutASession_answersFalse() {
+        assertFalse(SessionManager.refresh(name -> Optional.of(ADMIN)));
+        assertNull(SessionManager.getCurrentUser());
+    }
+
+    @Test
+    @DisplayName("Refreshing an account deactivated since it signed in ends the session (BR-25)")
+    void refresh_signsOutAnAccountDeactivatedSinceSignIn() {
+        SessionManager.login(ADMIN);
+        User deactivated = new User("admin", "Administrator", "admin123", UserRole.ADMIN);
+        deactivated.setActive(false);
+
+        assertFalse(SessionManager.refresh(name -> Optional.of(deactivated)));
+        assertNull(SessionManager.getCurrentUser());
+    }
+
+    @Test
+    @DisplayName("Refreshing takes the stored row, so a name corrected meanwhile is picked up")
+    void refresh_replacesTheHeldAccountWithTheStoredRow() {
+        SessionManager.login(ADMIN);
+
+        assertTrue(SessionManager.refresh(name -> Optional.of(
+                new User("admin", "New Name", "admin123", UserRole.ADMIN))));
+        assertEquals("New Name", SessionManager.getCurrentUser().getFullName());
     }
 }

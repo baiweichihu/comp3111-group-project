@@ -10,6 +10,7 @@ import com.hkust.marketplace.models.UserRole;
 import com.hkust.marketplace.repository.ListingRepository;
 import com.hkust.marketplace.repository.ReportRepository;
 import com.hkust.marketplace.repository.UserRepository;
+import com.hkust.marketplace.utils.AdminGuard;
 import com.hkust.marketplace.validation.ReasonValidator;
 
 import java.time.LocalDateTime;
@@ -110,6 +111,8 @@ public final class ReportService {
         return ServiceResult.ok();
     }
 
+    /* 2.2.1 Dismissing and taking down are administrator actions: the guard runs before the report
+     * is read. Filing one (report) belongs to the buyer and judges the caller instead. */
     /**
      * Dismisses a report, leaving the listing as it is (3.9, BR-20, BR-29).
      *
@@ -121,6 +124,10 @@ public final class ReportService {
      * @return {@link ServiceResult#ok()} once the report is dismissed
      */
     public ServiceResult dismiss(String reportId, String adminUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<ListingReport> found = reports.findById(reportId);
         if (found.isEmpty()) {
             return ServiceResult.refused("There is no report with the id " + reportId + ".");
@@ -150,6 +157,10 @@ public final class ReportService {
      * @return {@link ServiceResult#ok()} once the listing and its reports are settled
      */
     public ServiceResult takeDownReported(String reportId, String reason, String adminUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         return listingService.takeDownReported(reportId, reason, adminUsername);
     }
 

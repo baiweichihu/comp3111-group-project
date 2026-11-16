@@ -6,6 +6,7 @@ import com.hkust.marketplace.models.Review;
 import com.hkust.marketplace.models.User;
 import com.hkust.marketplace.repository.ReviewRepository;
 import com.hkust.marketplace.repository.UserRepository;
+import com.hkust.marketplace.utils.AdminGuard;
 import com.hkust.marketplace.validation.ReasonValidator;
 
 import java.time.LocalDate;
@@ -48,6 +49,8 @@ public final class ReviewService {
         this.notifications = notifications;
     }
 
+    /* 2.2.1 Hiding and restoring are administrator actions: the guard runs before the review is
+     * read, so its refusals cannot be used to probe which ratings exist or which are hidden. */
     /**
      * Hides a review (3.8, BR-19, BR-20, BR-28).
      *
@@ -61,6 +64,10 @@ public final class ReviewService {
      * @return {@link ServiceResult#ok()} once the review is hidden and the average recalculated
      */
     public ServiceResult hide(String reviewId, String reason, String adminUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<Review> found = reviews.findById(reviewId);
         if (found.isEmpty()) {
             return ServiceResult.refused("There is no review with the id " + reviewId + ".");
@@ -103,6 +110,10 @@ public final class ReviewService {
      * @return {@link ServiceResult#ok()} once the review is visible and the average recalculated
      */
     public ServiceResult restore(String reviewId, String adminUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<Review> found = reviews.findById(reviewId);
         if (found.isEmpty()) {
             return ServiceResult.refused("There is no review with the id " + reviewId + ".");

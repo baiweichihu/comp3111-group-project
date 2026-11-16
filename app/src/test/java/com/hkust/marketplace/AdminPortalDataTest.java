@@ -12,6 +12,7 @@ import com.hkust.marketplace.repository.jdbc.JdbcListingRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcReviewRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcUserRepository;
 import com.hkust.marketplace.services.ServiceResult;
+import com.hkust.marketplace.utils.SessionManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -61,10 +62,15 @@ class AdminPortalDataTest {
         listings = new JdbcListingRepository(database);
         users = new JdbcUserRepository(database);
         reviews = new JdbcReviewRepository(database);
+
+        /* 2.2.1 The writes these screens reach are guarded, so the seeded administrator is the one
+         * signed in. */
+        SessionManager.login(users.findByUsername(ADMIN).orElseThrow());
     }
 
     @AfterEach
     void closeDatabase() {
+        SessionManager.logout();
         context.stop();
     }
 

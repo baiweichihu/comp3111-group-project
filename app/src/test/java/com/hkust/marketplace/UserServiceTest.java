@@ -17,6 +17,7 @@ import com.hkust.marketplace.repository.jdbc.JdbcOfferRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcUserRepository;
 import com.hkust.marketplace.services.ServiceResult;
 import com.hkust.marketplace.services.UserService;
+import com.hkust.marketplace.utils.SessionManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -73,10 +74,14 @@ class UserServiceTest {
         users.insert(seller);
         buyer = new User(BUYER, "Alice Chan", "password1", UserRole.BUYER);
         users.insert(buyer);
+
+        /* 2.2.1 Every edit below is an administrator action, so the fixture signs one in. */
+        SessionManager.login(users.findByUsername(ADMIN).orElseThrow());
     }
 
     @AfterEach
     void closeDatabase() {
+        SessionManager.logout();
         context.stop();
     }
 

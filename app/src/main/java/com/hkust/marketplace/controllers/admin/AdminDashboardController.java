@@ -10,12 +10,14 @@ import com.hkust.marketplace.services.ReportService;
 import com.hkust.marketplace.services.ReviewService;
 import com.hkust.marketplace.services.ServiceResult;
 import com.hkust.marketplace.services.UserService;
+import com.hkust.marketplace.utils.AdminGuard;
 import com.hkust.marketplace.utils.DealCsv;
 import com.hkust.marketplace.utils.SceneManager;
 import com.hkust.marketplace.ui.DialogService;
 import com.hkust.marketplace.utils.SessionManager;
 import com.hkust.marketplace.validation.ListingValidator;
 import com.hkust.marketplace.validation.UserValidator;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -159,16 +161,26 @@ public class AdminDashboardController {
         this.dealService = dealService;
     }
 
+    /* 2.2.4 The screen is for an administrator only. The guard runs before anything is built, and a
+     * refused visit leaves for the sign-in page after this method returns: a modal dialog cannot be
+     * shown while the loader is still filling the page in, and switching scenes from here would
+     * replace the tree being loaded. */
     @FXML
     public void initialize() {
-        User user = SessionManager.getCurrentUser();
-        if (user != null) welcomeLabel.setText("Admin: " + user.getFullName());
         currentActiveBtn = btnReview;
         if (!isConnected()) {
             contentPane.getChildren().setAll(new Label(
                     "The database is not connected. Restart the application."));
             return;
         }
+        Optional<String> denied = AdminGuard.denial(userService::find);
+        if (denied.isPresent()) {
+            SessionManager.logout();
+            contentPane.getChildren().setAll(new Label(denied.get()));
+            Platform.runLater(SceneManager::showAdminLogin);
+            return;
+        }
+        welcomeLabel.setText("Admin: " + SessionManager.getCurrentUser().getFullName());
         /* 3.9.8 The badge is filled from the database here, so it is right before the queue is ever
          * opened. */
         refreshReportBadge();
