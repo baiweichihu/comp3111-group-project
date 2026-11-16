@@ -433,6 +433,23 @@ public final class UserService {
         return users.findByUsername(username);
     }
 
+    /**
+     * Finds one account by its stored identifier.
+     *
+     * <p>Needed where only the identifier is at hand: a notification records the record it points
+     * at as an id ({@code U1}) rather than as a login name, so the admin notification board cannot
+     * use {@link #find(String)} to open the account a notification names (Task 3.6).
+     *
+     * @param userId the identifier to look up; may be null
+     * @return the account, or empty when there is none
+     */
+    public Optional<User> findById(String userId) {
+        if (userId == null || userId.isBlank()) {
+            return Optional.empty();
+        }
+        return users.findById(userId);
+    }
+
     private static String noSuchAccount(String username) {
         return "There is no account with the username " + username + ".";
     }

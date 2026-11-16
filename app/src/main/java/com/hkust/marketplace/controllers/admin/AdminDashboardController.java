@@ -101,6 +101,11 @@ public class AdminDashboardController {
      * so a change of filter keeps the scroll position and the selected row. */
     private final ObservableList<Deal> dealRows = FXCollections.observableArrayList();
 
+    /* 3.6.1 The chosen category survives the rebuild that every mark-read triggers; the constant
+     * itself means "no filter". Stored as text, the same shape as userRoleFilter above. */
+    private static final String ALL_NOTIFICATION_CATEGORIES = "All categories";
+    private String notificationCategoryFilter = ALL_NOTIFICATION_CATEGORIES;
+
     @FXML private StackPane contentPane;
     @FXML private Label pageTitle;
     @FXML private Label welcomeLabel;
@@ -156,6 +161,9 @@ public class AdminDashboardController {
         /* 3.9.8 The badge is filled from the database here, so it is right before the queue is ever
          * opened. */
         refreshReportBadge();
+        /* 3.6.6 The unread badge is filled here for the same reason, so the count is right before
+         * the board itself is ever opened. */
+        refreshNotificationBadge();
         showReview();
     }
 
@@ -2624,35 +2632,349 @@ public class AdminDashboardController {
         showRatings();
     }
 
+    /* 3.6 UC-C2 View Notifications: the board of the signed-in administrator, with the filter of
+     * step 4, the read markers of step 2, the two mark-read actions of step 6, the jump of step 5
+     * (A3 when the record is gone) and the unread badge.
+     *
+     * Every action rebuilds the page through showNotifications rather than patching the list, which
+     * is why the chosen category lives in notificationCategoryFilter: without the field, a rebuild
+     * would reset the filter. toggleReviewVisibility and showReports redraw the same way.
+     *
+     * The badge changes the sidebar button's text instead of adding a node, so
+     * AdminDashboardView.fxml is untouched, matching 3.9.8's refreshReportBadge. */
+
     @FXML
     private void showNotifications() {
         setActive(btnNotifications, "Admin Notifications");
         contentPane.getChildren().clear();
-        VBox root = new VBox(12);
-        root.setPadding(new Insets(4));
-        String admin = currentAdminUsername() == null ? "admin" : currentAdminUsername();
-        List<Notification> notifs = notificationService.forUser(admin);
-        if (notifs.isEmpty()) {
-            root.getChildren().add(new Label("No notifications."));
-        } else {
-            for (Notification n : notifs) {
-                VBox item = new VBox(4);
-                item.getStyleClass().add("notif-item");
-                Label t = new Label(n.getTitle());
-                t.setStyle("-fx-font-weight: bold;");
-                Label m = new Label(n.getMessage());
-                m.setWrapText(true);
-                m.setStyle("-fx-text-fill: #5a5a7a;");
-                Label meta = new Label(n.getCategoryLabel() + " · " +
-                        n.getTimestamp().format(DateTimeFormatter.ofPattern("dd MMM HH:mm")));
-                meta.setStyle("-fx-text-fill: #9aa0b0; -fx-font-size: 11px;");
-                item.getChildren().addAll(t, m, meta);
-                root.getChildren().add(item);
-            }
+
+        /* The sidebar stays clickable when the assembly failed, so every page guards its own
+         * services; otherwise the first click after a failed start is a NullPointerException. */
+        if (notificationService == null) {
+            contentPane.getChildren().setAll(new Label(
+                    "The database is not connected. Restart the application."));
+            return;
         }
+
+        VBox root = new VBox(10);
+        root.setPadding(new Insets(4));
+
+        /* 3.6.7 Both empty states share this label; setManaged(false) keeps it from taking height
+         * while it is hidden. */
+        Label emptyLabel = new Label();
+        emptyLabel.getStyleClass().add("subtitle-label");
+        emptyLabel.setWrapText(true);
+        emptyLabel.setVisible(false);
+        emptyLabel.setManaged(false);
+
+        VBox listBox = new VBox(8);
+
+        root.getChildren().addAll(buildNotificationFilterBar(), emptyLabel, listBox);
+
         ScrollPane scroll = new ScrollPane(root);
         scroll.setFitToWidth(true);
         contentPane.getChildren().add(scroll);
+
+        refreshNotificationList(listBox, emptyLabel);
+
+        /* 3.6.6 Same position as showReports: a reload recomputes the count, no second call
+         * elsewhere. */
+        refreshNotificationBadge();
+    }
+
+    /* 3.6.1 / 3.6.3 UC-C2 step 4 and step 6: the category picker and the "Mark all read" button.
+     *
+     * The four categories appear in the order step 3 lists them, not in EnumSet order, and every
+     * option comes from getLabel() so a renamed category does not touch this screen.
+     *
+     * setValue must stay above setOnAction: ComboBox.setValue fires an action event, and a handler
+     * already attached there would rebuild the page and come back to this line again.
+     *
+     * The button is greyed here rather than in refreshNotificationList because every rebuild builds
+     * this bar afresh, so its state follows the count without extra bookkeeping. */
+    private HBox buildNotificationFilterBar() {
+        HBox bar = new HBox(10);
+        bar.setAlignment(Pos.CENTER_LEFT);
+
+        ComboBox<String> categoryPicker = new ComboBox<>(FXCollections.observableArrayList(
+                ALL_NOTIFICATION_CATEGORIES,
+                NotificationCategory.SUBMISSION.getLabel(),
+                NotificationCategory.MODERATION.getLabel(),
+                NotificationCategory.ACCOUNT.getLabel(),
+                NotificationCategory.SYSTEM.getLabel()
+        ));
+        categoryPicker.setValue(notificationCategoryFilter);
+        categoryPicker.setOnAction(e -> {
+            /* Clearing the selection would leave a blank box with no way back to "all". */
+            String chosen = categoryPicker.getValue();
+            notificationCategoryFilter = chosen == null ? ALL_NOTIFICATION_CATEGORIES : chosen;
+            showNotifications();
+        });
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button markAllRead = new Button("Mark all read");
+        markAllRead.getStyleClass().addAll("btn-outline", "btn-sm");
+        markAllRead.setDisable(notificationService.countUnread(notificationBoardUsername()) == 0);
+        markAllRead.setOnAction(e -> markVisibleNotificationsRead());
+
+        bar.getChildren().addAll(categoryPicker, spacer, markAllRead);
+        return bar;
+    }
+
+    /* 3.6.2 / 3.6.7 UC-C2 step 2 with the two empty states of A1 and A2. An account with nothing at
+     * all gets A1's wording even when a filter is set, because the filter is not why the board is
+     * empty; only a board that has rows elsewhere gets A2, which echoes the condition back. The
+     * second empty state follows the shape of emptyDealMessage (3.5.4) and emptyListingMessage
+     * (3.7.3). */
+    private void refreshNotificationList(VBox listBox, Label emptyLabel) {
+        listBox.getChildren().clear();
+        emptyLabel.setVisible(false);
+        emptyLabel.setManaged(false);
+
+        String admin = notificationBoardUsername();
+        NotificationCategory category = selectedNotificationCategory();
+        List<Notification> visible = notificationService.forUser(admin, category);
+        if (!visible.isEmpty()) {
+            for (Notification notification : visible) {
+                listBox.getChildren().add(notificationRow(notification));
+            }
+            return;
+        }
+
+        /* A1 first: a board with nothing at all is not a filtered board, so the wording must not
+         * blame the filter. A2 only applies once the account does have notifications elsewhere. */
+        int total = notificationService.forUser(admin).size();
+        if (category == null || total == 0) {
+            emptyLabel.setText("You have no notifications.");
+        } else {
+            emptyLabel.setText("No " + category.getLabel() + " notification. "
+                    + "Clear the filter to see all " + total + ".");
+        }
+        emptyLabel.setVisible(true);
+        emptyLabel.setManaged(true);
+    }
+
+    /* 3.6.2 / 3.6.3 / 3.6.4 One row of UC-C2 steps 2, 5 and 6: the read marker as a dot prefix
+     * rather than a colour (colour alone is unreliable on the grey card), the fields of step 2, and
+     * the two actions.
+     *
+     * Open stays enabled even without a target -- a few notifications carry none and A3 explains
+     * that better than a dead button. Mark read is greyed once read; the two buttons are two
+     * different actions, not two states of one, so 3.8.6's "show only one" does not apply here.
+     *
+     * A click on the row itself does nothing: two buttons already sit in it and a whole-row handler
+     * would compete with them, while step 5 only asks for a way to open one. */
+    private HBox notificationRow(Notification notification) {
+        HBox row = new HBox(12);
+        row.getStyleClass().add("card");
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(12));
+
+        VBox info = new VBox(4);
+        HBox.setHgrow(info, Priority.ALWAYS);
+
+        /* The dot is the read marker; colour alone is not reliable on the grey card background. */
+        String title = notification.getTitle() == null ? "" : notification.getTitle();
+        Label heading = new Label(notification.isRead() ? title : "● " + title);
+        heading.setStyle("-fx-font-weight: bold;");
+
+        Label message = new Label(notification.getMessage() == null ? "" : notification.getMessage());
+        message.setWrapText(true);
+        message.setStyle("-fx-text-fill: #5a5a7a;");
+
+        Label meta = new Label(notification.getCategoryLabel() + " · " + notificationTimestamp(notification));
+        meta.setStyle("-fx-text-fill: #9aa0b0; -fx-font-size: 11px;");
+
+        info.getChildren().addAll(heading, message, meta);
+
+        /* Open stays enabled even without a target: a few notifications carry none, and
+         * openNotificationTarget says so (A3) instead of leaving a dead button behind. */
+        Button open = new Button("Open");
+        open.getStyleClass().addAll("btn-outline", "btn-sm");
+        open.setOnAction(e -> openNotificationTarget(notification));
+
+        Button markRead = new Button("Mark read");
+        markRead.getStyleClass().addAll("btn-outline", "btn-sm");
+        markRead.setDisable(notification.isRead());
+        markRead.setOnAction(e -> markNotificationRead(notification));
+
+        row.getChildren().addAll(info, open, markRead);
+        return row;
+    }
+
+    /* 3.6.2 The timestamp of UC-C2 step 2 in the format the board already used; a null one prints
+     * a dash rather than throwing. */
+    private String notificationTimestamp(Notification notification) {
+        return notification.getTimestamp() == null
+                ? "-"
+                : notification.getTimestamp().format(DateTimeFormatter.ofPattern("dd MMM HH:mm"));
+    }
+
+    /* 3.6.4 / 3.6.5 UC-C2 step 5 and A3. Dispatch is on the stored target type, not on the category:
+     * the type says which record to open while the category only says which board the notification
+     * sits on, so a new notification that mixes the two keeps working here.
+     *
+     * Only three types reach an administrator. "listing" comes from a submission, "report" from a
+     * moderation decision and "account" from an account change; "review" belongs to RATING, which
+     * never reaches this board, and a few notifications (the one sent to the other administrators
+     * when an account is deleted) carry no target at all.
+     *
+     * Every branch ends either in a mark-read or in an opened screen, never in silence. A jump marks
+     * the notification read without rebuilding the board, so the target screen stays where it is
+     * once the detail dialog closes; the branches that cannot open anything go through
+     * markNotificationRead, which is what A3's "resume at {Mark Read}" means. An unknown type
+     * degrades to "cannot open" rather than throwing. */
+    private void openNotificationTarget(Notification notification) {
+        String targetType = notification.getTargetType();
+        String targetId = notification.getTargetId();
+
+        if (targetType == null || targetId == null || targetId.isBlank()) {
+            notificationNotOpenable("This notification does not point to a record.");
+            markNotificationRead(notification);
+            return;
+        }
+        if ("listing".equals(targetType)) {
+            openSubmittedListing(targetId, notification);
+        } else if ("report".equals(targetType)) {
+            openReport(targetId, notification);
+        } else if ("account".equals(targetType)) {
+            openAccount(targetId, notification);
+        } else {
+            /* An unrecognised target type degrades to "cannot open", never to an exception. */
+            notificationNotOpenable("This notification does not point to a record.");
+            markNotificationRead(notification);
+        }
+    }
+
+    /* ② of openNotificationTarget: a submission notification names a listing. The review queue
+     * holds PENDING_REVIEW listings only, so one that has already been decided is reported as
+     * gone rather than shown in a queue that no longer contains it. */
+    private void openSubmittedListing(String listingId, Notification notification) {
+        Optional<Listing> found = listingService.find(listingId);
+        if (found.isEmpty()) {
+            notificationNotOpenable("The record is no longer in the system.");
+            markNotificationRead(notification);
+            return;
+        }
+        Listing listing = found.get();
+        if (listing.getStatus() != ListingStatus.PENDING_REVIEW) {
+            notificationNotOpenable("This submission has already been reviewed.");
+            markNotificationRead(notification);
+            return;
+        }
+        showReview();
+        showReviewDetails(listing);
+        storeNotificationRead(notification);
+        refreshNotificationBadge();
+    }
+
+    /* ③ of openNotificationTarget: a moderation notification names a report. One that has already
+     * been decided still opens, because its history is what explains the decision (3.9.3). */
+    private void openReport(String reportId, Notification notification) {
+        Optional<ListingReport> found = reportService.find(reportId);
+        if (found.isEmpty()) {
+            notificationNotOpenable("The record is no longer in the system.");
+            markNotificationRead(notification);
+            return;
+        }
+        showReports();
+        showReportDetails(found.get());
+        storeNotificationRead(notification);
+        refreshNotificationBadge();
+    }
+
+    /* ④ of openNotificationTarget: an account notification stores the user id, not the login name,
+     * so UserService.findById is the lookup here -- find(String) would never match. */
+    private void openAccount(String accountId, Notification notification) {
+        Optional<User> found = userService.findById(accountId);
+        if (found.isEmpty()) {
+            notificationNotOpenable("The record is no longer in the system.");
+            markNotificationRead(notification);
+            return;
+        }
+        showUsers();
+        showUserDetails(found.get());
+        storeNotificationRead(notification);
+        refreshNotificationBadge();
+    }
+
+    /* A3: the record is gone or was never named. No new screen opens; the caller then marks the
+     * notification read, which is what "resume at {Mark Read}" means. */
+    private void notificationNotOpenable(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION, message);
+        alert.initOwner(ownerWindow());
+        alert.setHeaderText(null);
+        alert.showAndWait();
+    }
+
+    /* Writes the read flag only. The two callers differ in what they redraw afterwards: a jump
+     * leaves the target screen in place, the mark-read button rebuilds the board. */
+    private void storeNotificationRead(Notification notification) {
+        if (!notification.isRead()) {
+            notificationService.markRead(notification.getId());
+        }
+    }
+
+    /* 3.6.3 UC-C2 steps 6 and 7. The model is a snapshot read from the database, so the stored row
+     * is what changes here, never the field. A4 needs nothing extra: this page has no selection
+     * state to lose, because a read flag is only written by an action the administrator took. */
+    private void markNotificationRead(Notification notification) {
+        if (notification.isRead()) {
+            return;
+        }
+        storeNotificationRead(notification);
+        showNotifications();
+    }
+
+    /* 3.6.3 "Mark all read" covers every row the filter is showing, so it reuses the query the list
+     * ran: "visible" and "marked" must be one set. NotificationService.markAllRead would also clear
+     * the categories the filter hides, which is not what UC-C2 step 6 asks for. */
+    private void markVisibleNotificationsRead() {
+        String admin = notificationBoardUsername();
+        for (Notification notification : notificationService.forUser(admin, selectedNotificationCategory())) {
+            storeNotificationRead(notification);
+        }
+        showNotifications();
+    }
+
+    /* 3.6.6 The unread count on the sidebar entry, zero printing no number at all, which is the
+     * shape refreshReportBadge already uses. The two leading spaces are part of the FXML text and
+     * keep this button aligned with its neighbours.
+     *
+     * Called from initialize, so the count is right before the board is ever opened, and from
+     * showNotifications, so it drops as soon as something is marked read. No other screen calls it:
+     * this one is the only place where the count can change. */
+    private void refreshNotificationBadge() {
+        if (btnNotifications == null || notificationService == null) {
+            return;
+        }
+        int unread = notificationService.countUnread(notificationBoardUsername());
+        btnNotifications.setText(unread > 0
+                ? "  Notifications (" + unread + ")"
+                : "  Notifications");
+    }
+
+    /* The board belongs to the signed-in administrator; the literal "admin" covers a loader that
+     * started without a session, which is the fallback the page already used. */
+    private String notificationBoardUsername() {
+        String admin = currentAdminUsername();
+        return admin == null ? "admin" : admin;
+    }
+
+    /* null means "no filter". The field stores a label, so the mapping goes through getLabel()
+     * rather than name(); an unrecognised value falls back to "no filter" instead of throwing. */
+    private NotificationCategory selectedNotificationCategory() {
+        if (ALL_NOTIFICATION_CATEGORIES.equals(notificationCategoryFilter)) {
+            return null;
+        }
+        for (NotificationCategory category : NotificationCategory.adminCategories()) {
+            if (category.getLabel().equals(notificationCategoryFilter)) {
+                return category;
+            }
+        }
+        return null;
     }
 
     /* 3.9.1 / 3.9.2 UC-A3 OPEN REPORTS: the queue lists the OPEN reports only, oldest first as the
