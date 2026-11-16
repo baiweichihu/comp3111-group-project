@@ -27,6 +27,7 @@ task_id,activity,owner,start_date,end_date,duration_days,status
 3.9,Handle Reports,Linfeng,2026-11-12,2026-11-12,1,Done
 9.0,Data Layer Refactor (SQLite + repository),Linfeng,2026-11-04,2026-11-05,2,Done
 9.1,Admin Access Guard (API-level permission check),Linfeng,2026-11-16,2026-11-16,1,Done
+9.2,Demo Seed Data (trades ratings and reports),Linfeng,2026-11-16,2026-11-16,1,Done
 MILESTONE-1,Activity 1 submitted,,,,,
 MILESTONE-2,Integration complete,,,,,
 MILESTONE-3,Final submission,,,,,
