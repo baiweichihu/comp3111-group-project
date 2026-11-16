@@ -16,6 +16,7 @@ import com.hkust.marketplace.repository.DealRepository;
 import com.hkust.marketplace.repository.ListingRepository;
 import com.hkust.marketplace.repository.OfferRepository;
 import com.hkust.marketplace.repository.UserRepository;
+import com.hkust.marketplace.utils.AdminGuard;
 import com.hkust.marketplace.utils.PasswordHasher;
 import com.hkust.marketplace.validation.PasswordPolicy;
 import com.hkust.marketplace.validation.UserValidator;
@@ -165,6 +166,8 @@ public final class UserService {
 
     // --- editing -------------------------------------------------------------------------------
 
+    /* 2.2.1 Editing or removing an account is an administrator action: the guard runs before the
+     * target is read, so its refusals cannot be used to probe which accounts exist. */
     /**
      * Corrects the full name of an account and, when one was typed, sets a new password (BR-26).
      *
@@ -182,6 +185,10 @@ public final class UserService {
      */
     public ServiceResult editAccount(String actorUsername, String targetUsername, String newFullName,
                                      String newRawPassword, String confirmPassword) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<User> found = find(targetUsername);
         if (found.isEmpty()) {
             return ServiceResult.refused(noSuchAccount(targetUsername));
@@ -280,6 +287,10 @@ public final class UserService {
      * @return {@link ServiceResult#ok()} once the account is inactive
      */
     public ServiceResult deactivate(String targetUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<User> found = find(targetUsername);
         if (found.isEmpty()) {
             return ServiceResult.refused(noSuchAccount(targetUsername));
@@ -300,6 +311,10 @@ public final class UserService {
      * @return {@link ServiceResult#ok()} once the account can sign in again
      */
     public ServiceResult activate(String targetUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<User> found = find(targetUsername);
         if (found.isEmpty()) {
             return ServiceResult.refused(noSuchAccount(targetUsername));
@@ -375,6 +390,10 @@ public final class UserService {
      */
     public ServiceResult deleteAccount(String actorUsername, String targetUsername,
                                        String confirmedUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<User> found = find(targetUsername);
         if (found.isEmpty()) {
             return ServiceResult.refused(noSuchAccount(targetUsername));

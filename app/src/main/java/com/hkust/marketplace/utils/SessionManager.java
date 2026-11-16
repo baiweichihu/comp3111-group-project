@@ -1,6 +1,10 @@
 package com.hkust.marketplace.utils;
 
 import com.hkust.marketplace.models.User;
+import com.hkust.marketplace.models.UserRole;
+
+import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Holds the account that is signed in for the current run.
@@ -10,9 +14,9 @@ import com.hkust.marketplace.models.User;
  * against — the program is a single-user desktop application whose data sits in one SQLite file, so
  * the check that admits a user belongs to {@code AuthService} and not here.
  *
- * <p>An account deactivated while it is signed in keeps this session. BR-25 asks for its next
- * request to be refused, and the service performing that request decides it; a screen that needs to
- * be sure of the state re-reads the account through {@code UserService}.
+ * <p>An account deactivated while it is signed in keeps this session only until the next request:
+ * {@link #refresh(Function)} re-reads it through the caller's own repository and clears the session
+ * when the row is gone or inactive (BR-25). The re-read is one per guarded request, not a poll.
  */
 public class SessionManager {
     private static User currentUser;
@@ -34,14 +38,42 @@ public class SessionManager {
     }
 
     public static boolean isBuyer() {
-        return currentUser != null && currentUser.getRole() == com.hkust.marketplace.models.UserRole.BUYER;
+        return currentUser != null && currentUser.getRole() == UserRole.BUYER;
     }
 
     public static boolean isSeller() {
-        return currentUser != null && currentUser.getRole() == com.hkust.marketplace.models.UserRole.SELLER;
+        return currentUser != null && currentUser.getRole() == UserRole.SELLER;
     }
 
     public static boolean isAdmin() {
-        return currentUser != null && currentUser.getRole() == com.hkust.marketplace.models.UserRole.ADMIN;
+        return currentUser != null && currentUser.getRole() == UserRole.ADMIN;
+    }
+
+    /**
+     * Re-reads the signed-in account and ends the session when it may no longer act (2.2.3, BR-25).
+     *
+     * <p>The stored row wins over the copy the session holds, so a name or role corrected while
+     * somebody is signed in is picked up on their next request. An account that was deleted, or
+     * deactivated (BR-15), signs out instead.
+     *
+     * @param accounts reads an account by username; null leaves the session untouched, which is the
+     *                 shape a test that wires no repository relies on
+     * @return true when the session still stands, false when it was cleared here
+     */
+    public static boolean refresh(Function<String, Optional<User>> accounts) {
+        User session = currentUser;
+        if (session == null) {
+            return false;
+        }
+        if (accounts == null) {
+            return true;
+        }
+        Optional<User> stored = accounts.apply(session.getUsername());
+        if (stored.isEmpty() || !stored.get().isActive()) {
+            logout();
+            return false;
+        }
+        currentUser = stored.get();
+        return true;
     }
 }

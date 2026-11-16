@@ -18,6 +18,7 @@ import com.hkust.marketplace.repository.ListingRepository;
 import com.hkust.marketplace.repository.OfferRepository;
 import com.hkust.marketplace.repository.ReportRepository;
 import com.hkust.marketplace.repository.UserRepository;
+import com.hkust.marketplace.utils.AdminGuard;
 import com.hkust.marketplace.validation.ListingValidator;
 import com.hkust.marketplace.validation.ReasonValidator;
 
@@ -125,6 +126,10 @@ public final class ListingService {
 
     // --- review --------------------------------------------------------------------------------
 
+    /* 2.2.1 The seven writes below are administrator actions, and each runs the guard before it
+     * reads anything: the refusals that name a state, a title or a blocking record would otherwise
+     * let a caller read the database. The seller's own two writes (submitForReview,
+     * withdrawBySeller) judge the caller instead. */
     /**
      * Approves a pending submission (UC-A1 step 4.1, BR-20).
      *
@@ -137,6 +142,10 @@ public final class ListingService {
      * @return {@link ServiceResult#ok()} once the listing is live
      */
     public ServiceResult approve(String listingId, String adminUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<Listing> found = listings.findById(listingId);
         if (found.isEmpty()) {
             return ServiceResult.refused(noSuchListing(listingId));
@@ -169,6 +178,10 @@ public final class ListingService {
      * @return {@link ServiceResult#ok()} once the listing is rejected
      */
     public ServiceResult reject(String listingId, String adminUsername, String reason) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<Listing> found = listings.findById(listingId);
         if (found.isEmpty()) {
             return ServiceResult.refused(noSuchListing(listingId));
@@ -210,6 +223,10 @@ public final class ListingService {
      * @return {@link ServiceResult#ok()} once the listing is live, otherwise every failed field
      */
     public ServiceResult createOnBehalf(String sellerUsername, Listing draft, String adminUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<User> seller = sellerUsername == null
                 ? Optional.empty()
                 : users.findByUsername(sellerUsername);
@@ -257,6 +274,10 @@ public final class ListingService {
      * @return {@link ServiceResult#ok()} once the listing is written back
      */
     public ServiceResult saveEdits(Listing edited, String adminUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         if (edited == null || edited.getId() == null) {
             return ServiceResult.refused("Choose a listing to edit.");
         }
@@ -296,6 +317,10 @@ public final class ListingService {
      * @return {@link ServiceResult#ok()} once every write is committed
      */
     public ServiceResult takeDown(String listingId, String reason, String adminUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<Listing> found = listings.findById(listingId);
         if (found.isEmpty()) {
             return ServiceResult.refused(noSuchListing(listingId));
@@ -364,6 +389,10 @@ public final class ListingService {
      * @return {@link ServiceResult#ok()} once the listing and the reports are settled
      */
     public ServiceResult takeDownReported(String reportId, String reason, String adminUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<ListingReport> found = reports.findById(reportId);
         if (found.isEmpty()) {
             return ServiceResult.refused("There is no report with the id " + reportId + ".");
@@ -420,6 +449,10 @@ public final class ListingService {
      */
     public ServiceResult deletePermanently(String listingId, String confirmedTitle,
                                            String adminUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<Listing> found = listings.findById(listingId);
         if (found.isEmpty()) {
             return ServiceResult.refused(noSuchListing(listingId));

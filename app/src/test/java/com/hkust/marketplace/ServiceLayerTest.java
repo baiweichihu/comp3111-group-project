@@ -31,6 +31,8 @@ import com.hkust.marketplace.services.ReportService;
 import com.hkust.marketplace.services.ReviewService;
 import com.hkust.marketplace.services.ServiceResult;
 import com.hkust.marketplace.services.UserService;
+import com.hkust.marketplace.utils.AdminGuard;
+import com.hkust.marketplace.utils.SessionManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -97,11 +99,52 @@ class ServiceLayerTest {
         users.insert(seller);
         buyer = new User(BUYER, "Alice Chan", "password1", UserRole.BUYER);
         users.insert(buyer);
+
+        /* 2.2.1 The administrator-only writes below are reached through the guard, so the fixture
+         * signs an administrator in; the two guard cases sign out again themselves. */
+        SessionManager.login(users.findByUsername(ADMIN).orElseThrow());
     }
 
     @AfterEach
     void closeDatabase() {
+        SessionManager.logout();
         context.stop();
+    }
+
+    // --- who may write (2.2.1) ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("A write without an administrator session is refused and changes nothing")
+    void adminWrite_withoutASession_isRefused() {
+        // Input: a pending submission, and nobody signed in
+        Listing listing = pendingListing("Statistics Textbook");
+        SessionManager.logout();
+
+        // Action
+        ServiceResult result = context.listingService().approve(listing.getId(), ADMIN);
+
+        // Expected: the session decides, not the username the call carries
+        assertFalse(result.isSuccess());
+        assertEquals(AdminGuard.NOT_ADMIN, result.getMessage());
+        assertEquals(ListingStatus.PENDING_REVIEW,
+                listings.findById(listing.getId()).orElseThrow().getStatus());
+    }
+
+    @Test
+    @DisplayName("An administrator deactivated after signing in is refused on the next write (BR-25)")
+    void adminWrite_afterTheAccountWasDeactivated_isRefused() {
+        // Input: the signed-in administrator is deactivated in the stored row
+        User admin = users.findByUsername(ADMIN).orElseThrow();
+        admin.setActive(false);
+        users.update(admin);
+
+        // Action
+        ServiceResult result = context.userService().deactivate(SELLER);
+
+        // Expected: the session ended, and the target kept its state
+        assertEquals(AdminGuard.SESSION_ENDED, result.getMessage());
+        assertNull(SessionManager.getCurrentUser());
+        assertTrue(users.findByUsername(SELLER).orElseThrow().isActive());
     }
 
     // --- review of submissions (3.2) ------------------------------------------------------------
