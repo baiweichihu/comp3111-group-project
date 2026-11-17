@@ -133,9 +133,19 @@ apply to more than one table (a takedown, an account deletion, a recalculation o
 average). Writes that touch several tables run in one transaction, which is why a listing cannot be
 left removed while one of its offers still waits on somebody.
 
+**Photos.** The pictures of a listing are files beside the database, at
+`app/data/photos/<listingId>/<position>.<ext>`, and `listing_photos.path` holds that relative path
+rather than an absolute one, so the folder keeps working when the project is moved. The accepted
+formats are jpg, jpeg, png and webp, at most 5 MB each and at most six per listing; the count comes
+from the brief, the formats and the size limit are rules of this project. A seeded listing already
+carries one picture: the five sample images in `src/main/resources/samples/` are copied into place
+when a fresh database is filled, and their sources and licences are in the `README.md` beside them.
+
 **Resetting.** Delete the `app/data` directory and start again; the next start recreates and seeds
-it, so the demonstration accounts come back with the passwords listed above. There is no migration
-step to run by hand: the schema version is stored in the file itself.
+it, so the demonstration accounts come back with the passwords listed above and so do the photos,
+which live under the same directory. There is no migration step to run by hand: the schema version
+is stored in the file itself. To keep the photos somewhere else — a scratch directory during a demo,
+for instance — start with `-Dmarketplace.photo.dir=<directory>`.
 
 ## For Students — Next Steps
 

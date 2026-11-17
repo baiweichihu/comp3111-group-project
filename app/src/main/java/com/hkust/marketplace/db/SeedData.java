@@ -20,9 +20,17 @@ import com.hkust.marketplace.repository.jdbc.JdbcNotificationRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcReportRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcReviewRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcUserRepository;
+import com.hkust.marketplace.services.PhotoStore;
+import com.hkust.marketplace.services.PhotoStoreException;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Random;
 
 /**
@@ -67,8 +75,8 @@ public final class SeedData {
     /**
      * Fills a database that has no accounts yet.
      *
-     * <p>Writes six accounts, five listings, five deals with their transitions, six notifications,
-     * three reviews and three open reports, all in one transaction.
+     * <p>Writes six accounts, five listings with one sample photo each, five deals with their
+     * transitions, six notifications, three reviews and three open reports, all in one transaction.
      *
      * @param database an open database with the schema in place
      * @return true when the seed was written, false when the database already had accounts
@@ -128,26 +136,32 @@ public final class SeedData {
                     "Textbooks", ListingType.SELL, "Like New", 180.0, null, "Library",
                     charlie, ListingStatus.LIVE);
             listings.insert(textbook);
+            attachSamplePhoto(listings, textbook, "textbook.jpg");
 
             Listing charger = listing("MacBook Pro Charger 61W",
                     "Original Apple charger, works perfectly.",
                     "Electronics", ListingType.SELL, "Used", 250.0, null,
                     "Academic Building (LG1)", charlie, ListingStatus.LIVE);
             listings.insert(charger);
+            attachSamplePhoto(listings, charger, "charger.jpg");
 
             Listing lamp = listing("IKEA Desk Lamp", "Good condition, LED bulb included.",
                     "Furniture", ListingType.GIVEAWAY, "Used", null, null, "Hall 5 Lobby",
                     diana, ListingStatus.LIVE);
             listings.insert(lamp);
+            attachSamplePhoto(listings, lamp, "lamp.jpg");
 
             Listing calculator = listing("Graphing Calculator TI-84", "Can lend for one semester.",
                     "Electronics", ListingType.LEND, "Like New", null, 90, "Student Centre",
                     diana, ListingStatus.LIVE);
             listings.insert(calculator);
+            attachSamplePhoto(listings, calculator, "calculator.jpg");
 
-            listings.insert(listing("Mini Fridge", "Works well, cleaning required.",
+            Listing fridge = listing("Mini Fridge", "Works well, cleaning required.",
                     "Furniture", ListingType.SELL, "Used", 400.0, null, "Hall 2 Lobby",
-                    diana, ListingStatus.PENDING_REVIEW));
+                    diana, ListingStatus.PENDING_REVIEW);
+            listings.insert(fridge);
+            attachSamplePhoto(listings, fridge, "fridge.jpg");
 
             /* 4.12.1 Five trades: one per status and one per listing type, over three buyers and
              * both sellers. The dates are relative to this run, so the date range of 3.5 always has
@@ -271,6 +285,31 @@ public final class SeedData {
             notifications.insert(reportNotification(secondComplaint));
         });
         return true;
+    }
+
+    /* 9.11.12 A listing without a picture leaves three screens empty on a fresh database: the card
+     * thumbnail, the review queue card and the detail strips. The samples ship inside the jar, but
+     * PhotoStore copies from a file, so the resource is spilled to a temporary file first — the
+     * stored path keeps the shape read everywhere else, and nothing in the application has to learn
+     * a second way of naming pictures. A sample that is missing or refused leaves the listing
+     * without a photo rather than failing the whole seed. */
+    private static void attachSamplePhoto(JdbcListingRepository listings, Listing listing,
+                                          String sampleFile) {
+        try (InputStream sample = SeedData.class.getResourceAsStream("/samples/" + sampleFile)) {
+            if (sample == null) {
+                return;
+            }
+            Path temporary = Files.createTempFile("marketplace-seed-", ".jpg");
+            try {
+                Files.copy(sample, temporary, StandardCopyOption.REPLACE_EXISTING);
+                listing.setPhotoPaths(List.of(PhotoStore.save(temporary.toFile(), listing.getId(), 0)));
+                listings.update(listing);
+            } finally {
+                Files.deleteIfExists(temporary);
+            }
+        } catch (IOException | PhotoStoreException skipped) {
+            System.err.println("Seed photo " + sampleFile + ": " + skipped.getMessage());
+        }
     }
 
     private static Listing listing(String title, String description, String category, ListingType type,
