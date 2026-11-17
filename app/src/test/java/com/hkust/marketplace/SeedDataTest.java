@@ -15,10 +15,12 @@ import com.hkust.marketplace.models.UserRole;
 import com.hkust.marketplace.repository.jdbc.JdbcListingRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcUserRepository;
 import com.hkust.marketplace.services.AuthService;
+import com.hkust.marketplace.services.PhotoStore;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
@@ -186,7 +188,31 @@ class SeedDataTest {
         }
     }
 
+    @Test
+    @DisplayName("Every seeded listing carries one stored picture")
+    void seedIfEmpty_storesASamplePhotoForEveryListing() {
+        try (Database database = openMigrated()) {
+            // Action
+            SeedData.seedIfEmpty(database);
+
+            // Expected: one photo per listing, and the row points at a file that is really there —
+            // a stored path with no file behind it would show the fallback image on every card.
+            List<Listing> seeded = new JdbcListingRepository(database).getAllListings();
+            assertEquals(5, seeded.size());
+            for (Listing listing : seeded) {
+                assertEquals(1, listing.getPhotoPaths().size(),
+                        listing.getTitle() + " has nothing to show on a fresh database");
+                Path stored = PhotoStore.resolve(listing.getPhotoPaths().get(0));
+                assertTrue(stored != null && Files.exists(stored),
+                        "the file behind " + listing.getPhotoPaths().get(0) + " is missing");
+            }
+        }
+    }
+
+    /* 9.11.12 The seed copies a sample picture per listing, so the photo root goes inside the
+     * temporary directory rather than next to the real database. */
     private Database openMigrated() {
+        TestDatabase.redirectPhotos(directory.resolve("photos"));
         Database database = Database.open(directory.resolve("marketplace.db").toString());
         new SchemaInitializer(database).migrate();
         return database;

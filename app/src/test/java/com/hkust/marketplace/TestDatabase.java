@@ -2,7 +2,12 @@ package com.hkust.marketplace;
 
 import com.hkust.marketplace.db.Database;
 import com.hkust.marketplace.db.SchemaInitializer;
+import com.hkust.marketplace.services.PhotoStore;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.UUID;
 
 /**
@@ -33,6 +38,24 @@ public final class TestDatabase {
         Database database = Database.openUrl(
                 "jdbc:sqlite:file:" + UUID.randomUUID() + "?mode=memory&cache=shared");
         new SchemaInitializer(database).migrate();
+        try {
+            redirectPhotos(Files.createTempDirectory("marketplace-test-photos"));
+        } catch (IOException failed) {
+            throw new UncheckedIOException("Could not make a photo directory for the test", failed);
+        }
         return database;
+    }
+
+    /**
+     * Points the photo store at a directory the test owns.
+     *
+     * <p>The seed copies a sample picture onto every listing (9.11.12), so a test that seeds would
+     * otherwise write into the photo directory a real run uses. A test that seeds without opening a
+     * database through {@link #open()} calls this itself.
+     *
+     * @param root directory to receive the copies
+     */
+    public static void redirectPhotos(Path root) {
+        System.setProperty(PhotoStore.ROOT_PROPERTY, root.toString());
     }
 }
