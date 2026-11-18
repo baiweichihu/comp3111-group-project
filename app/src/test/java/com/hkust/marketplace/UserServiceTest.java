@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -324,6 +325,79 @@ class UserServiceTest {
 
     private Offer openOffer() {
         return offer(OfferStatus.PENDING);
+    }
+
+    // --- what the Manage Users screen lists (3.3.3) ----------------------------------------------
+
+    @Test
+    @DisplayName("The list hides administrators and ANDs the three filters")
+    void visibleUsers_hidesAdministratorsAndAppliesEveryFilter() {
+        // Input: a second seller who can no longer sign in, so role and state have something to
+        // tell apart
+        User retired = new User("diana", "Diana Wong", "password1", UserRole.SELLER);
+        retired.setActive(false);
+        users.insert(retired);
+
+        UserService service = context.userService();
+
+        // Expected: BR-18 keeps the administrator out whatever the filters say
+        assertTrue(service.visibleUsers(UserService.ANY_ROLE, UserService.ANY_STATE, null).stream()
+                        .noneMatch(u -> u.getRole() == UserRole.ADMIN),
+                "no administrator may appear in the list");
+
+        // Expected: each filter narrows, and two of them together narrow further
+        assertEquals(2, service.visibleUsers(UserRole.SELLER.getLabel(),
+                UserService.ANY_STATE, null).size());
+        assertEquals(1, service.visibleUsers(UserRole.SELLER.getLabel(),
+                UserService.ACTIVE_STATE, null).size());
+        assertEquals("diana", service.visibleUsers(UserService.ANY_ROLE,
+                UserService.DEACTIVATED_STATE, null).get(0).getUsername());
+
+        // Expected: the keyword is matched against the username and the full name, ignoring case
+        assertEquals(1, service.visibleUsers(UserService.ANY_ROLE, UserService.ANY_STATE, "ALICE")
+                .size(), "the username matches, and so does the same account's full name");
+        assertEquals(1, service.visibleUsers(UserService.ANY_ROLE, UserService.ANY_STATE, "lee")
+                .size(), "the full name matches too");
+        assertEquals(0, service.visibleUsers(UserService.ANY_ROLE, UserService.ANY_STATE, "nobody")
+                .size());
+    }
+
+    @Test
+    @DisplayName("The newest account is listed first, and an unset filter is not a filter")
+    void visibleUsers_listsNewestFirstAndTellsAFilteredListFromAnUnfilteredOne() {
+        // Input: an account created later than the fixture's three
+        User late = new User("eve", "Eve Lam", "password1", UserRole.BUYER);
+        late.setCreatedAt(LocalDateTime.now().plusMinutes(5));
+        users.insert(late);
+
+        UserService service = context.userService();
+
+        // Expected: UC-A2 step 2
+        assertEquals("eve", service.visibleUsers(UserService.ANY_ROLE, UserService.ANY_STATE, null)
+                .get(0).getUsername());
+
+        // Expected: 3.3.3 A1 and A2 are told apart by whether anything is actually set
+        assertFalse(service.filtersAccounts(UserService.ANY_ROLE, UserService.ANY_STATE, "  "));
+        assertTrue(service.filtersAccounts(UserService.ANY_ROLE, UserService.ANY_STATE, "alice"));
+        assertTrue(service.filtersAccounts(UserRole.BUYER.getLabel(), UserService.ANY_STATE, null));
+        assertTrue(service.filtersAccounts(UserService.ANY_ROLE, UserService.ACTIVE_STATE, null));
+    }
+
+    @Test
+    @DisplayName("A blocked deletion carries the blockers and the way out in one paragraph")
+    void deletionRefusal_namesTheBlockerAndTheAlternative() {
+        UserService service = context.userService();
+
+        // Expected: nothing blocks an account with no open record
+        assertTrue(service.deletionRefusal(BUYER).isEmpty(), "an unblocked deletion says nothing");
+
+        // Input: an open offer blocks the buyer
+        offer(OfferStatus.PENDING);
+
+        // Expected: the paragraph repeats the blocker and points at the action that is available
+        String refusal = service.deletionRefusal(BUYER).orElseThrow();
+        assertTrue(refusal.contains("Offer"), refusal);
+        assertTrue(refusal.contains("Deactivate the account instead"), refusal);
     }
 
     private Offer offer(OfferStatus status) {

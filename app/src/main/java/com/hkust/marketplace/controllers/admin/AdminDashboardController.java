@@ -62,15 +62,10 @@ public class AdminDashboardController {
     /* 3.3.2 Secondary text inside a list row: smaller and grey against the bold name above it. */
     private static final String META_STYLE = "-fx-text-fill: #5a5a7a; -fx-font-size: 12px;";
 
-    /* 3.3.3 The unset value of each filter; the combos show these words rather than a constant. */
-    private static final String ALL_ROLES = "All roles";
-    private static final String ALL_STATES = "All states";
-    private static final String STATE_ACTIVE = "Active";
-    private static final String STATE_DEACTIVATED = "Deactivated";
-
-    /* 3.3.3 The filter values outlive showUsers(), which rebuilds the screen on every action. */
-    private String userRoleFilter = ALL_ROLES;
-    private String userStateFilter = ALL_STATES;
+    /* 3.3.3 The filter values outlive showUsers(), which rebuilds the screen on every action. The
+     * words the combos show come from UserService, which also decides what each one selects. */
+    private String userRoleFilter = UserService.ANY_ROLE;
+    private String userStateFilter = UserService.ANY_STATE;
     private String userKeyword = "";
 
     /* 3.7.3 The listing filter values outlive showAllListings(), which rebuilds the screen after
@@ -392,12 +387,12 @@ public class AdminDashboardController {
                         + " · " + d.getStatusDisplay())
                 .toList();
         List<String> received = reviewService.receivedBySeller(u.getId()).stream()
-                .map(r -> "★".repeat(Math.max(0, r.getRating())) + " by @" + r.getBuyerUsername()
+                .map(r -> r.getStars() + " by @" + r.getBuyerUsername()
                         + " · " + (r.getComment() == null ? "" : r.getComment())
                         + (r.isHidden() ? "  [hidden]" : ""))
                 .toList();
         List<String> written = reviewService.writtenByBuyer(u.getId()).stream()
-                .map(r -> "★".repeat(Math.max(0, r.getRating())) + " to @" + r.getSellerUsername()
+                .map(r -> r.getStars() + " to @" + r.getSellerUsername()
                         + " · " + (r.getComment() == null ? "" : r.getComment()))
                 .toList();
 
@@ -1030,12 +1025,9 @@ public class AdminDashboardController {
      * the removal available then, and the refusal names the record that stands in the way. The
      * title is typed to confirm, and ListingService rechecks both conditions before it writes. */
     private void removeListing(Listing listing) {
-        List<String> blockers = listingService.deletionBlockers(listing.getId());
-        if (!blockers.isEmpty()) {
-            Alert refused = new Alert(Alert.AlertType.WARNING,
-                    String.join("\n", blockers)
-                            + "\n\nTake the listing down instead: the trading record has to be kept.",
-                    ButtonType.OK);
+        Optional<String> refusal = listingService.deletionRefusal(listing.getId());
+        if (refusal.isPresent()) {
+            Alert refused = new Alert(Alert.AlertType.WARNING, refusal.get(), ButtonType.OK);
             refused.setHeaderText("This listing cannot be deleted.");
             refused.initOwner(ownerWindow());
             refused.showAndWait();
@@ -1894,13 +1886,9 @@ public class AdminDashboardController {
     /* 3.3.9 UC-A2 A7: a blocked account is refused before the confirmation dialog opens, and the
      * administrator is pointed at DEACTIVATE instead. Nothing is written on this path. */
     private void deleteUser(User user) {
-        List<String> blockers = userService.deletionBlockers(user.getUsername());
-        if (!blockers.isEmpty()) {
-            Alert refused = new Alert(Alert.AlertType.WARNING,
-                    String.join("\n", blockers)
-                            + "\n\nThe trading record has to be kept. Deactivate the account instead, "
-                            + "or take its listings down first in Manage All Listings.",
-                    ButtonType.OK);
+        Optional<String> refusal = userService.deletionRefusal(user.getUsername());
+        if (refusal.isPresent()) {
+            Alert refused = new Alert(Alert.AlertType.WARNING, refusal.get(), ButtonType.OK);
             refused.setHeaderText("@" + user.getUsername() + " cannot be deleted yet.");
             refused.initOwner(ownerWindow());
             refused.showAndWait();
@@ -2027,21 +2015,21 @@ public class AdminDashboardController {
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setPadding(new Insets(0, 4, 8, 4));
 
-        ComboBox<String> roleBox = new ComboBox<>(FXCollections.observableArrayList(
-                ALL_ROLES, UserRole.BUYER.getLabel(), UserRole.SELLER.getLabel()));
+        ComboBox<String> roleBox = new ComboBox<>(
+                FXCollections.observableArrayList(userService.roleFilterOptions()));
         roleBox.setValue(userRoleFilter);
         roleBox.setPrefWidth(130);
         roleBox.valueProperty().addListener((obs, oldValue, newValue) -> {
-            userRoleFilter = newValue == null ? ALL_ROLES : newValue;
+            userRoleFilter = newValue == null ? UserService.ANY_ROLE : newValue;
             refreshUserList(listBox);
         });
 
-        ComboBox<String> stateBox = new ComboBox<>(FXCollections.observableArrayList(
-                ALL_STATES, STATE_ACTIVE, STATE_DEACTIVATED));
+        ComboBox<String> stateBox = new ComboBox<>(
+                FXCollections.observableArrayList(userService.stateFilterOptions()));
         stateBox.setValue(userStateFilter);
         stateBox.setPrefWidth(130);
         stateBox.valueProperty().addListener((obs, oldValue, newValue) -> {
-            userStateFilter = newValue == null ? ALL_STATES : newValue;
+            userStateFilter = newValue == null ? UserService.ANY_STATE : newValue;
             refreshUserList(listBox);
         });
 
@@ -2059,67 +2047,15 @@ public class AdminDashboardController {
         return bar;
     }
 
-    /* 3.3.3 BR-18 keeps administrators out of the list; the three filters are ANDed. */
-    private boolean matchesFilters(User user) {
-        if (user.getRole() == UserRole.ADMIN) {
-            return false;
-        }
-        UserRole role = selectedRole();
-        if (role != null && user.getRole() != role) {
-            return false;
-        }
-        Boolean active = selectedAccountState();
-        if (active != null && user.isActive() != active) {
-            return false;
-        }
-        String keyword = userKeyword == null ? "" : userKeyword.trim().toLowerCase();
-        if (keyword.isEmpty()) {
-            return true;
-        }
-        return containsIgnoreCase(user.getUsername(), keyword)
-                || containsIgnoreCase(user.getFullName(), keyword);
-    }
-
-    /* 3.3.3 Newest account first (UC-A2 step 2); a null createdAt sorts last instead of failing. */
+    /* 3.3.3 Which accounts appear is decided by UserService (BR-18 and the three ANDed filters);
+     * this only hands the three values over. */
     private List<User> visibleUsers() {
-        return userService.allUsers().stream()
-                .filter(this::matchesFilters)
-                .sorted(Comparator.comparing(User::getCreatedAt,
-                        Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toList());
-    }
-
-    /* 3.3.3 null means "all roles": the combo shows a label, the filter needs the constant. */
-    private UserRole selectedRole() {
-        for (UserRole role : UserRole.values()) {
-            if (role != UserRole.ADMIN && role.getLabel().equals(userRoleFilter)) {
-                return role;
-            }
-        }
-        return null;
-    }
-
-    /* 3.3.3 null means "any account state". */
-    private Boolean selectedAccountState() {
-        if (STATE_ACTIVE.equals(userStateFilter)) {
-            return Boolean.TRUE;
-        }
-        if (STATE_DEACTIVATED.equals(userStateFilter)) {
-            return Boolean.FALSE;
-        }
-        return null;
-    }
-
-    private boolean containsIgnoreCase(String value, String lowerCaseKeyword) {
-        return value != null && value.toLowerCase().contains(lowerCaseKeyword);
+        return userService.visibleUsers(userRoleFilter, userStateFilter, userKeyword);
     }
 
     /* 3.3.3 A1 has no account at all, while A2 has no match and repeats the criteria applied. */
     private String emptyUserMessage() {
-        boolean filtered = !ALL_ROLES.equals(userRoleFilter)
-                || !ALL_STATES.equals(userStateFilter)
-                || (userKeyword != null && !userKeyword.trim().isEmpty());
-        if (!filtered) {
+        if (!userService.filtersAccounts(userRoleFilter, userStateFilter, userKeyword)) {
             return "There is no buyer or seller account yet.";
         }
         return "No account matches role '" + userRoleFilter + "', state '" + userStateFilter
@@ -2758,7 +2694,7 @@ public class AdminDashboardController {
         VBox info = new VBox(4);
         HBox.setHgrow(info, Priority.ALWAYS);
 
-        Label heading = new Label(starText(review.getRating()) + "  " + orDash(review.getListingTitle()));
+        Label heading = new Label(review.getStars() + "  " + orDash(review.getListingTitle()));
         heading.setStyle("-fx-font-weight: bold;");
 
         Label comment = new Label(orDash(review.getComment()));
@@ -2804,7 +2740,7 @@ public class AdminDashboardController {
         fields.setVgap(6);
         int row = 0;
         addField(fields, row++, "Rating",
-                starText(review.getRating()) + " (" + review.getRating() + "/5)");
+                review.getStars() + " (" + review.getRating() + "/5)");
         addField(fields, row++, "Item", review.getListingTitle());
         addField(fields, row++, "Seller", "@" + orDash(review.getSellerUsername()));
         addField(fields, row++, "Buyer", "@" + orDash(review.getBuyerUsername()));
@@ -2842,7 +2778,7 @@ public class AdminDashboardController {
                 if (!other.isHidden()) {
                     continue;
                 }
-                earlier.add(starText(other.getRating()) + " · hidden by @" + orDash(other.getHiddenBy())
+                earlier.add(other.getStars() + " · hidden by @" + orDash(other.getHiddenBy())
                         + " on " + formatDateTime(other.getHiddenAt())
                         + " · " + orDash(other.getHiddenReason())
                         + (other.getId().equals(review.getId()) ? " (this rating)" : ""));
@@ -2992,11 +2928,6 @@ public class AdminDashboardController {
     private static String usernameOnly(String value) {
         String text = value == null ? "" : value.trim();
         return text.startsWith("@") ? text.substring(1).trim() : text;
-    }
-
-    private static String starText(int rating) {
-        int stars = Math.max(0, Math.min(5, rating));
-        return "★".repeat(stars) + "☆".repeat(5 - stars);
     }
 
     /* 3.6 UC-C2 View Notifications: the board of the signed-in administrator, with the filter of

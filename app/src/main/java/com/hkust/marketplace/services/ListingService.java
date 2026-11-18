@@ -436,6 +436,24 @@ public final class ListingService {
     }
 
     /**
+     * What the screen says when a permanent deletion is blocked (3.7 BR-24).
+     *
+     * <p>{@link #deletionBlockers(String)} names the records; this adds the advice that goes under
+     * them, so the wording of a refusal is decided beside the rule that produced it.
+     *
+     * @param listingId the listing, may be null
+     * @return the paragraph to show, or empty when nothing blocks the deletion
+     */
+    public Optional<String> deletionRefusal(String listingId) {
+        List<String> blockers = deletionBlockers(listingId);
+        if (blockers.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(String.join("\n", blockers)
+                + "\n\nTake the listing down instead: the trading record has to be kept.");
+    }
+
+    /**
      * Deletes a listing and its photos for good (BR-24).
      *
      * <p>Refused while {@link #deletionBlockers(String)} is not empty; in that case the takedown of
