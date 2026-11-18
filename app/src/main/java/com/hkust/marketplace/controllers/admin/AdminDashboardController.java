@@ -653,14 +653,14 @@ public class AdminDashboardController {
     private boolean hasStatusConflict(Listing l) {
         Listing current = listingService.find(l.getId()).orElse(null);
         if (current == null) {
-            new Alert(Alert.AlertType.ERROR,
-                    "This listing no longer exists; no decision was stored.").showAndWait();
+            DialogService.error(ownerWindow(), null, null,
+                    "This listing no longer exists; no decision was stored.");
             return true;
         }
         if (current.getStatus() != ListingStatus.PENDING_REVIEW) {
-            new Alert(Alert.AlertType.ERROR,
+            DialogService.error(ownerWindow(), null, null,
                     "This listing is now '" + current.getStatusDisplay()
-                            + "'; no decision was stored.").showAndWait();
+                            + "'; no decision was stored.");
             return true;
         }
         return false;
@@ -727,9 +727,7 @@ public class AdminDashboardController {
                 showReview();
                 return;
             }
-            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, "Approve this listing?");
-            ButtonType choice = confirm.showAndWait().orElse(ButtonType.CANCEL);
-            if (choice != ButtonType.OK) {
+            if (!DialogService.confirm(ownerWindow(), null, "Approve this listing?")) {
                 return;   /* A5: the listing stays PENDING_REVIEW and nothing is stored. */
             }
             if (hasStatusConflict(l)) {
@@ -739,8 +737,8 @@ public class AdminDashboardController {
             User currentSeller = userService.find(l.getSellerUsername()).orElse(null);
             if (currentSeller == null || !currentSeller.isActive()) {
                 /* A3: the seller was deactivated while this card was open. */
-                new Alert(Alert.AlertType.WARNING,
-                        "The seller account is deactivated; the listing was not approved.").showAndWait();
+                DialogService.warn(ownerWindow(), null, null,
+                        "The seller account is deactivated; the listing was not approved.");
                 showReview();
                 return;
             }
@@ -749,7 +747,7 @@ public class AdminDashboardController {
              * ListingService.approve, so this screen only reports what came back. */
             ServiceResult approved = listingService.approve(l.getId(), currentAdminUsername());
             if (!approved.isSuccess()) {
-                new Alert(Alert.AlertType.WARNING, approved.getMessage()).showAndWait();
+                DialogService.warn(ownerWindow(), null, null, approved.getMessage());
             }
             showReview();
         });
@@ -762,9 +760,7 @@ public class AdminDashboardController {
                 showReview();
                 return;
             }
-            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, "Reject this listing?");
-            ButtonType choice = confirm.showAndWait().orElse(ButtonType.CANCEL);
-            if (choice != ButtonType.OK) {
+            if (!DialogService.confirm(ownerWindow(), null, "Reject this listing?")) {
                 return;
             }
             /* 3.2.6 The shared dialog enforces BR-19: trimmed, non-empty, at most 500 characters. */
@@ -781,7 +777,7 @@ public class AdminDashboardController {
              * the listing and announced by ListingService.reject; BR-19 is rechecked there. */
             ServiceResult rejected = listingService.reject(l.getId(), currentAdminUsername(), reason.get());
             if (!rejected.isSuccess()) {
-                new Alert(Alert.AlertType.WARNING, rejected.getMessage()).showAndWait();
+                DialogService.warn(ownerWindow(), null, null, rejected.getMessage());
             }
             showReview();
         });
@@ -1027,73 +1023,29 @@ public class AdminDashboardController {
     private void removeListing(Listing listing) {
         Optional<String> refusal = listingService.deletionRefusal(listing.getId());
         if (refusal.isPresent()) {
-            Alert refused = new Alert(Alert.AlertType.WARNING, refusal.get(), ButtonType.OK);
-            refused.setHeaderText("This listing cannot be deleted.");
-            refused.initOwner(ownerWindow());
-            refused.showAndWait();
+            DialogService.warn(ownerWindow(), null, "This listing cannot be deleted.", refusal.get());
             return;
         }
-        showDeleteListingDialog(listing);
-    }
 
-    private void showDeleteListingDialog(Listing listing) {
-        Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle("Delete Listing");
-        dialog.setHeaderText("Permanently delete '" + listing.getTitle() + "'?");
-        dialog.initOwner(ownerWindow());
-
-        Label warning = new Label("This cannot be undone.");
-        warning.setStyle("-fx-text-fill: #c62828; -fx-font-weight: bold;");
-
-        VBox removed = summaryBlock("Will be deleted", List.of(
-                "the listing '" + listing.getTitle() + "'",
-                "its photos"));
-        VBox kept = summaryBlock("Will be kept", List.of(
-                "its offers",
-                "its deals",
-                "its reports"));
-
-        Label instruction = new Label("Type " + listing.getTitle() + " to confirm.");
-        instruction.setStyle(META_STYLE);
-        TextField confirmField = new TextField();
-        confirmField.setPromptText(listing.getTitle());
-
-        Label error = new Label();
-        error.setStyle("-fx-text-fill: #c62828;");
-        error.setWrapText(true);
-
-        VBox body = new VBox(10, warning, removed, kept, instruction, confirmField, error);
-        body.setPadding(new Insets(12, 0, 0, 0));
-        body.setPrefWidth(460);
-        dialog.getDialogPane().setContent(body);
-
-        ButtonType delete = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);
-        ButtonType cancel = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
-        dialog.getDialogPane().getButtonTypes().addAll(delete, cancel);
-
-        boolean[] deleted = {false};
-        dialog.getDialogPane().lookupButton(delete).addEventFilter(ActionEvent.ACTION, event -> {
-            String typed = confirmField.getText() == null ? "" : confirmField.getText().trim();
-            if (!typed.equals(listing.getTitle())) {
-                error.setText("The listing title does not match. Type it exactly as shown.");
-                confirmField.clear();
-                event.consume();
-                return;
-            }
-            ServiceResult result = listingService.deletePermanently(
-                    listing.getId(), typed, currentAdminUsername());
-            if (!result.isSuccess()) {
-                error.setText(String.join("\n", result.getMessages()));
-                event.consume();
-                return;
-            }
-            deleted[0] = true;
-        });
-
-        dialog.showAndWait();
-        if (deleted[0]) {
-            new Alert(Alert.AlertType.INFORMATION,
-                    "Listing '" + listing.getTitle() + "' deleted.").showAndWait();
+        /* 3.7.10 A13 / BR-24: the name typed is the confirmation, and ListingService rechecks both
+         * conditions before it writes. */
+        boolean deleted = DialogService.confirmDeletion(ownerWindow(),
+                "Delete Listing",
+                "Permanently delete '" + listing.getTitle() + "'?",
+                List.of("the listing '" + listing.getTitle() + "'", "its photos"),
+                List.of("its offers", "its deals", "its reports"),
+                listing.getTitle(),
+                "The listing title does not match. Type it exactly as shown.",
+                typed -> {
+                    ServiceResult result = listingService.deletePermanently(
+                            listing.getId(), typed, currentAdminUsername());
+                    return result.isSuccess()
+                            ? Optional.empty()
+                            : Optional.of(String.join("\n", result.getMessages()));
+                });
+        if (deleted) {
+            DialogService.inform(ownerWindow(), null, null,
+                    "Listing '" + listing.getTitle() + "' deleted.");
             showAllListings();
         }
     }
@@ -1110,7 +1062,7 @@ public class AdminDashboardController {
         ServiceResult result = listingService.takeDown(
                 listing.getId(), reason.get(), currentAdminUsername());
         if (!result.isSuccess()) {
-            new Alert(Alert.AlertType.WARNING, String.join("\n", result.getMessages())).showAndWait();
+            DialogService.warn(ownerWindow(), null, null, String.join("\n", result.getMessages()));
         }
         showAllListings();
     }
@@ -1295,7 +1247,7 @@ public class AdminDashboardController {
 
         dialog.showAndWait();
         if (saved[0]) {
-            new Alert(Alert.AlertType.INFORMATION, "Listing updated.").showAndWait();
+            DialogService.inform(ownerWindow(), null, null, "Listing updated.");
             showAllListings();
         }
     }
@@ -1488,7 +1440,7 @@ public class AdminDashboardController {
             String message = notice[0] == null
                     ? "Listing created and published on the seller's behalf."
                     : "Listing created, but its photos could not be saved: " + notice[0];
-            new Alert(Alert.AlertType.INFORMATION, message).showAndWait();
+            DialogService.inform(ownerWindow(), null, null, message);
             showAllListings();
         }
     }
@@ -1616,10 +1568,9 @@ public class AdminDashboardController {
                     return;                        // the account no longer exists
                 }
                 if (stored.isActive() == wantedActive) {
-                    new Alert(Alert.AlertType.INFORMATION,
+                    DialogService.inform(ownerWindow(), null, null,
                             "This account is now " + (stored.isActive() ? "active" : "deactivated")
-                                    + ". No change was stored.",
-                            ButtonType.OK).showAndWait();
+                                    + ". No change was stored.");
                     showUsers();
                     return;                        // A6: the action no longer applies
                 }
@@ -1627,23 +1578,20 @@ public class AdminDashboardController {
                 /* 3.3.6 / 3.3.7 Deactivation and reactivation share one branch: only the target
                  * state, the confirmation wording and the notification differ (BR-20, BR-25). */
                 boolean deactivating = !wantedActive;
-                Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                boolean confirmed = DialogService.confirm(ownerWindow(),
+                        deactivating ? "Deactivate this account?" : "Activate this account?",
                         deactivating
                                 ? "@" + stored.getUsername() + " will not be able to sign in.\n"
                                         + "Its listings, deals and reviews stay unchanged."
-                                : "@" + stored.getUsername() + " will be able to sign in again.",
-                        ButtonType.OK, ButtonType.CANCEL);
-                confirm.setHeaderText(deactivating ? "Deactivate this account?" : "Activate this account?");
-                confirm.initOwner(ownerWindow());
-                Optional<ButtonType> answer = confirm.showAndWait();
-                if (answer.isEmpty() || answer.get() != ButtonType.OK) {
+                                : "@" + stored.getUsername() + " will be able to sign in again.");
+                if (!confirmed) {
                     return;                        // A9: nothing is stored
                 }
                 ServiceResult change = deactivating
                         ? userService.deactivate(stored.getUsername())
                         : userService.activate(stored.getUsername());
                 if (!change.isSuccess()) {
-                    new Alert(Alert.AlertType.WARNING, change.getMessage()).showAndWait();
+                    DialogService.warn(ownerWindow(), null, null, change.getMessage());
                     showUsers();
                     return;
                 }
@@ -1763,7 +1711,7 @@ public class AdminDashboardController {
 
         dialog.showAndWait();
         if (saved[0]) {
-            new Alert(Alert.AlertType.INFORMATION, "Account updated.").showAndWait();
+            DialogService.inform(ownerWindow(), null, null, "Account updated.");
             showUsers();
         }
     }
@@ -1774,9 +1722,8 @@ public class AdminDashboardController {
     private User rereadUserOrWarn(User user) {
         User stored = userService.find(user.getUsername()).orElse(null);
         if (stored == null) {
-            new Alert(Alert.AlertType.INFORMATION,
-                    "The account @" + user.getUsername() + " no longer exists. No change was stored.",
-                    ButtonType.OK).showAndWait();
+            DialogService.inform(ownerWindow(), null, null,
+                    "The account @" + user.getUsername() + " no longer exists. No change was stored.");
             showUsers();
         }
         return stored;
@@ -1878,7 +1825,7 @@ public class AdminDashboardController {
 
         dialog.showAndWait();
         if (created[0]) {
-            new Alert(Alert.AlertType.INFORMATION, "Account created.").showAndWait();
+            DialogService.inform(ownerWindow(), null, null, "Account created.");
             showUsers();
         }
     }
@@ -1888,99 +1835,36 @@ public class AdminDashboardController {
     private void deleteUser(User user) {
         Optional<String> refusal = userService.deletionRefusal(user.getUsername());
         if (refusal.isPresent()) {
-            Alert refused = new Alert(Alert.AlertType.WARNING, refusal.get(), ButtonType.OK);
-            refused.setHeaderText("@" + user.getUsername() + " cannot be deleted yet.");
-            refused.initOwner(ownerWindow());
-            refused.showAndWait();
+            DialogService.warn(ownerWindow(), null,
+                    "@" + user.getUsername() + " cannot be deleted yet.", refusal.get());
             return;
         }
-        showDeleteUserDialog(user);
-    }
 
-    /* 3.3.8 UC-A2 step 8.4: what the deletion removes and what it keeps (BR-27), then the username
-     * typed exactly to confirm. A mismatch clears the field and keeps the dialog open (A8); cancel
-     * stores nothing (A9); the confirmation rechecks BR-27 before anything is removed (step 8.4.3). */
-    private void showDeleteUserDialog(User user) {
-        Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle("Delete User");
-        dialog.setHeaderText("Permanently delete @" + user.getUsername() + "?");
-        dialog.initOwner(ownerWindow());
-
-        Label warning = new Label("This cannot be undone.");
-        warning.setStyle("-fx-text-fill: #c62828; -fx-font-weight: bold;");
-
-        VBox removed = summaryBlock("Will be deleted", List.of(
-                "the account @" + user.getUsername() + " and its password",
-                "its notifications",
-                "its offers and chat threads"));
-        VBox kept = summaryBlock("Will be kept", List.of(
-                "its Rejected, Sold, Given or Removed listings, with their status",
-                "its finished deals",
-                "every review it wrote or received",
-                "the username itself, which becomes free for a new registration"));
-
-        Label instruction = new Label("Type " + user.getUsername() + " to confirm.");
-        instruction.setStyle(META_STYLE);
-        TextField confirmField = new TextField();
-        confirmField.setPromptText(user.getUsername());
-
-        Label error = new Label();
-        error.setStyle("-fx-text-fill: #c62828;");
-        error.setWrapText(true);
-
-        VBox body = new VBox(10, warning, removed, kept, instruction, confirmField, error);
-        body.setPadding(new Insets(12, 0, 0, 0));
-        body.setPrefWidth(460);
-        dialog.getDialogPane().setContent(body);
-
-        ButtonType delete = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);
-        ButtonType cancel = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
-        dialog.getDialogPane().getButtonTypes().addAll(delete, cancel);
-
-        boolean[] deleted = {false};
-        dialog.getDialogPane().lookupButton(delete).addEventFilter(ActionEvent.ACTION, event -> {
-            String typed = confirmField.getText() == null ? "" : confirmField.getText().trim();
-            if (!typed.equals(user.getUsername())) {        // A8: the case matters
-                error.setText("The username does not match. Type it exactly as shown.");
-                confirmField.clear();
-                event.consume();
-                return;
-            }
-
-            /* Step 8.4.4: UserService rechecks BR-27, writes the audit entry, removes the account
-             * with its notifications and offers in one transaction, and tells the administrators
-             * that remain. This dialog only reports what came back. */
-            ServiceResult result = userService.deleteAccount(
-                    currentAdminUsername(), user.getUsername(), typed);
-            if (!result.isSuccess()) {
-                error.setText(String.join(" ", result.getMessages()));
-                event.consume();
-                return;
-            }
-            deleted[0] = true;
-        });
-
-        dialog.showAndWait();
-        if (deleted[0]) {
-            new Alert(Alert.AlertType.INFORMATION, "Account @" + user.getUsername() + " deleted.")
-                    .showAndWait();
+        /* 3.3.8 UC-A2 step 8.4 / A8: the username typed is the confirmation and the case matters. */
+        boolean deleted = DialogService.confirmDeletion(ownerWindow(),
+                "Delete User",
+                "Permanently delete @" + user.getUsername() + "?",
+                List.of("the account @" + user.getUsername() + " and its password",
+                        "its notifications",
+                        "its offers and chat threads"),
+                List.of("its Rejected, Sold, Given or Removed listings, with their status",
+                        "its finished deals",
+                        "every review it wrote or received",
+                        "the username itself, which becomes free for a new registration"),
+                user.getUsername(),
+                "The username does not match. Type it exactly as shown.",
+                typed -> {
+                    ServiceResult result = userService.deleteAccount(
+                            currentAdminUsername(), user.getUsername(), typed);
+                    return result.isSuccess()
+                            ? Optional.empty()
+                            : Optional.of(String.join(" ", result.getMessages()));
+                });
+        if (deleted) {
+            DialogService.inform(ownerWindow(), null, null,
+                    "Account @" + user.getUsername() + " deleted.");
             showUsers();
         }
-    }
-
-    /* 3.3.8 The two labelled bullet lists the confirmation dialog prints. */
-    private VBox summaryBlock(String heading, List<String> lines) {
-        VBox box = new VBox(3);
-        Label title = new Label(heading);
-        title.setStyle("-fx-font-weight: bold;");
-        box.getChildren().add(title);
-        for (String line : lines) {
-            Label item = new Label("- " + line);
-            item.setStyle(META_STYLE);
-            item.setWrapText(true);
-            box.getChildren().add(item);
-        }
-        return box;
     }
 
     /* 3.3.2 UC-A2 step 2: listings grouped by status, zero-count statuses left out so the line stays
@@ -2303,13 +2187,8 @@ public class AdminDashboardController {
          try {
              DealCsv.write(file.toPath(), visible);
          } catch (IOException e) {
-             Alert alert = new Alert(Alert.AlertType.ERROR);
-             alert.setTitle("Export failed");
-             alert.setHeaderText("Could not write " + file.getName());
-             alert.setContentText(e.getMessage() == null
-                     ? e.getClass().getSimpleName() : e.getMessage());
-             alert.initOwner(ownerWindow());
-             alert.showAndWait();
+             DialogService.error(ownerWindow(), "Export failed", "Could not write " + file.getName(),
+                     e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
          }
      }
 
@@ -2833,13 +2712,9 @@ public class AdminDashboardController {
     private void toggleReviewVisibility(Review review) {
         ServiceResult result;
         if (review.isHidden()) {
-            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                    "The rating appears on the seller's page again, and the buyer and the seller are told.",
-                    ButtonType.OK, ButtonType.CANCEL);
-            confirm.setHeaderText("Restore this rating?");
-            confirm.initOwner(ownerWindow());
-            Optional<ButtonType> answer = confirm.showAndWait();
-            if (answer.isEmpty() || answer.get() != ButtonType.OK) {
+            boolean confirmed = DialogService.confirm(ownerWindow(), "Restore this rating?",
+                    "The rating appears on the seller's page again, and the buyer and the seller are told.");
+            if (!confirmed) {
                 return;
             }
             result = reviewService.restore(review.getId(), currentAdminUsername());
@@ -2863,26 +2738,21 @@ public class AdminDashboardController {
      * branch, so a row never keeps showing a flag that is already out of date. */
     private void reviewDecisionRefused(Review review, ServiceResult result) {
         Optional<Review> current = reviewService.find(review.getId());
-        Alert alert;
         if (current.isEmpty()) {
-            alert = new Alert(Alert.AlertType.ERROR,
+            DialogService.error(ownerWindow(), null, "This rating cannot be found.",
                     "Rating " + review.getId() + " is no longer stored. The list has been refreshed.");
-            alert.setHeaderText("This rating cannot be found.");
         } else if (current.get().isHidden() != review.isHidden()) {
             Review latest = current.get();
             String state = latest.isHidden()
                     ? "hidden by @" + orDash(latest.getHiddenBy()) + " on "
                             + formatDateTime(latest.getHiddenAt())
                     : "visible";
-            alert = new Alert(Alert.AlertType.WARNING,
+            DialogService.warn(ownerWindow(), null,
+                    "This rating has already been " + (latest.isHidden() ? "hidden" : "restored") + ".",
                     "It is now " + state + ", and nothing has been stored.");
-            alert.setHeaderText("This rating has already been "
-                    + (latest.isHidden() ? "hidden" : "restored") + ".");
         } else {
-            alert = new Alert(Alert.AlertType.WARNING, String.join("\n", result.getMessages()));
+            DialogService.warn(ownerWindow(), null, null, String.join("\n", result.getMessages()));
         }
-        alert.initOwner(ownerWindow());
-        alert.showAndWait();
         showRatings();
     }
 
@@ -3201,10 +3071,7 @@ public class AdminDashboardController {
     /* A3: the record is gone or was never named. No new screen opens; the caller then marks the
      * notification read, which is what "resume at {Mark Read}" means. */
     private void notificationNotOpenable(String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION, message);
-        alert.initOwner(ownerWindow());
-        alert.setHeaderText(null);
-        alert.showAndWait();
+        DialogService.inform(ownerWindow(), null, null, message);
     }
 
     /* Writes the read flag only. The two callers differ in what they redraw afterwards: a jump
@@ -3475,13 +3342,10 @@ public class AdminDashboardController {
     /* 3.9.4 UC-A3 step 3.3.3: dismissing takes no written reason and leaves the listing untouched
      * (BR-29); ReportService records who decided and tells the buyer. */
     private void dismissReport(ListingReport report) {
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                "The listing stays as it is, and the buyer who filed the report is told the outcome.",
-                ButtonType.OK, ButtonType.CANCEL);
-        confirm.setHeaderText("Dismiss the report about '" + report.getListingTitle() + "'?");
-        confirm.initOwner(ownerWindow());
-        Optional<ButtonType> answer = confirm.showAndWait();
-        if (answer.isEmpty() || answer.get() != ButtonType.OK) {
+        boolean confirmed = DialogService.confirm(ownerWindow(),
+                "Dismiss the report about '" + report.getListingTitle() + "'?",
+                "The listing stays as it is, and the buyer who filed the report is told the outcome.");
+        if (!confirmed) {
             return;
         }
 
@@ -3509,8 +3373,8 @@ public class AdminDashboardController {
             reportDecisionRefused(report, result);
             return;
         }
-        new Alert(Alert.AlertType.INFORMATION,
-                "The listing was taken down. Every open report about it is now actioned.").showAndWait();
+        DialogService.inform(ownerWindow(), null, null,
+                "The listing was taken down. Every open report about it is now actioned.");
         showReports();
     }
 
@@ -3519,23 +3383,18 @@ public class AdminDashboardController {
      * never keeps showing a report that is already closed. */
     private void reportDecisionRefused(ListingReport report, ServiceResult result) {
         Optional<ListingReport> current = reportService.find(report.getId());
-        Alert alert;
         if (current.isEmpty()) {
-            alert = new Alert(Alert.AlertType.ERROR, "Report " + report.getId()
-                    + " is no longer on the queue. It has been refreshed.");
-            alert.setHeaderText("This report cannot be found.");
+            DialogService.error(ownerWindow(), null, "This report cannot be found.",
+                    "Report " + report.getId() + " is no longer on the queue. It has been refreshed.");
         } else if (current.get().getStatus() != ListingReportStatus.OPEN) {
             ListingReport latest = current.get();
-            alert = new Alert(Alert.AlertType.WARNING, "It was "
+            DialogService.warn(ownerWindow(), null, "This report has already been decided.", "It was "
                     + latest.getStatusDisplay().toLowerCase() + " by "
                     + (latest.getHandledBy() == null ? "another administrator" : latest.getHandledBy())
                     + " on " + formatDateTime(latest.getHandledAt()) + ".");
-            alert.setHeaderText("This report has already been decided.");
         } else {
-            alert = new Alert(Alert.AlertType.WARNING, String.join("\n", result.getMessages()));
+            DialogService.warn(ownerWindow(), null, null, String.join("\n", result.getMessages()));
         }
-        alert.initOwner(ownerWindow());
-        alert.showAndWait();
         showReports();
     }
 
@@ -3621,7 +3480,7 @@ public class AdminDashboardController {
             User refreshed = userService.find(user.getUsername()).orElse(user);
             SessionManager.login(refreshed);
             welcomeLabel.setText("Admin: " + refreshed.getFullName());
-            new Alert(Alert.AlertType.INFORMATION, message).showAndWait();
+            DialogService.inform(ownerWindow(), null, null, message);
             showProfile();
         });
         form.getChildren().addAll(new Label("Full Name"), name, usernameLabel,
@@ -3635,13 +3494,9 @@ public class AdminDashboardController {
     /* 3.4.10 UC-C1 3.3.1: signing out is confirmed first, so a stray click does not end the session. */
     @FXML
     private void logout() {
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                "The session will be closed and you will return to the welcome screen.",
-                ButtonType.OK, ButtonType.CANCEL);
-        confirm.setHeaderText("Sign out?");
-        confirm.initOwner(ownerWindow());
-        Optional<ButtonType> answer = confirm.showAndWait();
-        if (answer.isEmpty() || answer.get() != ButtonType.OK) {
+        boolean confirmed = DialogService.confirm(ownerWindow(), "Sign out?",
+                "The session will be closed and you will return to the welcome screen.");
+        if (!confirmed) {
             return;
         }
         SessionManager.logout();
