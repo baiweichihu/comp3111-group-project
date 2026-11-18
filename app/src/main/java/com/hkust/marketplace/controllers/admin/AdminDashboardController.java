@@ -13,12 +13,12 @@ import com.hkust.marketplace.services.UserService;
 import com.hkust.marketplace.utils.AdminGuard;
 import com.hkust.marketplace.utils.DealCsv;
 import com.hkust.marketplace.utils.SceneManager;
+import com.hkust.marketplace.ui.AdminTableModel;
 import com.hkust.marketplace.ui.DialogService;
 import com.hkust.marketplace.utils.SessionManager;
 import com.hkust.marketplace.validation.ListingValidator;
 import com.hkust.marketplace.validation.UserValidator;
 import javafx.application.Platform;
-import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -2005,43 +2005,15 @@ public class AdminDashboardController {
      * "where there is one" of the requirement. The placeholder is left empty because 3.5.4 owns the
      * wording of an empty table. */
     private TableView<Deal> buildDealTable() {
-        TableView<Deal> table = new TableView<>(dealRows);
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        table.setPlaceholder(new Label(""));
-
-        TableColumn<Deal, String> titleCol = new TableColumn<>("Item Title");
-        titleCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getListingTitle()));
-        titleCol.setPrefWidth(180);
-
-        TableColumn<Deal, String> buyerCol = new TableColumn<>("Buyer");
-        buyerCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getBuyerUsername()));
-        buyerCol.setPrefWidth(100);
-
-        TableColumn<Deal, String> sellerCol = new TableColumn<>("Seller");
-        sellerCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getSellerUsername()));
-        sellerCol.setPrefWidth(100);
-
-        TableColumn<Deal, String> typeCol = new TableColumn<>("Deal Type");
-        typeCol.setCellValueFactory(c -> new SimpleStringProperty(
-                DealCsv.typeText(c.getValue().getDealType())));
-        typeCol.setPrefWidth(100);
-
-        TableColumn<Deal, String> startCol = new TableColumn<>("Start Date");
-        startCol.setCellValueFactory(c -> new SimpleStringProperty(dateText(
-                c.getValue().getBorrowStart())));
-        startCol.setPrefWidth(100);
-
-        /* The trade ends either by the item coming back or by the sale completing, and the seeded
-         * rows can carry neither, which is why both are tried before printing the dash. */
-        TableColumn<Deal, String> closeCol = new TableColumn<>("Return / Complete");
-        closeCol.setCellValueFactory(c -> new SimpleStringProperty(closeDateText(c.getValue())));
-        closeCol.setPrefWidth(130);
-
-        TableColumn<Deal, String> statusCol = new TableColumn<>("Status");
-        statusCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getStatusDisplay()));
-        statusCol.setPrefWidth(110);
-
-        table.getColumns().addAll(titleCol, buyerCol, sellerCol, typeCol, startCol, closeCol, statusCol);
+        TableView<Deal> table = AdminTableModel.of(dealRows)
+                .column("Item Title", 180, Deal::getListingTitle)
+                .column("Buyer", 100, Deal::getBuyerUsername)
+                .column("Seller", 100, Deal::getSellerUsername)
+                .column("Deal Type", 100, deal -> DealCsv.typeText(deal.getDealType()))
+                .column("Start Date", 100, deal -> dateText(deal.getBorrowStart()))
+                .column("Return / Complete", 130, AdminDashboardController::closeDateText)
+                .column("Status", 110, Deal::getStatusDisplay)
+                .build();
 
         table.setRowFactory(tv -> {
             TableRow<Deal> row = new TableRow<>();
