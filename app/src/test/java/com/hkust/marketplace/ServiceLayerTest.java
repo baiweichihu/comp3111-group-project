@@ -39,6 +39,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -270,6 +271,26 @@ class ServiceLayerTest {
         assertFalse(result.isSuccess());
         assertTrue(result.getMessage().contains("Deal"), result.getMessage());
         assertTrue(listings.findById(listing.getId()).isPresent());
+    }
+
+    @Test
+    @DisplayName("The refusal the screen shows names the deal and the alternative to deleting")
+    void deletionRefusal_offersTheTakedownInstead() {
+        // Input
+        Listing listing = liveListing("Mini Fridge");
+        runningDeal(listing);
+
+        // Action
+        Optional<String> refusal = context.listingService().deletionRefusal(listing.getId());
+
+        // Expected: the blocker and the action that is available instead, in one paragraph
+        assertTrue(refusal.isPresent());
+        assertTrue(refusal.get().contains("Deal"), refusal.get());
+        assertTrue(refusal.get().contains("Take the listing down instead"), refusal.get());
+
+        // Expected: a listing nobody touched has nothing to say
+        Listing clean = liveListing("Old Notes");
+        assertTrue(context.listingService().deletionRefusal(clean.getId()).isEmpty());
     }
 
     @Test

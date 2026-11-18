@@ -22,6 +22,7 @@ import com.hkust.marketplace.validation.PasswordPolicy;
 import com.hkust.marketplace.validation.UserValidator;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -373,6 +374,26 @@ public final class UserService {
     }
 
     /**
+     * What the screen says when a permanent deletion is blocked (3.3.9 A7, BR-27).
+     *
+     * <p>{@link #deletionBlockers(String)} names the records; this adds the advice that goes under
+     * them, so the wording of a refusal is decided beside the rule that produced it rather than in
+     * the dialog. The caller shows the text and changes nothing.
+     *
+     * @param targetUsername the account, may be null
+     * @return the paragraph to show, or empty when nothing blocks the deletion
+     */
+    public Optional<String> deletionRefusal(String targetUsername) {
+        List<String> blockers = deletionBlockers(targetUsername);
+        if (blockers.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(String.join("\n", blockers)
+                + "\n\nThe trading record has to be kept. Deactivate the account instead, "
+                + "or take its listings down first in Manage All Listings.");
+    }
+
+    /**
      * Removes an account permanently (3.3.8, BR-27).
      *
      * <p>Refused while {@link #deletionBlockers(String)} is not empty. On success the account, its
@@ -437,6 +458,126 @@ public final class UserService {
      */
     public List<User> usersByRole(UserRole role) {
         return users.getUsersByRole(role);
+    }
+
+    /* 2.3.2 The three filters of the Manage Users screen (3.3.3) are answered here rather than in
+     * the controller, which only reads its combo boxes and lays out rows. The words below are the
+     * choices those boxes offer, so the screen and the rule cannot drift apart. */
+
+    /** The role filter left unset. */
+    public static final String ANY_ROLE = "All roles";
+
+    /** The account-state filter left unset. */
+    public static final String ANY_STATE = "All states";
+
+    /** The account-state filter set to the accounts that can sign in. */
+    public static final String ACTIVE_STATE = "Active";
+
+    /** The account-state filter set to the accounts that cannot. */
+    public static final String DEACTIVATED_STATE = "Deactivated";
+
+    /**
+     * The choices the role filter offers.
+     *
+     * <p>Administrators are absent because no row may show one (BR-18).
+     *
+     * @return the labels, in the order the combo shows them
+     */
+    public List<String> roleFilterOptions() {
+        return List.of(ANY_ROLE, UserRole.BUYER.getLabel(), UserRole.SELLER.getLabel());
+    }
+
+    /**
+     * The choices the account-state filter offers.
+     *
+     * @return the labels, in the order the combo shows them
+     */
+    public List<String> stateFilterOptions() {
+        return List.of(ANY_STATE, ACTIVE_STATE, DEACTIVATED_STATE);
+    }
+
+    /**
+     * The accounts the Manage Users screen lists (3.3.3).
+     *
+     * <p>Administrators never appear, whatever the filters say (BR-18). The three filters are
+     * ANDed: the role label narrows by account type, the state label by whether the account can
+     * sign in, and the keyword is matched against the username and the full name without regard to
+     * case. A label the combo does not offer is treated as unset rather than as an error, so a
+     * stale value left by a rebuilt screen hides nothing.
+     *
+     * <p>Newest account first (UC-A2 step 2); an account without a creation time sorts last instead
+     * of failing the comparison.
+     *
+     * @param roleLabel  one of {@link #roleFilterOptions()}, or null for any role
+     * @param stateLabel one of {@link #stateFilterOptions()}, or null for any state
+     * @param keyword    text to look for in the username or the full name, may be null or blank
+     * @return the matching accounts, newest first; a new list on every call
+     */
+    public List<User> visibleUsers(String roleLabel, String stateLabel, String keyword) {
+        UserRole role = roleFromLabel(roleLabel);
+        Boolean active = activeFromLabel(stateLabel);
+        String needle = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+
+        List<User> visible = new ArrayList<>();
+        for (User account : users.getAllUsers()) {
+            if (account.getRole() == UserRole.ADMIN) {
+                continue;
+            }
+            if (role != null && account.getRole() != role) {
+                continue;
+            }
+            if (active != null && account.isActive() != active) {
+                continue;
+            }
+            if (!needle.isEmpty()
+                    && !containsIgnoreCase(account.getUsername(), needle)
+                    && !containsIgnoreCase(account.getFullName(), needle)) {
+                continue;
+            }
+            visible.add(account);
+        }
+        visible.sort(Comparator.comparing(User::getCreatedAt,
+                Comparator.nullsLast(Comparator.reverseOrder())));
+        return visible;
+    }
+
+    /**
+     * Tells whether the three filter values narrow the list at all.
+     *
+     * <p>The screen needs the answer to choose between "there is no such account yet" and "nothing
+     * matches the filters" (3.3.3 A1 and A2).
+     *
+     * @param roleLabel  one of {@link #roleFilterOptions()}, or null
+     * @param stateLabel one of {@link #stateFilterOptions()}, or null
+     * @param keyword    text to look for in the username or the full name, may be null or blank
+     * @return true when at least one filter is set
+     */
+    public boolean filtersAccounts(String roleLabel, String stateLabel, String keyword) {
+        return !ANY_ROLE.equals(roleLabel) || !ANY_STATE.equals(stateLabel)
+                || (keyword != null && !keyword.trim().isEmpty());
+    }
+
+    private static UserRole roleFromLabel(String label) {
+        for (UserRole role : UserRole.values()) {
+            if (role != UserRole.ADMIN && role.getLabel().equals(label)) {
+                return role;
+            }
+        }
+        return null;
+    }
+
+    private static Boolean activeFromLabel(String label) {
+        if (ACTIVE_STATE.equals(label)) {
+            return Boolean.TRUE;
+        }
+        if (DEACTIVATED_STATE.equals(label)) {
+            return Boolean.FALSE;
+        }
+        return null;
+    }
+
+    private static boolean containsIgnoreCase(String value, String lowerCaseNeedle) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(lowerCaseNeedle);
     }
 
     /**
