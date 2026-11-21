@@ -95,8 +95,9 @@ public final class SeedData {
 
         database.inTransaction(connection -> {
             /* 3.1.8 The seeded admin is the only ADMIN account and the only way one comes into
-             * existence: there is no admin registration (BR-18). */
-            User admin = new User("admin", "HKUST Marketplace Admin", "admin123", UserRole.ADMIN);
+             * existence: there is no admin registration (BR-18). The password follows BR-1 like any
+             * other, so the demonstration credential is one the policy would accept. */
+            User admin = new User("admin", "HKUST Marketplace Admin", "Admin123", UserRole.ADMIN);
             users.insert(admin);
 
             User alice = new User("alice", "Alice Chan", "password1", UserRole.BUYER);
@@ -218,9 +219,15 @@ public final class SeedData {
             notifications.insert(new Notification("diana", "Listing Pending",
                     "Your Mini Fridge listing is awaiting admin review.",
                     NotificationCategory.LISTING));
-            notifications.insert(new Notification("admin", "New Listing Submitted",
-                    "Diana submitted 'Mini Fridge' for review.",
-                    NotificationCategory.SUBMISSION));
+            /* 3.6.4 The submission notice points at the listing it is about, the way the two report
+             * notices above point at their reports, so the "Open" jump of the board has a target to
+             * reach on a fresh database. */
+            Notification submitted = new Notification("admin", "New Listing Submitted",
+                    "Diana submitted '" + fridge.getTitle() + "' for review.",
+                    NotificationCategory.SUBMISSION);
+            submitted.setTargetType("listing");
+            submitted.setTargetId(fridge.getId());
+            notifications.insert(submitted);
 
             Review first = new Review();
             first.setSellerId(charlie.getId());

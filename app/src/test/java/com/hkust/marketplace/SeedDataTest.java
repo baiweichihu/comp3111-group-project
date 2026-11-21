@@ -97,7 +97,7 @@ class SeedDataTest {
             AuthService auth = new AuthService(new JdbcUserRepository(database));
 
             // Action
-            AuthService.Result admin = auth.authenticate("admin", "admin123", UserRole.ADMIN);
+            AuthService.Result admin = auth.authenticate("admin", "Admin123", UserRole.ADMIN);
             AuthService.Result seller = auth.authenticate("charlie", "password1", UserRole.SELLER);
 
             // Expected: the seed stores the hash, not the plaintext, and sign-in works
@@ -183,6 +183,14 @@ class SeedDataTest {
             assertTrue(context.notificationService().forUser("admin").stream()
                             .anyMatch(n -> "report".equals(n.getTargetType())),
                     "3.6 has nothing to jump to otherwise");
+
+            // Expected: the submission notice names the listing that awaits review, so the jump of
+            // 3.6.4 reaches the review queue on a fresh database as well
+            String pendingId = context.listingService().pendingListings().get(0).getId();
+            assertTrue(context.notificationService().forUser("admin").stream()
+                            .anyMatch(n -> "listing".equals(n.getTargetType())
+                                    && pendingId.equals(n.getTargetId())),
+                    "the submission notice must point at the pending listing");
 
             context.stop();
         }
