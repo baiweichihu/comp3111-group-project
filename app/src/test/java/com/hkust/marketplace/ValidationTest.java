@@ -152,9 +152,17 @@ class ValidationTest {
         assertEquals(Optional.of("The price must have at most two decimal places."),
                 ListingValidator.validatePrice(ListingType.SELL, 99.999));
 
-        // Expected: the field carries no meaning for a lend or a giveaway
+        // Expected: the field carries no meaning for a lend or a giveaway, and a number typed there
+        // is refused rather than stored
         assertTrue(ListingValidator.validatePrice(ListingType.LEND, null).isEmpty());
         assertTrue(ListingValidator.validatePrice(ListingType.GIVEAWAY, null).isEmpty());
+        assertEquals(Optional.of("Only a sale carries a price."),
+                ListingValidator.validatePrice(ListingType.LEND, 50.0));
+        assertEquals(Optional.of("Only a sale carries a price."),
+                ListingValidator.validatePrice(ListingType.GIVEAWAY, 50.0));
+
+        // Expected: without a type the price is left to the type check, which reports it separately
+        assertTrue(ListingValidator.validatePrice(null, 50.0).isEmpty());
     }
 
     @Test
@@ -168,9 +176,14 @@ class ValidationTest {
         assertTrue(ListingValidator.validateLendingDays(ListingType.LEND, 1).isEmpty());
         assertTrue(ListingValidator.validateLendingDays(ListingType.LEND, 30).isEmpty());
 
-        // Expected: the field carries no meaning for a sale or a giveaway
+        // Expected: the field carries no meaning for a sale or a giveaway, and a number typed there
+        // is refused rather than stored
         assertTrue(ListingValidator.validateLendingDays(ListingType.SELL, null).isEmpty());
         assertTrue(ListingValidator.validateLendingDays(ListingType.GIVEAWAY, null).isEmpty());
+        assertEquals(Optional.of("Only a lend carries a lending duration."),
+                ListingValidator.validateLendingDays(ListingType.SELL, 30));
+        assertEquals(Optional.of("Only a lend carries a lending duration."),
+                ListingValidator.validateLendingDays(ListingType.GIVEAWAY, 30));
     }
 
     @Test
