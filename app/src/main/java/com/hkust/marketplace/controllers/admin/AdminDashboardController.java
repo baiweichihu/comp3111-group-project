@@ -62,6 +62,14 @@ public class AdminDashboardController {
     /* 3.3.2 Secondary text inside a list row: smaller and grey against the bold name above it. */
     private static final String META_STYLE = "-fx-text-fill: #5a5a7a; -fx-font-size: 12px;";
 
+    /* 3.2.3 A detail dialog keeps one width whatever the text inside it is: a long reason or
+     * description wraps inside this column instead of widening the window past the screen. */
+    private static final double DIALOG_BODY_WIDTH = 520;
+
+    /* 3.7.6 The tallest a form dialog may grow; past it the body scrolls and the button bar stays
+     * reachable, which matters once a photo slot adds a row of thumbnails. */
+    private static final double DIALOG_SCROLL_HEIGHT = 480;
+
     /* 3.3.3 The filter values outlive showUsers(), which rebuilds the screen on every action. The
      * words the combos show come from UserService, which also decides what each one selects. */
     private String userRoleFilter = UserService.ANY_ROLE;
@@ -293,7 +301,7 @@ public class AdminDashboardController {
     private void showReviewDetails(Listing l) {
         VBox body = new VBox(12);
         body.setPadding(new Insets(16));
-        body.setPrefWidth(520);
+        body.setPrefWidth(DIALOG_BODY_WIDTH);
 
         Label title = new Label(l.getTitle());
         title.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
@@ -357,7 +365,7 @@ public class AdminDashboardController {
     private void showUserDetails(User u) {
         VBox body = new VBox(12);
         body.setPadding(new Insets(16));
-        body.setPrefWidth(520);
+        body.setPrefWidth(DIALOG_BODY_WIDTH);
 
         Label heading = new Label(u.getFullName() + "  (@" + u.getUsername() + ")");
         heading.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
@@ -426,6 +434,9 @@ public class AdminDashboardController {
     }
 
     private void showDialog(String title, String header, VBox body) {
+        /* 3.2.3 One inset for every detail dialog: the body scrolls, so without it the captions and
+         * the text would sit against the edge of the viewport. */
+        body.setPadding(new Insets(12, 16, 12, 16));
         ScrollPane scroll = new ScrollPane(body);
         scroll.setFitToWidth(true);
         scroll.setPrefHeight(520);
@@ -440,6 +451,26 @@ public class AdminDashboardController {
         dialog.showAndWait();
     }
 
+    /* 3.7.6 A form grows as photos are added; the scroll pane caps the height so the Save or Create
+     * button of the dialog never leaves the screen (the shape showDialog uses for details). */
+    private static ScrollPane scrollable(VBox body) {
+        ScrollPane scroll = new ScrollPane(body);
+        scroll.setFitToWidth(true);
+        scroll.setPrefHeight(DIALOG_SCROLL_HEIGHT);
+        return scroll;
+    }
+
+    /* 3.7.5 / 3.9.6 A disabled button takes no mouse events, so a tooltip set on the button itself
+     * is never opened; the wrapper is what the pointer lands on. The wrapper carries a tooltip only
+     * while the button is disabled, so an enabled action stays as plain as the others. */
+    private static StackPane disabledWithReason(Button button, String reason) {
+        StackPane holder = new StackPane(button);
+        if (button.isDisabled() && reason != null) {
+            Tooltip.install(holder, new Tooltip(reason));
+        }
+        return holder;
+    }
+
     private String currentAdminUsername() {
         User admin = SessionManager.getCurrentUser();
         return admin == null ? null : admin.getUsername();
@@ -448,14 +479,42 @@ public class AdminDashboardController {
     private void addField(GridPane grid, int row, String name, String value) {
         Label key = new Label(name);
         key.setStyle("-fx-font-weight: bold;");
+        key.setMinWidth(Region.USE_PREF_SIZE);
         Label text = new Label(value == null || value.isBlank() ? "-" : value);
         text.setWrapText(true);
+        text.setMaxWidth(DIALOG_BODY_WIDTH);
         grid.addRow(row, key, text);
     }
 
-    /* 3.2.3 Every photo is listed; an empty list still shows the placeholder so the row is visible. */
-    private HBox photoStrip(List<String> paths) {
-        HBox photos = new HBox(8);
+    /* 3.2.3 / 3.7.6 A grid inside a scroll pane is laid out at the viewport width, which squeezed the
+     * caption column until every field name read as an ellipsis. The caption column keeps the width
+     * its longest name asks for, and the value column absorbs whatever is left. */
+    private static void fixFormColumns(GridPane grid) {
+        ColumnConstraints captions = new ColumnConstraints();
+        captions.setMinWidth(Region.USE_PREF_SIZE);
+        ColumnConstraints values = new ColumnConstraints();
+        values.setHgrow(Priority.ALWAYS);
+        grid.getColumnConstraints().setAll(captions, values);
+    }
+
+    /* 3.7.4 The photo heading and the strip are added together, or neither is: the placeholder of
+     * section(...) would otherwise sit beside the thumbnails and say there are no pictures. */
+    private VBox photoSection(List<String> paths) {
+        if (paths == null || paths.isEmpty()) {
+            return section("Photos", List.of());
+        }
+        VBox box = new VBox(6);
+        Label heading = new Label("Photos");
+        heading.getStyleClass().add("section-title");
+        box.getChildren().addAll(heading, photoStrip(paths));
+        return box;
+    }
+
+    /* 3.2.3 Every photo is listed; an empty list still shows the placeholder so the row is visible.
+     * A flow pane rather than a row, because a full set of six thumbnails is wider than a dialog and
+     * must wrap inside it instead of widening the window. */
+    private FlowPane photoStrip(List<String> paths) {
+        FlowPane photos = new FlowPane(8, 8);
         if (paths == null || paths.isEmpty()) {
             photos.getChildren().add(thumbnail(null));
             return photos;
@@ -496,7 +555,7 @@ public class AdminDashboardController {
 
         private final List<String> original = new ArrayList<>();
         private final List<PhotoSlot> slots = new ArrayList<>();
-        private final HBox strip = new HBox(8);
+        private final FlowPane strip = new FlowPane(8, 8);
         private final VBox box = new VBox(6);
         private final Button add = new Button("+ Add photo");
 
@@ -510,6 +569,7 @@ public class AdminDashboardController {
                 }
             }
             strip.setAlignment(Pos.CENTER_LEFT);
+            strip.setPrefWrapLength(400);
             add.getStyleClass().addAll("btn-outline", "btn-sm");
             add.setOnAction(e -> choosePhoto(-1));
 
@@ -803,13 +863,11 @@ public class AdminDashboardController {
 
         VBox listBox = new VBox(12);
         HBox bar = buildListingFilterBar(listBox);
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
         /* 3.7.11 / 3.7.12 The entry an administrator writes on a seller's behalf. */
         Button addBtn = new Button("+ Add Listing (on behalf of seller)");
         addBtn.getStyleClass().add("btn-primary");
         addBtn.setOnAction(e -> showCreateListingOnBehalfDialog());
-        bar.getChildren().addAll(spacer, addBtn);
+        bar.getChildren().add(addBtn);
 
         root.getChildren().addAll(bar, listBox);
         refreshListingList(listBox);
@@ -820,11 +878,16 @@ public class AdminDashboardController {
     }
 
     /* 3.7.3 The bar is built once and only the list below it is rebuilt, so the keyword field keeps
-     * its caret. The three drop-downs name their unset value, the two text fields leave it empty. */
+     * its caret. The three drop-downs name their unset value, the two text fields leave it empty.
+     * The filters sit in a flow pane, so a narrow window wraps them onto a second row instead of
+     * squeezing every label down to an ellipsis. */
     private HBox buildListingFilterBar(VBox listBox) {
-        HBox bar = new HBox(10);
+        FlowPane filters = new FlowPane(10, 8);
+        filters.setAlignment(Pos.CENTER_LEFT);
+        HBox bar = new HBox(10, filters);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setPadding(new Insets(0, 4, 8, 4));
+        HBox.setHgrow(filters, Priority.ALWAYS);
 
         ComboBox<String> statusBox = new ComboBox<>(FXCollections.observableArrayList(statusOptions()));
         statusBox.setValue(listingStatusFilter);
@@ -868,7 +931,7 @@ public class AdminDashboardController {
             refreshListingList(listBox);
         });
 
-        bar.getChildren().addAll(new Label("Status:"), statusBox, new Label("Type:"), typeBox,
+        filters.getChildren().addAll(new Label("Status:"), statusBox, new Label("Type:"), typeBox,
                 new Label("Category:"), categoryBox, new Label("Seller:"), sellerField,
                 new Label("Search:"), keywordField);
         return bar;
@@ -917,18 +980,27 @@ public class AdminDashboardController {
         }
     }
 
+    /* 3.7.3 The seller filter reads the name printed on the row rather than an account id. A listing
+     * outlives the account that posted it (BR-27), so matching on the owner's id would hide every row
+     * of a seller who has been deleted; the "@" is optional and the case is ignored, the same way the
+     * account screens read a username. */
     private List<Listing> visibleListings() {
         String seller = listingSellerFilter == null ? "" : listingSellerFilter.trim();
-        String sellerId = null;
-        if (!seller.isEmpty()) {
-            sellerId = userService.find(seller).map(User::getId).orElse("");
-            if (sellerId.isEmpty()) {
-                return List.of();
-            }
-        }
         String keyword = listingKeyword == null || listingKeyword.isBlank() ? null : listingKeyword;
-        return listingService.filtered(selectedListingStatus(), selectedListingType(),
-                selectedListingCategory(), sellerId, keyword);
+        List<Listing> rows = listingService.filtered(selectedListingStatus(), selectedListingType(),
+                selectedListingCategory(), null, keyword);
+        if (seller.isEmpty()) {
+            return rows;
+        }
+        String needle = usernameOnly(seller).toLowerCase();
+        return rows.stream()
+                .filter(listing -> containsIgnoreCase(listing.getSellerUsername(), needle)
+                        || containsIgnoreCase(listing.getSellerFullName(), needle))
+                .toList();
+    }
+
+    private static boolean containsIgnoreCase(String value, String lowerCaseNeedle) {
+        return value != null && value.toLowerCase().contains(lowerCaseNeedle);
     }
 
     private ListingStatus selectedListingStatus() {
@@ -999,10 +1071,9 @@ public class AdminDashboardController {
         Button takeDown = new Button("Remove");
         takeDown.getStyleClass().addAll("btn-danger", "btn-sm");
         takeDown.setDisable(!ListingService.canBeTakenDown(l.getStatus()));
-        if (takeDown.isDisabled()) {
-            takeDown.setTooltip(new Tooltip("A " + l.getStatusDisplay() + " listing cannot be taken down."));
-        }
         takeDown.setOnAction(e -> takeDownListing(l));
+        StackPane takeDownHolder = disabledWithReason(takeDown,
+                "A " + l.getStatusDisplay() + " listing cannot be taken down.");
 
         /* 3.7.5 / 3.7.9 The permanent deletion stays enabled on every row: A12 asks the refusal to
          * list what stands in the way, and a greyed button could never show that. */
@@ -1010,7 +1081,7 @@ public class AdminDashboardController {
         delete.getStyleClass().addAll("btn-danger", "btn-sm");
         delete.setOnAction(e -> removeListing(l));
 
-        row.getChildren().addAll(info, details, edit, takeDown, delete);
+        row.getChildren().addAll(info, details, edit, takeDownHolder, delete);
         return row;
     }
 
@@ -1110,11 +1181,11 @@ public class AdminDashboardController {
 
         VBox body = new VBox(10, fields,
                 section("Description", List.of(current.getDescription() == null ? "-" : current.getDescription())),
-                section("Photos", List.of()),
-                photoStrip(current.getPhotoPaths()),
+                photoSection(current.getPhotoPaths()),
                 section("Offers", offers),
                 section("Deals", deals),
                 section("Reports", reports));
+        body.setPrefWidth(DIALOG_BODY_WIDTH);
         showDialog("Listing Details", current.getTitle(), body);
     }
 
@@ -1165,7 +1236,7 @@ public class AdminDashboardController {
         GridPane form = new GridPane();
         form.setHgap(12);
         form.setVgap(8);
-        form.addRow(0, new Label("Seller"), new Label("@" + listing.getSellerUsername() + " (read-only)"));
+        form.addRow(0, new Label("Seller"), new Label("@" + listing.getSellerUsername()));
         form.addRow(1, new Label("Type"), typeBox);
         form.addRow(2, new Label("Item name"), nameField);
         form.addRow(3, new Label("Category"), categoryBox);
@@ -1182,9 +1253,10 @@ public class AdminDashboardController {
         /* 3.7.6 The photos are edited in place: a slot is replaced or dropped, and the chosen files
          * are copied when Save is pressed so that closing the dialog leaves the stored ones alone. */
         PhotoEditor photos = new PhotoEditor(listing.getPhotoPaths());
+        fixFormColumns(form);
         VBox body = new VBox(10, form, photos.node(), error);
-        body.setPadding(new Insets(12, 0, 0, 0));
-        dialog.getDialogPane().setContent(body);
+        body.setPadding(new Insets(12, 16, 0, 16));
+        dialog.getDialogPane().setContent(scrollable(body));
 
         ButtonType saveButton = new ButtonType("Save", ButtonBar.ButtonData.OK_DONE);
         ButtonType cancelButton = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -1369,11 +1441,12 @@ public class AdminDashboardController {
 
         /* 3.7.11 The picker is the one the edit dialog uses, so both forms store photos the same way. */
         PhotoEditor photos = new PhotoEditor(List.of());
+        fixFormColumns(form);
 
         VBox body = new VBox(10, form, photos.node(), error);
-        body.setPadding(new Insets(12, 0, 0, 0));
-        dialog.getDialogPane().setContent(body);
-        dialog.getDialogPane().setPrefWidth(520);
+        body.setPadding(new Insets(12, 16, 0, 16));
+        dialog.getDialogPane().setContent(scrollable(body));
+        dialog.getDialogPane().setPrefWidth(DIALOG_BODY_WIDTH);
 
         ButtonType createButton = new ButtonType("Create", ButtonBar.ButtonData.OK_DONE);
         ButtonType cancelButton = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -1491,12 +1564,11 @@ public class AdminDashboardController {
 
         VBox listBox = new VBox(12);
         HBox bar = buildUserFilterBar(listBox);
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
+        /* 3.3.13 The same size as the listing page's create entry: one style class, no btn-sm. */
         Button addUser = new Button("Add User");
-        addUser.getStyleClass().addAll("btn-primary", "btn-sm");
+        addUser.getStyleClass().add("btn-primary");
         addUser.setOnAction(e -> showCreateUserDialog());
-        bar.getChildren().addAll(spacer, addUser);
+        bar.getChildren().add(addUser);
 
         root.getChildren().addAll(bar, listBox);
         refreshUserList(listBox);
@@ -1659,8 +1731,9 @@ public class AdminDashboardController {
         error.setStyle("-fx-text-fill: #c62828;");
         error.setWrapText(true);
 
+        fixFormColumns(form);
         VBox body = new VBox(8, form, error);
-        body.setPadding(new Insets(12, 0, 0, 0));
+        body.setPadding(new Insets(12, 16, 0, 16));
         dialog.getDialogPane().setContent(body);
 
         ButtonType save = new ButtonType("Save", ButtonBar.ButtonData.OK_DONE);
@@ -1763,9 +1836,10 @@ public class AdminDashboardController {
         error.setStyle("-fx-text-fill: #c62828;");
         error.setWrapText(true);
 
+        fixFormColumns(form);
         VBox body = new VBox(8, form, error);
-        body.setPadding(new Insets(12, 0, 0, 0));
-        body.setPrefWidth(420);
+        body.setPadding(new Insets(12, 16, 0, 16));
+        body.setPrefWidth(DIALOG_BODY_WIDTH);
         dialog.getDialogPane().setContent(body);
 
         ButtonType create = new ButtonType("Create", ButtonBar.ButtonData.OK_DONE);
@@ -1893,11 +1967,15 @@ public class AdminDashboardController {
                 : String.format("%.2f from %d review(s)", u.getAverageRating(), u.getRatingCount()));
     }
 
-    /* 3.3.3 The filter bar: two closed lists and one keyword field (UC-A2 step 4). */
+    /* 3.3.3 The filter bar: two closed lists and one keyword field (UC-A2 step 4). Same flow-pane
+     * shape as the listing bar, so a narrow window wraps the filters rather than cutting the labels. */
     private HBox buildUserFilterBar(VBox listBox) {
-        HBox bar = new HBox(10);
+        FlowPane filters = new FlowPane(10, 8);
+        filters.setAlignment(Pos.CENTER_LEFT);
+        HBox bar = new HBox(10, filters);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setPadding(new Insets(0, 4, 8, 4));
+        HBox.setHgrow(filters, Priority.ALWAYS);
 
         ComboBox<String> roleBox = new ComboBox<>(
                 FXCollections.observableArrayList(userService.roleFilterOptions()));
@@ -1926,7 +2004,7 @@ public class AdminDashboardController {
             refreshUserList(listBox);
         });
 
-        bar.getChildren().addAll(new Label("Role:"), roleBox, new Label("State:"), stateBox,
+        filters.getChildren().addAll(new Label("Role:"), roleBox, new Label("State:"), stateBox,
                 new Label("Search:"), keywordField);
         return bar;
     }
@@ -2018,7 +2096,13 @@ public class AdminDashboardController {
         table.setRowFactory(tv -> {
             TableRow<Deal> row = new TableRow<>();
             row.setOnMouseClicked(e -> {
+                if (row.getItem() == null) {
+                    return;
+                }
                 showDealDetails(row.getItem());
+                /* 3.5.5 The dialog is a read-only view of that row; once it closes the row returns to
+                 * unselected, so the highlighted state does not linger on a table nobody is looking at. */
+                table.getSelectionModel().clearSelection();
             });
             return row;
         });
@@ -2105,6 +2189,7 @@ public class AdminDashboardController {
                         reviews.isEmpty() ? List.of("No review for this deal.") : reviews),
                 section("Reports",
                         reports.isEmpty() ? List.of("No report on this listing.") : reports));
+        body.setPrefWidth(DIALOG_BODY_WIDTH);
         showDialog("Deal Details", deal.getListingTitle(), body);
     }
 
@@ -2194,7 +2279,7 @@ public class AdminDashboardController {
                 ALL_DEAL_TYPES, DealCsv.typeText(ListingType.SELL),
                 DealCsv.typeText(ListingType.LEND), DealCsv.typeText(ListingType.GIVEAWAY)));
         typeBox.setValue(dealTypeFilter);
-        typeBox.setPrefWidth(130);
+        typeBox.setPrefWidth(140);
         typeBox.valueProperty().addListener((obs, oldValue, newValue) -> {
             dealTypeFilter = newValue == null ? ALL_DEAL_TYPES : newValue;
             onFilterChanged.run();
@@ -2206,7 +2291,7 @@ public class AdminDashboardController {
                 ALL_DEAL_STATUSES, DealStatus.IN_PROGRESS.getLabel(), DealStatus.COMPLETED.getLabel(),
                 DealStatus.RETURNED.getLabel(), DealStatus.CANCELLED.getLabel()));
         statusBox.setValue(dealStatusFilter);
-        statusBox.setPrefWidth(130);
+        statusBox.setPrefWidth(150);
         statusBox.valueProperty().addListener((obs, oldValue, newValue) -> {
             dealStatusFilter = newValue == null ? ALL_DEAL_STATUSES : newValue;
             onFilterChanged.run();
@@ -2255,10 +2340,26 @@ public class AdminDashboardController {
             onFilterChanged.run();
         });
 
+        /* 3.5.3 A picker cannot be emptied from the keyboard, so without this button one wrong date
+         * would narrow the table until the application restarts. The rating page carries the same
+         * entry, and both put every condition back to unfiltered. */
+        Button clear = new Button("Clear filters");
+        clear.getStyleClass().addAll("btn-outline", "btn-sm");
+        clear.setOnAction(e -> {
+            dealTypeFilter = ALL_DEAL_TYPES;
+            dealStatusFilter = ALL_DEAL_STATUSES;
+            dealFrom = null;
+            dealTo = null;
+            dealBuyerFilter = "";
+            dealSellerFilter = "";
+            dealKeyword = "";
+            showDeals();
+        });
+
         bar.getChildren().addAll(new Label("Type:"), typeBox, new Label("Status:"), statusBox,
                 new Label("From:"), fromPicker, new Label("To:"), toPicker,
                 new Label("Buyer:"), buyerField, new Label("Seller:"), sellerField,
-                new Label("Search:"), keywordField);
+                new Label("Search:"), keywordField, clear);
         return bar;
     }
 
@@ -2318,33 +2419,26 @@ public class AdminDashboardController {
     /* 3.5.6 Nothing on this page writes: finishing, returning and cancelling a trade belong to the buyer
      * and seller flows, so the administrator only reads. The write paths are in 3.7 and 3.8. */
 
-    /* 3.5.3 The one query path of the page. The buyer and seller boxes are usernames, while the repository
-     * filters on account ids, so each is looked up first, and a name that matches no account yields no
-     * rows rather than no condition -- otherwise a typo would list every trade instead of none. A blank
-     * keyword is null, which means no condition; case and the three columns it covers belong to the
-     * repository. */
+    /* 3.5.3 The one query path of the page. The buyer and seller boxes match part of the username
+     * printed on the row, the way the keyword box does, rather than resolving an exact account first:
+     * a half-typed name would otherwise return nothing while every other search on the page narrowed
+     * as the administrator typed. A name that matches no row still yields no rows. A blank keyword is
+     * null, which means no condition; case and the three columns it covers belong to the repository. */
     private List<Deal> visibleDeals() {
-        String buyerName = dealBuyerFilter == null ? "" : dealBuyerFilter.trim();
-        String buyerId = null;
-        if (!buyerName.isEmpty()) {
-            buyerId = userService.find(buyerName).map(User::getId).orElse("");
-            if (buyerId.isEmpty()) {
-                return List.of();
-            }
-        }
-
-        String sellerName = dealSellerFilter == null ? "" : dealSellerFilter.trim();
-        String sellerId = null;
-        if (!sellerName.isEmpty()) {
-            sellerId = userService.find(sellerName).map(User::getId).orElse("");
-            if (sellerId.isEmpty()) {
-                return List.of();
-            }
-        }
-
+        String buyerName = usernameOnly(dealBuyerFilter).toLowerCase();
+        String sellerName = usernameOnly(dealSellerFilter).toLowerCase();
         String keyword = dealKeyword == null || dealKeyword.isBlank() ? null : dealKeyword;
-        return dealService.filtered(selectedDealType(), selectedDealStatus(), buyerId, sellerId,
+        List<Deal> rows = dealService.filtered(selectedDealType(), selectedDealStatus(), null, null,
                 dealFrom, dealTo, keyword);
+        if (buyerName.isEmpty() && sellerName.isEmpty()) {
+            return rows;
+        }
+        return rows.stream()
+                .filter(deal -> buyerName.isEmpty()
+                        || containsIgnoreCase(deal.getBuyerUsername(), buyerName))
+                .filter(deal -> sellerName.isEmpty()
+                        || containsIgnoreCase(deal.getSellerUsername(), sellerName))
+                .toList();
     }
 
     /* 3.5.3 The wording of the dropdown turned back into the kind of trade it stands for. Anything else,
@@ -2416,27 +2510,23 @@ public class AdminDashboardController {
         refreshRatingList(listBox, emptyLabel);
     }
 
-    /* 3.8.2 UC-A3 step 3.2.2: seller, buyer, score and a date range, combined with AND. ReviewService
-     * takes ids, so a typed username is resolved first; a name that matches no account keeps no row
-     * rather than falling through as "no filter". */
+    /* 3.8.2 UC-A3 step 3.2.2: seller, buyer, score and a date range, combined with AND. The two names
+     * match part of what the row shows, like the keyword boxes elsewhere, so a half-typed name narrows
+     * the list instead of emptying it. A name that matches no row still keeps no row. */
     private List<Review> filteredRatings() {
-        String sellerId = null;
-        String buyerId = null;
-        if (hasText(ratingSellerFilter)) {
-            Optional<User> seller = userService.find(usernameOnly(ratingSellerFilter));
-            if (seller.isEmpty()) {
-                return List.of();
-            }
-            sellerId = seller.get().getId();
+        String sellerName = usernameOnly(ratingSellerFilter).toLowerCase();
+        String buyerName = usernameOnly(ratingBuyerFilter).toLowerCase();
+        List<Review> rows = reviewService.filtered(null, null, ratingScore(), ratingFromFilter,
+                ratingToFilter);
+        if (sellerName.isEmpty() && buyerName.isEmpty()) {
+            return rows;
         }
-        if (hasText(ratingBuyerFilter)) {
-            Optional<User> buyer = userService.find(usernameOnly(ratingBuyerFilter));
-            if (buyer.isEmpty()) {
-                return List.of();
-            }
-            buyerId = buyer.get().getId();
-        }
-        return reviewService.filtered(sellerId, buyerId, ratingScore(), ratingFromFilter, ratingToFilter);
+        return rows.stream()
+                .filter(review -> sellerName.isEmpty()
+                        || containsIgnoreCase(review.getSellerUsername(), sellerName))
+                .filter(review -> buyerName.isEmpty()
+                        || containsIgnoreCase(review.getBuyerUsername(), buyerName))
+                .toList();
     }
 
     private FlowPane buildRatingFilterBar(Runnable onFilterChanged) {
@@ -2474,7 +2564,6 @@ public class AdminDashboardController {
         /* Each end covers the whole calendar day (9.3.10), and clearing a picker writes null back so
          * the box never looks empty while the query still carries a range the user cannot see. */
         DatePicker fromPicker = new DatePicker(ratingFromFilter);
-        fromPicker.setPromptText("From");
         fromPicker.setPrefWidth(140);
         fromPicker.valueProperty().addListener((obs, oldValue, newValue) -> {
             ratingFromFilter = newValue;
@@ -2482,7 +2571,6 @@ public class AdminDashboardController {
         });
 
         DatePicker toPicker = new DatePicker(ratingToFilter);
-        toPicker.setPromptText("To");
         toPicker.setPrefWidth(140);
         toPicker.valueProperty().addListener((obs, oldValue, newValue) -> {
             ratingToFilter = newValue;
@@ -2502,7 +2590,11 @@ public class AdminDashboardController {
             showRatings();
         });
 
-        bar.getChildren().addAll(sellerField, buyerField, scoreBox, fromPicker, toPicker, clear);
+        /* 3.8.2 The labels sit beside the controls like the other filter bars, rather than hiding in
+         * the prompts: five unlabelled fields in a row were hard to tell apart. */
+        bar.getChildren().addAll(new Label("Seller:"), sellerField, new Label("Buyer:"), buyerField,
+                new Label("Score:"), scoreBox, new Label("From:"), fromPicker,
+                new Label("To:"), toPicker, clear);
         return bar;
     }
 
@@ -2640,6 +2732,7 @@ public class AdminDashboardController {
         }
         body.getChildren().add(section("Earlier moderation of this seller's ratings", earlier));
 
+        body.setPrefWidth(DIALOG_BODY_WIDTH);
         showDialog("Rating Details", orDash(review.getListingTitle()), body);
     }
 
@@ -2671,10 +2764,12 @@ public class AdminDashboardController {
         return lines;
     }
 
+    /* 3.8.3 Both figures carry two decimals, the same shape the user list prints: "4.70" beside
+     * "4.7" would read as a different number rather than the same one. */
     private String averageLine(String label, int count, double average) {
         return count == 0
                 ? label + ": No rating yet"
-                : label + ": " + plainNumber(average) + " from " + count + " rating(s)";
+                : label + ": " + String.format("%.2f", average) + " from " + count + " rating(s)";
     }
 
     /* 3.8.4 / 3.8.5 BR-19, BR-20, BR-28: hiding needs a written reason and the reason dialog is also
@@ -3186,15 +3281,12 @@ public class AdminDashboardController {
          * does not look like a broken one. */
         Button takeDown = new Button("Take Down");
         takeDown.getStyleClass().addAll("btn-outline", "btn-sm");
-        boolean canTakeDown = canTakeDownReportedListing(report);
-        takeDown.setDisable(!canTakeDown);
-        if (!canTakeDown) {
-            takeDown.setTooltip(new Tooltip(
-                    "Only a live listing can be taken down; dismiss the report instead."));
-        }
+        takeDown.setDisable(!canTakeDownReportedListing(report));
         takeDown.setOnAction(e -> takeDownReport(report));
+        StackPane takeDownHolder = disabledWithReason(takeDown,
+                "Only a live listing can be taken down; dismiss the report instead.");
 
-        HBox actions = new HBox(8, details, dismiss, takeDown);
+        HBox actions = new HBox(8, details, dismiss, takeDownHolder);
         actions.setAlignment(Pos.CENTER_RIGHT);
 
         row.getChildren().addAll(info, actions);
@@ -3291,7 +3383,7 @@ public class AdminDashboardController {
             User account = seller.get();
             standing.add(account.getRatingCount() == 0
                     ? "No rating yet"
-                    : "Average " + plainNumber(account.getAverageRating()) + " from "
+                    : "Average " + String.format("%.2f", account.getAverageRating()) + " from "
                             + account.getRatingCount() + " rating(s)");
             int hidden = reviewService.receivedBySeller(account.getId()).size() - account.getRatingCount();
             if (hidden > 0) {
@@ -3300,6 +3392,7 @@ public class AdminDashboardController {
         }
         body.getChildren().add(section("Seller rating", standing));
 
+        body.setPrefWidth(DIALOG_BODY_WIDTH);
         showDialog("Report Details", report.getListingTitle(), body);
     }
 
@@ -3393,7 +3486,7 @@ public class AdminDashboardController {
         PasswordField currentPass = new PasswordField();
         currentPass.setPromptText("Current password (only when changing it)");
         PasswordField newPass = new PasswordField();
-        newPass.setPromptText("New password (optional)");
+        newPass.setPromptText("New password");
         PasswordField confirmPass = new PasswordField();
         confirmPass.setPromptText("Confirm new password");
         Label error = new Label();

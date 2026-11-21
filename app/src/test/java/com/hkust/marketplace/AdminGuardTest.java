@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("AdminGuard - who may run an administrator write")
 class AdminGuardTest {
 
-    private static final User ADMIN = new User("admin", "Administrator", "admin123", UserRole.ADMIN);
+    private static final User ADMIN = new User("admin", "Administrator", "Admin123", UserRole.ADMIN);
 
     @AfterEach
     void signOut() {
@@ -53,7 +53,7 @@ class AdminGuardTest {
     @Test
     @DisplayName("An administrator whose stored account is still active passes, and the row wins")
     void denial_admitsALiveAdministrator() {
-        SessionManager.login(new User("admin", "Old Name", "admin123", UserRole.ADMIN));
+        SessionManager.login(new User("admin", "Old Name", "Admin123", UserRole.ADMIN));
 
         assertTrue(AdminGuard.denial(name -> Optional.of(ADMIN)).isEmpty());
         assertEquals("Administrator", SessionManager.getCurrentUser().getFullName(),
@@ -64,7 +64,7 @@ class AdminGuardTest {
     @DisplayName("An administrator deactivated after signing in is signed out (BR-25)")
     void denial_endsTheSessionOfADeactivatedAccount() {
         SessionManager.login(ADMIN);
-        User deactivated = new User("admin", "Administrator", "admin123", UserRole.ADMIN);
+        User deactivated = new User("admin", "Administrator", "Admin123", UserRole.ADMIN);
         deactivated.setActive(false);
 
         assertEquals(Optional.of(AdminGuard.SESSION_ENDED),

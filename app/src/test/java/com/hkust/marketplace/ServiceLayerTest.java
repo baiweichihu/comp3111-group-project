@@ -95,7 +95,7 @@ class ServiceLayerTest {
         reports = new JdbcReportRepository(database);
         audits = new JdbcAuditRepository(database);
 
-        users.insert(new User(ADMIN, "Administrator", "admin123", UserRole.ADMIN));
+        users.insert(new User(ADMIN, "Administrator", "Admin123", UserRole.ADMIN));
         seller = new User(SELLER, "Charlie Lee", "password1", UserRole.SELLER);
         users.insert(seller);
         buyer = new User(BUYER, "Alice Chan", "password1", UserRole.BUYER);

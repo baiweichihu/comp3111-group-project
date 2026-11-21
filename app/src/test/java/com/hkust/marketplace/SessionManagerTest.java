@@ -27,7 +27,7 @@ class SessionManagerTest {
 
     private static final User BUYER = new User("alice", "Alice Chan", "password1", UserRole.BUYER);
     private static final User SELLER = new User("charlie", "Charlie Lee", "password1", UserRole.SELLER);
-    private static final User ADMIN = new User("admin", "Administrator", "admin123", UserRole.ADMIN);
+    private static final User ADMIN = new User("admin", "Administrator", "Admin123", UserRole.ADMIN);
 
     @AfterEach
     void signOut() {
@@ -122,7 +122,7 @@ class SessionManagerTest {
     @DisplayName("Refreshing an account deactivated since it signed in ends the session (BR-25)")
     void refresh_signsOutAnAccountDeactivatedSinceSignIn() {
         SessionManager.login(ADMIN);
-        User deactivated = new User("admin", "Administrator", "admin123", UserRole.ADMIN);
+        User deactivated = new User("admin", "Administrator", "Admin123", UserRole.ADMIN);
         deactivated.setActive(false);
 
         assertFalse(SessionManager.refresh(name -> Optional.of(deactivated)));
@@ -135,7 +135,7 @@ class SessionManagerTest {
         SessionManager.login(ADMIN);
 
         assertTrue(SessionManager.refresh(name -> Optional.of(
-                new User("admin", "New Name", "admin123", UserRole.ADMIN))));
+                new User("admin", "New Name", "Admin123", UserRole.ADMIN))));
         assertEquals("New Name", SessionManager.getCurrentUser().getFullName());
     }
 }

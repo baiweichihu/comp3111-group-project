@@ -70,7 +70,7 @@ class UserServiceTest {
         deals = new JdbcDealRepository(database);
         offers = new JdbcOfferRepository(database);
 
-        users.insert(new User(ADMIN, "Administrator", "admin123", UserRole.ADMIN));
+        users.insert(new User(ADMIN, "Administrator", "Admin123", UserRole.ADMIN));
         seller = new User(SELLER, "Charlie Lee", "password1", UserRole.SELLER);
         users.insert(seller);
         buyer = new User(BUYER, "Alice Chan", "password1", UserRole.BUYER);
@@ -162,14 +162,14 @@ class UserServiceTest {
     @Test
     @DisplayName("A password change on the administrator's own account needs the current password")
     void updateOwnProfile_changesThePasswordWithTheCurrentOne() {
-        // Action: the fixture's ADMIN password is admin123
+        // Action: the fixture's ADMIN password is Admin123
         ServiceResult result = context.userService()
-                .updateOwnProfile(ADMIN, "admin123", "Administrator", "NewPassw0rd", "NewPassw0rd");
+                .updateOwnProfile(ADMIN, "Admin123", "Administrator", "NewPassw0rd", "NewPassw0rd");
 
         // Expected: BR-4, the new password signs in and the old one stops working
         assertTrue(result.isSuccess(), result.getMessage());
         assertTrue(context.authService().authenticate(ADMIN, "NewPassw0rd", UserRole.ADMIN).isSuccess());
-        assertFalse(context.authService().authenticate(ADMIN, "admin123", UserRole.ADMIN).isSuccess());
+        assertFalse(context.authService().authenticate(ADMIN, "Admin123", UserRole.ADMIN).isSuccess());
     }
 
     /* 3.4.4 A3: a wrong current password is refused and the stored hash is left alone. */
@@ -214,12 +214,20 @@ class UserServiceTest {
         assertTrue(service.deactivate(SELLER).isSuccess());
         assertFalse(users.findByUsername(SELLER).orElseThrow().isActive());
 
+        // Expected: 3.6.8, the account itself is told rather than the administrator who acted
+        assertTrue(context.notificationService().forUser(SELLER).stream()
+                        .anyMatch(n -> "Account deactivated".equals(n.getTitle())),
+                "the deactivated account must be told");
+
         // Expected: BR-20, the second one says what the state already is
         assertEquals(SELLER + " is already deactivated.", service.deactivate(SELLER).getMessage());
 
         // Action + Expected: and the same on the way back
         assertTrue(service.activate(SELLER).isSuccess());
         assertTrue(users.findByUsername(SELLER).orElseThrow().isActive());
+        assertTrue(context.notificationService().forUser(SELLER).stream()
+                        .anyMatch(n -> "Account activated".equals(n.getTitle())),
+                "the activated account must be told");
         assertEquals(SELLER + " is already active.", service.activate(SELLER).getMessage());
     }
 

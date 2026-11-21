@@ -255,9 +255,11 @@ public final class UserService {
         String typedName = newFullName == null ? "" : newFullName.trim();
         if (!passwordTyped && typedName.equals(storedName)) {
             if (currentRawPassword != null && !currentRawPassword.isEmpty()) {
-                /* 3.4.3 A current password was typed, but no new one came with it. */
-                return ServiceResult.refused(
-                        "Enter a new password, or leave the current password field empty.");
+                /* 3.4.3 A current password was typed, but no new one came with it. An account cannot
+                 * be left without a password (BR-1), so the sentence says what to do instead of
+                 * leaving the reader to guess that clearing the field is impossible. */
+                return ServiceResult.refused("An account always keeps a password: enter a new one,"
+                        + " or clear the current password field.");
             }
             /* 3.4.7 A7: no field changed, so nothing is written and no notification is sent. */
             return ServiceResult.refused("There is nothing to update.");
@@ -302,6 +304,13 @@ public final class UserService {
         }
         account.setActive(false);
         users.update(account);
+        /* 3.6.8 The account is told what happened to it. The administrator who pressed the button is
+         * not a recipient: the notice is about the account that can no longer sign in, and the
+         * deactivated user only reads it after the account is activated again. */
+        notifications.send(account.getUsername(), "Account deactivated",
+                "Your account was deactivated by an administrator."
+                        + " You cannot sign in until it is activated again.",
+                NotificationCategory.ACCOUNT, "account", account.getId());
         return ServiceResult.ok();
     }
 
@@ -326,6 +335,11 @@ public final class UserService {
         }
         account.setActive(true);
         users.update(account);
+        /* 3.6.8 The account reads both notices — the one written when it was deactivated and this
+         * one — the next time it signs in. */
+        notifications.send(account.getUsername(), "Account activated",
+                "Your account was activated again. You can sign in as before.",
+                NotificationCategory.ACCOUNT, "account", account.getId());
         return ServiceResult.ok();
     }
 

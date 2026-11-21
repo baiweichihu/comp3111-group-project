@@ -50,7 +50,7 @@ mvn clean javafx:run
 
 | Role   | Username  | Password   |
 |--------|-----------|------------|
-| Admin  | `admin`   | `admin123` |
+| Admin  | `admin`   | `Admin123` |
 | Buyer  | `alice`   | `password1`|
 | Buyer  | `bob`     | `password1`|
 | Seller | `charlie` | `password1`|

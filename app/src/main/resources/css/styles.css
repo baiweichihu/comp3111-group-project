@@ -92,6 +92,12 @@
     -fx-padding: 10 14;
     -fx-prompt-text-fill: #9aa0b0;
 }
+/* One height for the single-line controls: a combo box draws its own cell and arrow on top of the
+ * padding above, so it used to stand a few pixels taller than the text field beside it in a filter
+ * bar. A text area is left out of this rule, because it carries several rows rather than one. */
+.text-field, .password-field, .combo-box {
+    -fx-pref-height: 40px;
+}
 .text-field:focused, .password-field:focused, .text-area:focused, .combo-box:focused {
     -fx-border-color: #003974;
     -fx-effect: dropshadow(gaussian, rgba(0,57,116,0.25), 6, 0, 0, 0);
@@ -199,8 +205,14 @@
     -fx-text-fill: #003974;
     -fx-font-weight: bold;
 }
+/* The selected row keeps the light background of the table, so the cell text has to stay dark:
+ * the platform default paints it white, which left the selected row unreadable. */
 .table-row-cell:selected {
     -fx-background-color: #e8f0f8;
+    -fx-text-background-color: #1a1a2e;
+}
+.table-row-cell:selected .table-cell {
+    -fx-text-fill: #1a1a2e;
 }
 
 /* ---------- Welcome / Auth screens ---------- */
