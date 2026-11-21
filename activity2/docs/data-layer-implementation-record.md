@@ -207,7 +207,7 @@ deleted together with the in-memory store.
 
 ## 6. Controllers and start-up
 
-- `MarketplaceApp.start()` runs four steps: `Database.open("app/data/marketplace.db")`, then
+- `MarketplaceApp.start()` runs four steps: `Database.open("data/marketplace.db")`, then
   `SchemaInitializer.migrate()`, then `SeedData.seedIfEmpty()`, then `AppContext.wire(database)`. It
   then sets the controller factory, and `stop()` closes the database. A failure prints the stack
   trace, shows an error dialog and does not open the main window.

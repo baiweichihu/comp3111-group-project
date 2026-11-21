@@ -23,11 +23,22 @@ import java.util.List;
  * <p>The data file lives at {@code app/data/marketplace.db} and is excluded from git. Deleting the
  * {@code app/data} directory is the reset: the next start creates it again and seeds it, so the
  * demonstration data comes back.
+ *
+ * <p>The path below carries no {@code app} prefix because the working directory of both entry
+ * points is the module directory: {@code mvnw javafx:run} starts the process there by default, and
+ * the IDE run configuration of a Maven module uses the same directory. A prefix would resolve to
+ * {@code app/app/data} under the command line and to {@code app/data} under the IDE, which puts the
+ * runtime state in two places that this class cannot tell apart.
  */
 public class MarketplaceApp extends Application {
 
-    /** Where the database file lives, relative to the working directory the app is started from. */
-    private static final String DATABASE_PATH = "app/data/marketplace.db";
+    /**
+     * Where the database file lives, relative to the module directory the app is started from.
+     *
+     * <p>Resolves to {@code app/data/marketplace.db} in the repository. Tests never reach this
+     * constant; they open an in-memory database through {@code TestDatabase}.
+     */
+    private static final String DATABASE_PATH = "data/marketplace.db";
 
     private AppContext context;
 
@@ -69,7 +80,7 @@ public class MarketplaceApp extends Application {
                     "The marketplace database could not be opened.\n\n"
                             + DATABASE_PATH + "\n\n"
                             + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage())
-                            + "\n\nDelete the app/data directory and start again.");
+                            + "\n\nDelete the data directory and start again.");
             failure.setHeaderText("Cannot start");
             failure.showAndWait();
             return false;

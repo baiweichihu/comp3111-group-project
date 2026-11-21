@@ -118,9 +118,11 @@ Copy the lines that start with `Exception in thread` or `Caused by`.
 
 ## Data storage
 
-The application keeps its data in one SQLite file at `app/data/marketplace.db`, relative to the
-directory it is started from. On start it opens the file, brings the schema up to date, and fills a
-fresh database with the demonstration data listed above; the file is excluded from git.
+The application keeps its data in one SQLite file at `app/data/marketplace.db`. The path is written
+relative to this `app` directory, which is the working directory of both entry points:
+`.\mvnw.cmd javafx:run` starts the process here, and so does the IDE run configuration of the Maven
+module. On start it opens the file, brings the schema up to date, and fills a fresh database with the
+demonstration data listed above; the file is excluded from git.
 
 The layers are:
 

@@ -49,12 +49,14 @@ import java.util.stream.Stream;
 public final class PhotoStore {
 
     /**
-     * Root of every stored photo, relative to the directory the application is started from.
+     * Root of every stored photo, relative to the module directory the application is started from.
      *
-     * <p>The prefix is the one the database file uses ({@code app/data/marketplace.db}), so the
-     * photos always sit beside the database and deleting the {@code app/data} directory clears both.
+     * <p>The prefix is the one the database file uses ({@code data/marketplace.db}), so the photos
+     * always sit beside the database and deleting the {@code app/data} directory clears both. The
+     * two paths must keep the same anchor: if one gains an {@code app} prefix and the other does
+     * not, the photos end up in a different tree than the rows that name them.
      */
-    public static final Path ROOT = Paths.get("app", "data", "photos");
+    public static final Path ROOT = Paths.get("data", "photos");
 
     /** System property that moves the photo directory off the default, for a test or a demo run. */
     public static final String ROOT_PROPERTY = "marketplace.photo.dir";
