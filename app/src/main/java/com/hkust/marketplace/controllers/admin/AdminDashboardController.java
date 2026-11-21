@@ -757,8 +757,9 @@ public class AdminDashboardController {
         Button approve = new Button("Approve");
         approve.getStyleClass().addAll("btn-success", "btn-sm");
 
-        /* 3.2.7 A3: a deactivated seller blocks APPROVE, and the reason stays on screen. The check
-         * stays here rather than in ListingService: it concerns the account, not the listing. */
+        /* 3.2.7 A3: a deactivated seller blocks APPROVE, and the reason stays on screen. The rule is
+         * enforced by ListingService.approve; disabling the button only spares the administrator a
+         * click that would be refused. */
         User seller = userService.find(l.getSellerUsername()).orElse(null);
         boolean sellerUsable = seller != null && seller.isActive();
         approve.setDisable(!sellerUsable);
