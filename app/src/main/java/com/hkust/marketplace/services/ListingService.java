@@ -137,6 +137,11 @@ public final class ListingService {
      * can see who decided. A rejection reason left from an earlier round is cleared, because an
      * approval is not a rejection that has to be explained.
      *
+     * <p>A submission whose seller has been deactivated is refused: nothing may go live on behalf of
+     * an account that can no longer sign in. A rejection of the same submission stays available,
+     * because a rejected entry is not on the marketplace either and the seller still has to be told
+     * why. The check is here rather than in the screen so that every caller gets the same answer.
+     *
      * @param listingId     the listing, may be null
      * @param adminUsername the administrator deciding
      * @return {@link ServiceResult#ok()} once the listing is live
@@ -153,6 +158,16 @@ public final class ListingService {
         Listing listing = found.get();
         if (listing.getStatus() != ListingStatus.PENDING_REVIEW) {
             return ServiceResult.refused(refusalOfState(listing, "approved"));
+        }
+        /* 3.2.7 / A3 A deactivated account cannot have its submission approved, and its rejection
+         * stays available. The account is read by id, not by username: after a permanent deletion the
+         * name may already belong to a different account (BR-27). */
+        Optional<User> seller = listing.getSellerId() == null
+                ? Optional.empty()
+                : users.findById(listing.getSellerId());
+        if (seller.isPresent() && !seller.get().isActive()) {
+            return ServiceResult.refused(seller.get().getUsername()
+                    + " is deactivated, so this submission cannot be approved.");
         }
         listing.setStatus(ListingStatus.LIVE);
         listing.setReviewedAt(LocalDateTime.now());

@@ -186,6 +186,35 @@ class ServiceLayerTest {
     }
 
     @Test
+    @DisplayName("A deactivated seller's submission cannot be approved, but it can still be rejected")
+    void approve_refusesTheSubmissionOfADeactivatedSeller() {
+        // Input: a submission whose seller loses the right to sign in
+        Listing listing = pendingListing("Statistics Textbook");
+        User retired = users.findByUsername(SELLER).orElseThrow();
+        retired.setActive(false);
+        users.update(retired);
+
+        // Action
+        ServiceResult approved = context.listingService().approve(listing.getId(), ADMIN);
+
+        // Expected: A3, nothing goes live on behalf of an account that can no longer sign in
+        assertFalse(approved.isSuccess());
+        assertTrue(approved.getMessage().contains(SELLER), approved.getMessage());
+        assertTrue(approved.getMessage().contains("deactivated"), approved.getMessage());
+        assertEquals(ListingStatus.PENDING_REVIEW,
+                listings.findById(listing.getId()).orElseThrow().getStatus());
+
+        // Action: the decision that is still available
+        ServiceResult rejected = context.listingService()
+                .reject(listing.getId(), ADMIN, "Photos are unclear.");
+
+        // Expected: a rejected entry is not on the marketplace either, so rejecting stays possible
+        assertTrue(rejected.isSuccess(), rejected.getMessage());
+        assertEquals(ListingStatus.REJECTED,
+                listings.findById(listing.getId()).orElseThrow().getStatus());
+    }
+
+    @Test
     @DisplayName("A rejection without a reason is refused, and with one it is stored")
     void reject_requiresAReason() {
         // Input
@@ -209,6 +238,15 @@ class ServiceLayerTest {
         Listing stored = listings.findById(listing.getId()).orElseThrow();
         assertEquals(ListingStatus.REJECTED, stored.getStatus());
         assertEquals("Photos do not show the item.", stored.getRejectionReason());
+
+        // Expected: BR-19, the seller is told, and the notice repeats the reason that was stored
+        String notice = context.notificationService().forUser(SELLER).stream()
+                .filter(n -> "Listing rejected".equals(n.getTitle()))
+                .map(Notification::getMessage)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("the seller is not told about the rejection"));
+        assertTrue(notice.contains("Photos do not show the item."), notice);
+        assertTrue(notice.contains("Mini Fridge"), notice);
     }
 
     // --- editing a listing (3.7, BR-21) ---------------------------------------------------------
