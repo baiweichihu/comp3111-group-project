@@ -26,6 +26,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -266,8 +267,13 @@ public final class ListingService {
      * Writes back an edited listing (3.7, BR-21).
      *
      * <p>The same field rules apply as for the seller's form, and the status is not touched: an
-     * edit changes what the listing says, not where it is in its life. The seller is told what was
-     * changed, because the listing is theirs.
+     * edit changes what the listing says, not where it is in its life.
+     *
+     * <p>The seller is told which fields changed, because the listing is theirs and the notice is
+     * the only record they get of an administrator having touched it. The fields are compared with
+     * the stored row rather than taken from the form, so a value that was retyped to the same text
+     * is not reported as a change. The status never appears in that list, because an edit cannot
+     * change it.
      *
      * @param edited        the listing carrying the new field values; its id must be set
      * @param adminUsername the administrator editing it
@@ -289,12 +295,49 @@ public final class ListingService {
         if (!failures.isEmpty()) {
             return ServiceResult.refused(failures);
         }
+        List<String> changed = changedFields(stored.get(), edited);
         edited.setStatus(stored.get().getStatus());
         listings.update(edited);
         notifications.send(edited.getSellerUsername(), "Listing updated",
-                adminUsername + " updated '" + edited.getTitle() + "'.",
+                adminUsername + " updated '" + edited.getTitle() + "': "
+                        + (changed.isEmpty() ? "no field changed" : String.join(", ", changed)) + ".",
                 NotificationCategory.LISTING, "listing", edited.getId());
         return ServiceResult.ok();
+    }
+
+    /* BR-21 The notice names what changed. The wording is the one the form uses for the field, in
+     * form order, so the seller can find it on their own screen; price and lending duration are
+     * compared as values rather than as text, and the status is not compared at all. */
+    private static List<String> changedFields(Listing stored, Listing edited) {
+        List<String> changed = new ArrayList<>();
+        if (!Objects.equals(stored.getTitle(), edited.getTitle())) {
+            changed.add("item name");
+        }
+        if (!Objects.equals(stored.getDescription(), edited.getDescription())) {
+            changed.add("description");
+        }
+        if (!Objects.equals(stored.getCategory(), edited.getCategory())) {
+            changed.add("category");
+        }
+        if (!Objects.equals(stored.getCondition(), edited.getCondition())) {
+            changed.add("condition");
+        }
+        if (stored.getType() != edited.getType()) {
+            changed.add("type");
+        }
+        if (!Objects.equals(stored.getPrice(), edited.getPrice())) {
+            changed.add("price");
+        }
+        if (!Objects.equals(stored.getLendingDays(), edited.getLendingDays())) {
+            changed.add("lending duration");
+        }
+        if (!Objects.equals(stored.getMeetupLocation(), edited.getMeetupLocation())) {
+            changed.add("meet-up location");
+        }
+        if (!Objects.equals(stored.getPhotoPaths(), edited.getPhotoPaths())) {
+            changed.add("photos");
+        }
+        return changed;
     }
 
     // --- takedown ------------------------------------------------------------------------------
