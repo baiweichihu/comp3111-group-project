@@ -276,6 +276,19 @@ class ServiceLayerTest {
         assertEquals(NotificationCategory.LISTING, notice.getCategory());
         assertEquals("listing", notice.getTargetType());
         assertEquals(listing.getId(), notice.getTargetId());
+
+        // Expected: BR-21, the notice names the two fields that changed, in form order
+        assertEquals(ADMIN + " updated 'IKEA Desk Lamp': item name, price.", notice.getMessage());
+
+        // Action: a second edit that changes nothing at all
+        Listing unchanged = listings.findById(listing.getId()).orElseThrow();
+        ServiceResult again = context.listingService().saveEdits(unchanged, ADMIN);
+
+        // Expected: it says so rather than naming a field that was never touched
+        assertTrue(again.isSuccess(), again.getMessage());
+        assertTrue(context.notificationService().forUser(SELLER).stream()
+                        .anyMatch(n -> n.getMessage().endsWith(": no field changed.")),
+                "the second notice reports that nothing changed");
     }
 
     @Test
