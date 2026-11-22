@@ -56,6 +56,27 @@ mvn clean javafx:run
 | Seller | `charlie` | `password1`|
 | Seller | `diana`   | `password1`|
 
+## Password Rules
+
+One policy decides whether a password may be accepted: both registration screens, the administrator
+creating an account, and an administrator setting a password on an account or on its own all call
+`validation/PasswordPolicy`. The rules are checked in this order and only the first failure is
+reported, so the user corrects one thing at a time:
+
+| Rule | Message shown |
+|------|---------------|
+| Not empty | `Password cannot be empty.` |
+| At least 8 characters | `Password must be at least 8 characters.` |
+| Contains an uppercase letter, a lowercase letter and a digit | `Password should contain uppercase, lowercase and a digit.` |
+
+The two confirmation fields must match; that check belongs to the form that collects them, not to the
+policy. Every password is stored only as a hash: `PBKDF2WithHmacSHA256`, 100,000 iterations over a
+fresh random 16-byte salt, written as `pbkdf2$<iterations>$<Base64 salt>$<Base64 hash>` by
+`utils/PasswordHasher`, which ships with the JDK and needs no third-party library.
+
+The seeded buyer and seller accounts carry `password1`, which does **not** satisfy the rule: the seed
+writes those rows directly instead of going through registration. `Admin123` does satisfy it.
+
 ## Features Implemented
 
 ### Shared
