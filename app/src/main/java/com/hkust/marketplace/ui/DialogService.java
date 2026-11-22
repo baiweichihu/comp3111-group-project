@@ -8,6 +8,7 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
@@ -33,6 +34,16 @@ public final class DialogService {
 
     /* Secondary text inside a dialog body: smaller and grey against the bold heading above it. */
     private static final String META_STYLE = "-fx-text-fill: #5a5a7a; -fx-font-size: 12px;";
+
+    /* 2.3.3 One size for every body, so that a statement, a refusal and the typed confirmation of a
+     * deletion all open at the same width and height instead of resizing with their text. The text
+     * wraps at the width, and scrolls when it is taller than the box (see scrollable). */
+    private static final double BODY_WIDTH = 460;
+    private static final double BODY_HEIGHT = 400;
+
+    /* 2.3.3 Room between the text and the box it sits in, left and right as well as above and below;
+     * without it the first and last characters touch the edge of the dialog. */
+    private static final Insets BODY_PADDING = new Insets(12, 16, 12, 16);
 
     private DialogService() {
         // Utility class: no instances.
@@ -211,9 +222,11 @@ public final class DialogService {
 
         Label warning = new Label("This cannot be undone.");
         warning.setStyle("-fx-text-fill: #c62828; -fx-font-weight: bold;");
+        warning.setWrapText(true);
 
         Label instruction = new Label("Type " + expectedText + " to confirm.");
         instruction.setStyle(META_STYLE);
+        instruction.setWrapText(true);
         TextField confirmField = new TextField();
         confirmField.setPromptText(expectedText);
 
@@ -223,9 +236,8 @@ public final class DialogService {
 
         VBox body = new VBox(10, warning, summaryBlock("Will be deleted", deleted),
                 summaryBlock("Will be kept", kept), instruction, confirmField, error);
-        body.setPadding(new Insets(12, 0, 0, 0));
-        body.setPrefWidth(460);
-        dialog.getDialogPane().setContent(body);
+        body.setPadding(BODY_PADDING);
+        dialog.getDialogPane().setContent(scrollable(body));
 
         ButtonType delete = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);
         ButtonType cancel = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -254,13 +266,39 @@ public final class DialogService {
     }
 
     private static void show(Alert.AlertType type, Window owner, String title, String header, String message) {
-        Alert alert = new Alert(type, message, ButtonType.OK);
+        Alert alert = new Alert(type, "", ButtonType.OK);
         if (title != null && !title.isBlank()) {
             alert.setTitle(title);
         }
         alert.setHeaderText(header);
         alert.initOwner(owner);
+        /* 2.3.3 The icon, the header and the button stay the platform's; only the body is ours, so
+         * that a refusal listing several records wraps at a known width and scrolls when it is
+         * taller than BODY_MAX_HEIGHT instead of being cut off. */
+        alert.getDialogPane().setContent(scrollable(messageBlock(message)));
         alert.showAndWait();
+    }
+
+    /* 2.3.3 A body of one fixed size: the text wraps at BODY_WIDTH and scrolls once it is taller
+     * than BODY_HEIGHT, so the dialog opens at the same size whatever it holds and the button bar
+     * never leaves the screen. */
+    private static ScrollPane scrollable(Node content) {
+        ScrollPane scroll = new ScrollPane(content);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setPrefSize(BODY_WIDTH, BODY_HEIGHT);
+        scroll.setMinSize(BODY_WIDTH, BODY_HEIGHT);
+        scroll.setMaxSize(BODY_WIDTH, BODY_HEIGHT);
+        scroll.setStyle("-fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0;");
+        return scroll;
+    }
+
+    private static VBox messageBlock(String message) {
+        Label text = new Label(message);
+        text.setWrapText(true);
+        VBox box = new VBox(text);
+        box.setPadding(BODY_PADDING);
+        return box;
     }
 
     /* The two labelled bullet lists a deletion confirmation prints. */
