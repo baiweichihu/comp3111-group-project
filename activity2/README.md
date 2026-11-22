@@ -37,6 +37,40 @@ A single still cannot show more than one step, so:
 - a successful action usually replaces the screen, so its input goes in the caption instead;
 - when a flow needs several steps, splice the pictures and label them (a), (b), … or record a short screen capture. The task sheet allows "screen capture, video clip" for the supplementary notes.
 
+### What is in `evidence/`
+
+```
+evidence/
+├── screenshots/                ← grouped by portal, then by screen
+│   ├── homepage.png            ← the portal chooser, the first screen of the application
+│   └── admin/
+│       ├── login/              ← one picture per outcome: empty, wrong password, unknown user,
+│       │                          wrong role, logout
+│       ├── listing-review/     ← the queue, the detail dialog, approve, reject and its refusals
+│       ├── manage-listings/    ← the list and its five filters, detail, edit, takedown, deletion,
+│       │                          and the entry written on a seller's behalf
+│       ├── manage-users/       ← the list and its filters, account detail, edit, deactivate,
+│       │                          add, and the deletion both blocked and confirmed
+│       ├── deals-record/       ← the table and its seven filters, and the detail dialog
+│       ├── notifications/      ← the board, the category filter, both mark-read actions, a jump
+│       ├── seller-ratings/     ← the list, four filters, details, hide and restore
+│       ├── reports/            ← the queue, the detail dialog, dismiss and take down
+│       └── profile/            ← the administrator's own name and password, with every refusal
+├── output_csv/                 ← the file the deals screen exports, kept as the output it produces
+├── surefire-summary.txt        ← the unit test report: command, revision, one line per class, total
+├── jacoco-branch-coverage.csv  ← the JaCoCo report, copied verbatim from the build
+├── coverage-summary.md         ← the same figures per package, and the threshold they are held to
+└── javadoc-summary.md          ← how the JavaDoc is generated and which classes carry it
+```
+
+Every screen folder opens with `basic-view.png`, the screen as it is when first reached, and the
+files after it name the state they show. A refused form keeps the rejected value in the field with
+the message below it, so the picture holds both the input and the output.
+
+The test, coverage and JavaDoc figures are a snapshot of one run: each of the three files records
+the command that produced it and the revision it was taken on, so a figure that disagrees with the
+code can be traced to a stale copy rather than to a failing check.
+
 ## 3. Plan of work — sprint, backlog, Gantt chart, burn-down chart
 
 ### Timeline
@@ -128,7 +162,8 @@ activity2/
 ├── plan/                          ← plain-text templates for the two charts
 │   ├── burndown.csv
 │   └── gantt-chart.csv
-├── evidence/                      ← execution screenshots, test report, coverage report, JavaDoc
+├── evidence/                      ← screenshots, exported CSV, test report, coverage, JavaDoc
+│                                     (laid out in section 2)
 └── Activity2_Documentation.pdf    ← the single integrated PDF submitted on Canvas
 ```
 
@@ -174,6 +209,33 @@ COMP 3111 F2026 的 Activity 2 分两部分。**文档部分**是一份由组长
 - 失败动作可以让输入与输出出现在同一张图里 —— 被拒绝的值仍留在输入框，提示显示在下方；
 - 成功动作通常会切走当前界面，其输入写入图注；
 - 需要体现多个步骤时，把若干张图拼接并标注 (a)、(b)……，或录一段简短屏幕录像；任务书对补充说明明确允许「录屏、视频片段」。
+
+### `evidence/` 里有什么
+
+```
+evidence/
+├── screenshots/                ← 先按门户分，再按页面分
+│   ├── homepage.png            ← 门户选择页，应用的第一屏
+│   └── admin/
+│       ├── login/              ← 每种结果一张：空值、密码错、用户名不存在、角色不符、登出
+│       ├── listing-review/     ← 队列、详情框、批准、驳回及其各类拒绝
+│       ├── manage-listings/    ← 列表与五个筛选、详情、编辑、下架、删除，以及代卖家新增
+│       ├── manage-users/       ← 列表与筛选、账号详情、编辑、停用、新增，删除的被阻塞与确认
+│       ├── deals-record/       ← 表格与七个筛选、详情框
+│       ├── notifications/      ← 通知板、分类筛选、两个已读动作、一次跳转
+│       ├── seller-ratings/     ← 列表、四个筛选、详情、隐藏与恢复
+│       ├── reports/            ← 队列、详情框、忽略与下架
+│       └── profile/            ← 管理员自己的全名与密码，含各类拒绝
+├── output_csv/                 ← 交易页导出的文件，作为它产生的输出保留
+├── surefire-summary.txt        ← 单测报告：命令、revision、逐类一行、合计
+├── jacoco-branch-coverage.csv  ← JaCoCo 报告，从构建产物原样复制
+├── coverage-summary.md         ← 同批数字按包列出，并写明对它们适用的门槛
+└── javadoc-summary.md          ← JavaDoc 如何生成、哪些类带注释
+```
+
+每个页面目录的第一张是 `basic-view.png`，即刚进入该页时的样子，其后各张按所展示的状态命名。被拒绝的表单会把不合格的值留在输入框、提示显示在下方，因此一张图同时含有输入与输出。
+
+测试、覆盖率与 JavaDoc 三份数字是同一次运行的快照：三个文件都写明了产生它的命令与当时的 revision，所以数字与代码不一致时，可以判断是副本过期，而不是某项检查没通过。
 
 ## 三、工作安排 —— sprint、backlog、甘特图、燃尽图
 
@@ -266,7 +328,8 @@ activity2/
 ├── plan/                          ← 两张图的纯文本模板
 │   ├── burndown.csv
 │   └── gantt-chart.csv
-├── evidence/                      ← 运行截图、测试报告、覆盖率报告、JavaDoc
+├── evidence/                      ← 截图、导出的 CSV、单测报告、覆盖率、JavaDoc
+│                                     （目录构成见第二节）
 └── Activity2_Documentation.pdf    ← 提交到 Canvas 的那一份整合 PDF
 ```
 
