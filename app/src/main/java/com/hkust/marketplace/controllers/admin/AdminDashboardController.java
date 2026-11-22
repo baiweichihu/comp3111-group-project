@@ -51,6 +51,40 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+/**
+ * The controller behind {@code AdminDashboardView.fxml}: every screen of the admin portal.
+ *
+ * <p>One class serves the eight pages of Task 3 — listing review and approval, all listings, manage
+ * users, the deals record, the ratings overview, the notification board, the reports queue and the
+ * administrator's own profile. They share a sidebar, a page title, two badges and the same six
+ * services, and each page is rebuilt from a query whenever it is opened or an action finishes, so
+ * there is no model to keep in step with the database. That is why the class is long: the pages are
+ * laid out in code rather than described in FXML, and every row carries buttons whose handlers are
+ * bound to that row's record.
+ *
+ * <p>The class holds no business rule of its own. Prices, reasons, blockers, refusal sentences and
+ * the recalculation of an average all come from the services, and a screen prints what it is given;
+ * a rule stated here as well would be a second copy of it, free to drift from the one the tests pin
+ * down. The single exception is presentation: which buttons are offered for a record's state, which
+ * is a decision about what the screen shows, not about what the system allows.
+ *
+ * <p>The services arrive through {@link com.hkust.marketplace.AppContext#controller(Class)}. When a
+ * loader without a controller factory builds the view, the no-argument constructor leaves them null
+ * and {@link #initialize()} says the database is not connected instead of failing on the first
+ * query. {@code initialize()} also refuses a visit without an administrator session, and leaves for
+ * the sign-in page only after it returns, because a scene cannot be replaced while the loader is
+ * still filling the page in.
+ *
+ * <p>Four conventions are worth knowing before editing a page: confirmation, reason and notice
+ * dialogs go through {@link com.hkust.marketplace.ui.DialogService}; a table is described through
+ * {@link com.hkust.marketplace.ui.AdminTableModel} rather than filled row by row; a disabled button
+ * that has to explain why is wrapped by {@code disabledWithReason(...)}, because a disabled node
+ * receives no mouse events and cannot show its own tooltip; and the filter values live in fields on
+ * this class, so that a rebuild keeps the caret in the box the administrator is typing in.
+ *
+ * <p>No other layer knows about JavaFX: the services and the repositories are free of it, and this
+ * controller is the only place where a query result is turned into a scene graph.
+ */
 public class AdminDashboardController {
 
     /* 3.2.2 Shown when a demo photo path has no file behind it. */

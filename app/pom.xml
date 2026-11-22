@@ -22,6 +22,7 @@
         <junit.version>5.10.2</junit.version>
         <maven.surefire.plugin.version>3.2.5</maven.surefire.plugin.version>
         <jacoco.plugin.version>0.8.12</jacoco.plugin.version>
+        <maven.javadoc.plugin.version>3.6.3</maven.javadoc.plugin.version>
     </properties>
 
     <dependencies>
@@ -107,6 +108,19 @@
                         </goals>
                     </execution>
                 </executions>
+            </plugin>
+            <!-- API documentation: `mvnw javadoc:javadoc` writes target/site/apidocs/index.html. The
+                 document comments of the services, the validators and the shared UI helpers are part
+                 of the submission, so the goal has to run on a plain checkout. The release matches
+                 the compiler release above; no doclint switch is set, so a malformed comment fails
+                 the goal instead of being reported as a warning nobody reads. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <version>${maven.javadoc.plugin.version}</version>
+                <configuration>
+                    <release>17</release>
+                </configuration>
             </plugin>
         </plugins>
     </build>

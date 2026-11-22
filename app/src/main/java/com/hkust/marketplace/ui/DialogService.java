@@ -17,13 +17,18 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 
-/* 2.3.3 Every modal a screen needs comes from here, so that a controller never builds an Alert or a
- * confirmation dialog itself. Three reasons the class exists: the written reason of BR-19 is
- * collected identically on three screens, the deletion confirmations of BR-24 and BR-27 print the
- * same two lists, and a confirmation that a stray click can answer is worded in one place.
+/**
+ * Every modal the screens need, so that no controller builds an {@code Alert} or a confirmation
+ * dialog of its own (2.3.3).
  *
- * Every method is static and the class cannot be instantiated. Nothing is stored on the instance,
- * so no state survives between calls. */
+ * <p>Three reasons the class exists: the written reason of BR-19 is collected identically on three
+ * screens, the deletion confirmations of BR-24 and BR-27 print the same two lists, and a
+ * confirmation that a stray click can answer is worded in one place.
+ *
+ * <p>Every method is static and the class cannot be instantiated, so nothing is stored between
+ * calls. A caller hands in the window the dialog belongs to; a {@code null} owner is accepted and
+ * the dialog centres on the screen instead, which is what a page still being built has to do.
+ */
 public final class DialogService {
 
     /* Secondary text inside a dialog body: smaller and grey against the bold heading above it. */
@@ -33,17 +38,47 @@ public final class DialogService {
         // Utility class: no instances.
     }
 
-    /* 2.3.3 A statement the user only has to read. */
+    /**
+     * Shows a statement the user only has to read (2.3.3).
+     *
+     * <p>Used where the program has something to say and nothing to ask, such as the outcome of a
+     * decision that has already been stored.
+     *
+     * @param owner   window the dialog belongs to, may be {@code null}
+     * @param title   window title, may be {@code null} to keep the platform default
+     * @param header  the line above the text, may be {@code null}
+     * @param message the text itself, never {@code null}
+     */
     public static void inform(Window owner, String title, String header, String message) {
         show(Alert.AlertType.INFORMATION, owner, title, header, message);
     }
 
-    /* 2.3.3 A refusal the user has to read before trying something else. */
+    /**
+     * Shows a refusal the user has to read before trying something else (2.3.3).
+     *
+     * <p>Used when a rule says no: a record is in the wrong state, a confirmation does not match, or
+     * an action is no longer available.
+     *
+     * @param owner   window the dialog belongs to, may be {@code null}
+     * @param title   window title, may be {@code null} to keep the platform default
+     * @param header  the line above the text, may be {@code null}
+     * @param message what was refused and why, never {@code null}
+     */
     public static void warn(Window owner, String title, String header, String message) {
         show(Alert.AlertType.WARNING, owner, title, header, message);
     }
 
-    /* 2.3.3 A failure of the program or of the file system, as opposed to a refused rule. */
+    /**
+     * Shows a failure of the program or of the file system, as opposed to a refused rule (2.3.3).
+     *
+     * <p>A refused rule is a {@link #warn}, because the user could have acted differently; this one
+     * means the program could not do what it was asked, such as writing the exported file.
+     *
+     * @param owner   window the dialog belongs to, may be {@code null}
+     * @param title   window title, may be {@code null} to keep the platform default
+     * @param header  the line above the text, may be {@code null}
+     * @param message what failed and, where it is known, why, never {@code null}
+     */
     public static void error(Window owner, String title, String header, String message) {
         show(Alert.AlertType.ERROR, owner, title, header, message);
     }
