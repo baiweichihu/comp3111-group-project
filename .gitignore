@@ -18,6 +18,9 @@ __pycache__/
 *.synctex.gz
 # Note: activity1/Linfeng/_build/ holds two cropped figures that are tracked on
 # purpose, because the LaTeX build needs them. Do not ignore _build/ wholesale.
+# The activity 2 report build directory is different: it holds nothing but the
+# files that build_documentation.py regenerates on every run.
+activity2/documentation/_build/
 
 # ---- IDEs and editors ----
 .idea/
