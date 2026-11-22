@@ -91,28 +91,28 @@ This phase is a **single sprint**, running from 28 October 2026 to the submissio
 
 ### Backlog
 
-One backlog item per subtask of the project brief, **25 items for the brief's subtasks**, plus one row for work that the brief does not list:
+One backlog item per subtask of the project brief, **26 items for the brief's subtasks**, plus six rows for work that the brief does not list:
 
 | Task | Subtasks | Items |
 |---|---|---|
 | Task 1 — Buyer Portal | 1.1 – 1.9 | 9 |
 | Task 2 — Seller Portal | 2.1 – 2.8 | 8 |
-| Task 3 — Admin Portal | 3.1 – 3.8 | 8 |
-| `9.0` — Data Layer Refactor | not in the brief | 1 |
+| Task 3 — Admin Portal | 3.1 – 3.9 | 9 |
+| Not in the brief | `9.0` – `9.5` | 6 |
 
 Each row carries: **ID** (`1.3`, `2.5`, …), task name, owner, estimate in hours, priority, status, and the acceptance criterion quoted from the brief. Keeping the brief's own numbering means the backlog, the Gantt chart and the commit log can all be cross-checked against the requirements.
 
-`9.0` is numbered outside the brief on purpose. The reply of 4 November required the in-memory store to be replaced by SQLite behind repositories and services, and that requirement is not one of the brief's subtasks. It therefore takes no row of Task 1 to Task 3 and is recorded as `9.0`, the number of the work item it belongs to in the task list. Its detail is in [`docs/data-layer-implementation-record.md`](docs/data-layer-implementation-record.md).
+The `9.x` rows count as backlog rows like any other, but are numbered outside the brief on purpose. `9.0` records the reply of 4 November, which required the in-memory store to be replaced by SQLite behind repositories and services: that requirement is not one of the brief's subtasks, so it takes no row of Task 1 to Task 3 and carries the number of the work item it belongs to in the task list instead. The other five are work the brief does not name but the submission needs — the access guard, the demo seed data, the sample photos with their notes, the controller slimming, and the evidence archive. `9.0` is described in [`docs/data-layer-implementation-record.md`](docs/data-layer-implementation-record.md).
 
-The **Sprint 2 backlog is those 26 rows**, kept in `plan/burndown.csv` (with the estimates and the weekly remaining hours) and in `plan/gantt-chart.csv` (with owners and dates). All 25 brief subtasks have to be finished inside the sprint; the refactor was done on 4 and 5 November, at six hours.
+The **Sprint 2 backlog is those 32 rows** — 26 from the brief, 6 outside it — kept in [`plan/backlog.csv`](plan/backlog.csv) together with the owners, the estimates, the weekly remaining hours and the start and end dates. Both charts are drawn from that one file. All 26 brief subtasks have to be finished inside the sprint; the refactor was done on 4 and 5 November, at six hours.
 
 ### Burn-down chart
 
-The data is kept in plain text in [`plan/burndown.csv`](plan/burndown.csv); the chart is produced from a copy of `templates/burndown-chart-template.xlsx` placed in `plan/`.
+The data is kept in plain text in [`plan/backlog.csv`](plan/backlog.csv); the chart is produced from a copy of `templates/burndown-chart-template.xlsx` placed in `plan/`.
 
-`plan/burndown.csv` columns: `task_id`, `task`, `owner`, `estimate_hours`, then one `remaining_...` column per checkpoint in the sprint — add or remove date columns as needed. The `TOTAL` row sums the remaining hours per column and is what the burn-down line plots; the `IDEAL` row holds the straight line from the initial total down to zero at submission.
+`plan/backlog.csv` columns: `task_id`, `task`, `owner`, `estimate_hours`, one `remaining_...` column per checkpoint in the sprint, then `start_date`, `end_date`, `duration_days` and `status`. The `remaining_...` columns are what the burn-down chart reads — add or remove date columns as needed. The `TOTAL` row sums the remaining hours per column and is what the burn-down line plots; the `IDEAL` row holds the straight line from the initial total down to zero at submission. Rows `MILESTONE-1` to `MILESTONE-3` have no hours and are used by the Gantt chart only.
 
-In the spreadsheet: `A1` is `Sprint Tasks (Sprint Backlog)` with one task per row from row 2 down to row 24; the header row from `B1` onwards holds the week labels, which must be replaced with our own dates; each cell is the hours **remaining** for that task at the end of that period; row 25 is `Total hours`. The template carries the sum formula in one cell only, so copy it across every column that holds data, and make the embedded chart's data range match those columns.
+In the spreadsheet: `A1` is `Sprint Tasks (Sprint Backlog)` with one task per row from row 2 down to row 33, one for each of the 32 backlog rows; the header row from `B1` onwards holds the week labels, which must be replaced with our own dates; each cell is the hours **remaining** for that task at the end of that period; row 34 is `Total hours`. The template ships with 23 task rows, so extend the table down to 32 before filling it in. It carries the sum formula in one cell only, so copy it across every column that holds data, and make the embedded chart's data range match those columns.
 
 Practical points:
 
@@ -121,9 +121,9 @@ Practical points:
 
 ### Gantt chart
 
-Follow the layout of `templates/Gantt_Chart_Sample.pdf`: a title bar, week columns subdivided into `M T W T F` day cells, rows grouped by Task 1 / Task 2 / Task 3 with one activity per row, one coloured bar per activity spanning its start and end day, plus milestone rows (Activity 1 submitted, integration done, final submission). Drawing it in PowerPoint over a table is the fastest way to match the sample's look.
+Follow the layout of `templates/Gantt_Chart_Sample.pdf`: a title bar, week columns subdivided into `M T W T F` day cells, rows grouped by Task 1 / Task 2 / Task 3 with a fourth group for the six rows outside the brief, one activity per row, one coloured bar per activity spanning its start and end day, plus milestone rows (Activity 1 submitted, integration done, final submission). Drawing it in PowerPoint over a table is the fastest way to match the sample's look.
 
-Its inputs are the same 25 backlog rows plus an owner and a start and end date, collected in [`plan/gantt-chart.csv`](plan/gantt-chart.csv). The Gantt chart is **not** derived from the burn-down chart, and the burn-down chart is not derived from it: both are views of the same backlog, one showing the schedule, the other showing progress. The only numbers that must agree between them are the task names and the total estimated hours.
+Its inputs are the same 32 backlog rows, read from the `owner`, `start_date`, `end_date` and `duration_days` columns of [`plan/backlog.csv`](plan/backlog.csv). The Gantt chart is **not** derived from the burn-down chart, and the burn-down chart is not derived from it: both are views of the same backlog, one showing the schedule, the other showing progress. The only numbers that must agree between them are the task names and the total estimated hours.
 
 All four artefacts must stay consistent with each other: activity names in the Gantt chart, IDs in the backlog, dates in the meeting minutes and the timing of the commit log are read side by side by the graders.
 
@@ -159,9 +159,8 @@ activity2/
 │   │   └── 2026-10-28-meeting-01.pdf
 │   ├── meeting-02/                ← week 2 (placeholder until the minutes exist)
 │   └── meeting-03/                ← week 3 (placeholder until the minutes exist)
-├── plan/                          ← plain-text templates for the two charts
-│   ├── burndown.csv
-│   └── gantt-chart.csv
+├── plan/                          ← plain-text input for the two charts
+│   └── backlog.csv
 ├── evidence/                      ← screenshots, exported CSV, test report, coverage, JavaDoc
 │                                     (laid out in section 2)
 └── Activity2_Documentation.pdf    ← the single integrated PDF submitted on Canvas
@@ -257,28 +256,28 @@ evidence/
 
 ### Backlog
 
-按项目 brief 的子任务拆，**brief 的子任务共 25 条**，另加一行 brief 未列的工作：
+按项目 brief 的子任务拆，**brief 的子任务共 26 条**，另加六行 brief 未列的工作：
 
 | 主任务 | 子任务 | 条数 |
 |---|---|---|
 | Task 1 —— 买家门户 | 1.1 – 1.9 | 9 |
 | Task 2 —— 卖家门户 | 2.1 – 2.8 | 8 |
-| Task 3 —— 管理员门户 | 3.1 – 3.8 | 8 |
-| `9.0` —— 数据层重构 | brief 未列 | 1 |
+| Task 3 —— 管理员门户 | 3.1 – 3.9 | 9 |
+| brief 未列 | `9.0` – `9.5` | 6 |
 
 每行包含：**ID**（`1.3`、`2.5` …）、任务名、负责人、估算工时、优先级、状态，以及从 brief 原文摘出的验收标准。沿用 brief 自己的编号，backlog、甘特图、commit log 才能和需求逐条对应。
 
-`9.0` 有意编在 brief 编号之外。11 月 4 日的答复要求把内存单例换成 SQLite，并加上 repository 与 service 分层，这一项不属于 brief 的子任务，因此不占用 Task 1 到 Task 3 的任何一行，记为 `9.0`，即它在任务台账中所属的工作项编号。细节见 [`docs/data-layer-implementation-record.md`](docs/data-layer-implementation-record.md)。
+`9.x` 这几行和其它行一样算 backlog 行，但有意编在 brief 编号之外。`9.0` 记的是 11 月 4 日的答复要求：把内存单例换成 SQLite，并加上 repository 与 service 分层。这一项不属于 brief 的子任务，因此不占用 Task 1 到 Task 3 的任何一行，改用它在任务台账中所属工作项的编号。其余五行是 brief 没有点名、但本次提交需要做的工作 —— 权限守卫、演示种子数据、样例照片与其说明、控制器瘦身、证据归档。`9.0` 的细节见 [`docs/data-layer-implementation-record.md`](docs/data-layer-implementation-record.md)。
 
-**Sprint 2 backlog 就是这 26 行**，分别落在 `plan/burndown.csv`（含估算与每周剩余工时）与 `plan/gantt-chart.csv`（含负责人与日期）。brief 的 25 条都必须在本次 Sprint 内完成；数据层重构已于 11 月 4 日至 5 日完成，用时 6 小时。
+**Sprint 2 backlog 就是这 32 行** —— brief 的 26 条，加 brief 之外的 6 条 —— 连同负责人、估算、每周剩余工时与起止日期一起记在 [`plan/backlog.csv`](plan/backlog.csv)，两张图都从这一个文件生成。brief 的 26 条都必须在本次 Sprint 内完成；数据层重构已于 11 月 4 日至 5 日完成，用时 6 小时。
 
 ### 燃尽图
 
-数据以纯文本保存在 [`plan/burndown.csv`](plan/burndown.csv)，图由 `templates/burndown-chart-template.xlsx` 复制到 `plan/` 后生成。
+数据以纯文本保存在 [`plan/backlog.csv`](plan/backlog.csv)，图由 `templates/burndown-chart-template.xlsx` 复制到 `plan/` 后生成。
 
-`plan/burndown.csv` 的列：`task_id`、`task`、`owner`、`estimate_hours`，之后每个检查点一列 `remaining_...`，日期列按需增删。`TOTAL` 行按列汇总剩余工时，就是燃尽曲线要画的数值；`IDEAL` 行是从起始总量直线降到提交日 0 的理想线。
+`plan/backlog.csv` 的列：`task_id`、`task`、`owner`、`estimate_hours`，之后每个检查点一列 `remaining_...`，再往后是 `start_date`、`end_date`、`duration_days`、`status`。燃尽图读的是那几列 `remaining_...`，日期列按需增删。`TOTAL` 行按列汇总剩余工时，就是燃尽曲线要画的数值；`IDEAL` 行是从起始总量直线降到提交日 0 的理想线。`MILESTONE-1` 到 `MILESTONE-3` 三行没有工时，只给甘特图用。
 
-表格里：`A1` 是 `Sprint Tasks (Sprint Backlog)`，第 2 行到第 24 行每行一个 Sprint 任务；从 `B1` 起的表头行填我们的周次标签；每个格子填「该任务在该时段末的**剩余工时**」；第 25 行是 `Total hours`。模板只在一个格子里给了求和公式，必须复制到每一个有数据的列，并让内嵌图表的数据区与这些列一致。
+表格里：`A1` 是 `Sprint Tasks (Sprint Backlog)`，第 2 行到第 33 行每行一个 Sprint 任务，对应 backlog 的 32 行；从 `B1` 起的表头行填我们的周次标签；每个格子填「该任务在该时段末的**剩余工时**」；第 34 行是 `Total hours`。模板自带 23 个任务行，填之前先把表体拉到 32 行。模板只在一个格子里给了求和公式，必须复制到每一个有数据的列，并让内嵌图表的数据区与这些列一致。
 
 几个实操要点：
 
@@ -287,9 +286,9 @@ evidence/
 
 ### 甘特图
 
-版式照 `templates/Gantt_Chart_Sample.pdf`：标题条、按周分组并细分到 `M T W T F` 每天一列的横轴、按 Task 1 / Task 2 / Task 3 分组且每行一个 activity 的纵轴、每个活动一条跨起止日期的彩色横条，再加里程碑行（Activity 1 已提交、联调完成、最终提交）。用 PowerPoint 在表格上直接画，是还原样例观感最快的做法。
+版式照 `templates/Gantt_Chart_Sample.pdf`：标题条、按周分组并细分到 `M T W T F` 每天一列的横轴、按 Task 1 / Task 2 / Task 3 外加 brief 之外那 6 条的分组且每行一个 activity 的纵轴、每个活动一条跨起止日期的彩色横条，再加里程碑行（Activity 1 已提交、联调完成、最终提交）。用 PowerPoint 在表格上直接画，是还原样例观感最快的做法。
 
-它的输入是同一份 25 行 backlog，再加负责人与起止日期，收集在 [`plan/gantt-chart.csv`](plan/gantt-chart.csv)。甘特图**不是**从燃尽图推导出来的，燃尽图也不是从它推导的：两者都是同一份 backlog 的视图，一个显示排期，一个显示进度。两者之间唯一必须一致的是任务名与总估算工时。
+它的输入是同一份 32 行 backlog，负责人与起止日期读的是 [`plan/backlog.csv`](plan/backlog.csv) 的 `owner`、`start_date`、`end_date`、`duration_days` 四列。甘特图**不是**从燃尽图推导出来的，燃尽图也不是从它推导的：两者都是同一份 backlog 的视图，一个显示排期，一个显示进度。两者之间唯一必须一致的是任务名与总估算工时。
 
 四份产物之间要自洽：甘特图里的活动名、backlog 里的 ID、会议纪要里的日期、commit log 的时间段，助教是并排对照着看的。
 
@@ -325,9 +324,8 @@ activity2/
 │   │   └── 2026-10-28-meeting-01.pdf
 │   ├── meeting-02/                ← 第二周（纪要未出，先占位）
 │   └── meeting-03/                ← 第三周（纪要未出，先占位）
-├── plan/                          ← 两张图的纯文本模板
-│   ├── burndown.csv
-│   └── gantt-chart.csv
+├── plan/                          ← 两张图的纯文本输入
+│   └── backlog.csv
 ├── evidence/                      ← 截图、导出的 CSV、单测报告、覆盖率、JavaDoc
 │                                     （目录构成见第二节）
 └── Activity2_Documentation.pdf    ← 提交到 Canvas 的那一份整合 PDF
