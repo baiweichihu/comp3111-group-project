@@ -1370,7 +1370,10 @@ public class AdminDashboardController {
             return null;
         }
         try {
-            return Double.valueOf(text.trim());
+            double value = Double.parseDouble(text.trim());
+            /* 3.7.6 / 3.7.11 "NaN", "Infinity" and an exponent that overflows parse as a double but
+             * are not amounts, so they are reported as "not a number" like any other bad input. */
+            return Double.isFinite(value) ? value : null;
         } catch (NumberFormatException notANumber) {
             return null;
         }

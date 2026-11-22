@@ -945,6 +945,22 @@ class ServiceLayerTest {
         assertTrue(service.allListings().isEmpty());
     }
 
+    @Test
+    @DisplayName("A price that is not an amount is refused as a field message, not thrown (BR-14)")
+    void createOnBehalf_refusesAPriceThatIsNotAnAmount() {
+        // Input: the field holds what typing "NaN" leaves behind, and that parses as a double
+        Listing draft = draft("Spare Monitor");
+        draft.setPrice(Double.NaN);
+
+        // Action
+        ServiceResult result = context.listingService().createOnBehalf(SELLER, draft, ADMIN);
+
+        // Expected: the refusal is the same field message the form shows, and no row was written
+        assertFalse(result.isSuccess());
+        assertEquals("The price must be a number.", result.getMessage());
+        assertTrue(context.listingService().allListings().isEmpty());
+    }
+
     // --- accounts (3.3, BR-2, BR-18) ------------------------------------------------------------
 
     @Test

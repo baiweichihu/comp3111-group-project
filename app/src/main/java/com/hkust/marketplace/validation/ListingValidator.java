@@ -121,6 +121,10 @@ public final class ListingValidator {
      * A lend or a giveaway carries no price at all, so a number typed there is refused rather than
      * stored: nothing on any screen would show it, and the buyer would never pay it.
      *
+     * <p>A value that parsed as a double is not necessarily an amount. "NaN", "Infinity" and an
+     * exponent large enough to overflow all parse, and all are refused here: they have no decimal
+     * form, so {@link BigDecimal#valueOf(double)} would throw rather than let the check decide.
+     *
      * @param type  the listing type, may be null
      * @param price the amount in HKD, may be null
      * @return the message for the form, or empty when the price is acceptable
@@ -135,6 +139,11 @@ public final class ListingValidator {
         }
         if (price == null) {
             return Optional.of("A price is required for a sale.");
+        }
+        if (!Double.isFinite(price)) {
+            /* 3.7.6 / 3.7.11 Typing "NaN" or "Infinity" into the price field parses, so the field
+             * reaches this point; it is refused as a non-amount instead of being passed on. */
+            return Optional.of("The price must be a number.");
         }
         BigDecimal amount = BigDecimal.valueOf(price).stripTrailingZeros();
         if (amount.signum() <= 0) {
