@@ -10,18 +10,22 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
-/* 2.3.4 A table described by its columns instead of by its rows.
+/**
+ * A table described by its columns instead of by its rows (2.3.4).
  *
- * The class exists because a screen that fills a TableView row by row ends up with two things the
- * rest of the code cannot follow: a row whose fields are read by index, and one setCellValueFactory
- * lambda per column written inline. Describing a column as a heading plus a function from the row
- * object to the text it shows keeps both out of the controller, and the same description works for
- * any row type the screen holds.
+ * <p>The class exists because a screen that fills a {@code TableView} row by row ends up with two
+ * things the rest of the code cannot follow: a row whose fields are read by index, and one
+ * {@code setCellValueFactory} lambda per column written inline. Describing a column as a heading
+ * plus a function from the row object to the text it shows keeps both out of the controller, and
+ * the same description works for any row type the screen holds.
  *
- * Rows are supplied as an ObservableList and only referenced, never copied: a screen that filters or
- * reloads calls setAll on that list, so a table built once keeps its scroll position and selected
- * row. The class holds no state beyond the columns it was told about, and build() returns a new
- * TableView each time it is called. */
+ * <p>Rows are supplied as an {@code ObservableList} and only referenced, never copied: a screen
+ * that filters or reloads calls {@code setAll} on that list, so a table built once keeps its scroll
+ * position and its selected row. The class holds no state beyond the columns it was told about, and
+ * {@link #build()} returns a new table each time it is called.
+ *
+ * @param <T> the row type of the screen that owns the table
+ */
 public final class AdminTableModel<T> {
 
     private final ObservableList<T> rows;
