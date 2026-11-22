@@ -166,6 +166,31 @@ class ValidationTest {
     }
 
     @Test
+    @DisplayName("A price that parses as a double but is not an amount is refused, not thrown on")
+    void price_refusesValuesThatParseButAreNotAmounts() {
+        // Input: four strings a user can type into the price field that Double.parseDouble accepts
+        double notANumber = Double.parseDouble("NaN");
+        double infinity = Double.parseDouble("Infinity");
+        double minusInfinity = Double.parseDouble("-Infinity");
+        double overflowed = Double.parseDouble("1e999");
+
+        // Expected: each is refused with one sentence rather than reaching BigDecimal.valueOf, which
+        // throws on a value it has no decimal form for
+        assertEquals(Optional.of("The price must be a number."),
+                ListingValidator.validatePrice(ListingType.SELL, notANumber));
+        assertEquals(Optional.of("The price must be a number."),
+                ListingValidator.validatePrice(ListingType.SELL, infinity));
+        assertEquals(Optional.of("The price must be a number."),
+                ListingValidator.validatePrice(ListingType.SELL, minusInfinity));
+        assertEquals(Optional.of("The price must be a number."),
+                ListingValidator.validatePrice(ListingType.SELL, overflowed));
+
+        // Expected: the whole-form check reports the same single failure and does not throw
+        List<String> failures = ListingValidator.validate(sale("Calculus Textbook", notANumber));
+        assertEquals(List.of("The price must be a number."), failures);
+    }
+
+    @Test
     @DisplayName("A lend needs a whole number of days, at least one (BR-8)")
     void lendingDays_followTheLendRules() {
         // Expected: required and at least one day
