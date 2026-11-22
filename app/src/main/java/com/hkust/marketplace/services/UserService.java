@@ -232,7 +232,9 @@ public final class UserService {
      * alone when its fields are empty.
      *
      * <p>Nothing changed is refused (A7) instead of being written, so a save that changes nothing
-     * adds no "Account updated" notification.
+     * adds no "Account updated" notification. Re-typing the stored password as the new one counts
+     * as nothing changed: the account would be written back with a fresh hash of the same secret,
+     * which is not a change the administrator can see.
      *
      * @param username           the administrator editing their own account
      * @param currentRawPassword the password they signed in with, or null when the password is
@@ -272,6 +274,14 @@ public final class UserService {
             if (!PasswordHasher.verify(currentRawPassword, account.getPasswordHash())) {
                 /* 3.4.4 A3: the typed current password does not reproduce the stored hash. */
                 return ServiceResult.refused("The current password is not correct.");
+            }
+            if (typedName.equals(storedName)
+                    && PasswordHasher.verify(newRawPassword, account.getPasswordHash())) {
+                /* 3.4.7 A7 The new password is the stored one and the name is unchanged, so the
+                 * form would write the same account back with a fresh hash of the same secret:
+                 * nothing the user can see changes. It is refused with the same sentence as an
+                 * untouched form, which is what makes the two cases indistinguishable on screen. */
+                return ServiceResult.refused("There is nothing to update.");
             }
         }
         return editAccount(username, username, newFullName, newRawPassword, confirmPassword);

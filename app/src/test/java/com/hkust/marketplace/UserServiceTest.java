@@ -207,6 +207,27 @@ class UserServiceTest {
                 "nothing changed, so nothing is announced");
     }
 
+    /* 3.4.7 A7: re-typing the stored password as the new one leaves everything as it is, so it is
+     * refused like an untouched form instead of being written back as a fresh hash. */
+    @Test
+    @DisplayName("Re-typing the current password as the new one is refused as no change")
+    void updateOwnProfile_refusesANewPasswordThatRepeatsTheCurrentOne() {
+        // Input
+        String before = users.findByUsername(ADMIN).orElseThrow().getPasswordHash();
+
+        // Action: the current password is right, and the new password repeats it twice
+        ServiceResult result = context.userService()
+                .updateOwnProfile(ADMIN, "Admin123", "Administrator", "Admin123", "Admin123");
+
+        // Expected: the same sentence as an untouched form, and nothing written or announced
+        assertEquals("There is nothing to update.", result.getMessage());
+        assertEquals(before, users.findByUsername(ADMIN).orElseThrow().getPasswordHash(),
+                "the stored hash is left as it was");
+        assertFalse(hasNotification(ADMIN, "Account updated"),
+                "nothing changed, so nothing is announced");
+        assertTrue(context.authService().authenticate(ADMIN, "Admin123", UserRole.ADMIN).isSuccess());
+    }
+
     // --- deactivate and activate (BR-20, BR-25) ------------------------------------------------
 
     @Test
