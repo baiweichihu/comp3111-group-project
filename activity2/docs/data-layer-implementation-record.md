@@ -207,7 +207,7 @@ deleted together with the in-memory store.
 
 ## 6. Controllers and start-up
 
-- `MarketplaceApp.start()` runs four steps: `Database.open("app/data/marketplace.db")`, then
+- `MarketplaceApp.start()` runs four steps: `Database.open("data/marketplace.db")`, then
   `SchemaInitializer.migrate()`, then `SeedData.seedIfEmpty()`, then `AppContext.wire(database)`. It
   then sets the controller factory, and `stop()` closes the database. A failure prints the stack
   trace, shows an error dialog and does not open the main window.
@@ -314,10 +314,10 @@ existing static method.
 to reset a database by deleting `app/data`, and the demonstration accounts listed under the demo
 credentials. `/README.md` and `activity2/README.md` point at it.
 
-The sprint plan carries the refactor as one row, `9.0`, in `activity2/plan/burndown.csv` and in
-`activity2/plan/gantt-chart.csv`: six hours, 4 and 5 November, finished. The row is numbered outside
-the 25 subtasks of the brief because the work comes from the reply of 4 November rather than from
-the brief itself; the backlog section of `activity2/README.md` says so.
+The sprint plan carries the refactor as one row, `9.0`, in `activity2/plan/backlog.csv`: six hours, 4
+and 5 November, finished. The row is numbered outside the 26 subtasks of the brief because the work
+comes from the reply of 4 November rather than from the brief itself; the backlog section of
+`activity2/README.md` says so.
 
 ## 11. Open items
 

@@ -12,6 +12,7 @@ import com.hkust.marketplace.repository.jdbc.JdbcListingRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcReviewRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcUserRepository;
 import com.hkust.marketplace.services.ServiceResult;
+import com.hkust.marketplace.utils.SessionManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -61,10 +62,15 @@ class AdminPortalDataTest {
         listings = new JdbcListingRepository(database);
         users = new JdbcUserRepository(database);
         reviews = new JdbcReviewRepository(database);
+
+        /* 2.2.1 The writes these screens reach are guarded, so the seeded administrator is the one
+         * signed in. */
+        SessionManager.login(users.findByUsername(ADMIN).orElseThrow());
     }
 
     @AfterEach
     void closeDatabase() {
+        SessionManager.logout();
         context.stop();
     }
 
@@ -173,8 +179,8 @@ class AdminPortalDataTest {
         // Action
         List<User> all = context.userService().allUsers();
 
-        // Expected: admin, alice, bob, charlie, diana
-        assertEquals(5, all.size());
+        // Expected: admin, alice, bob, charlie, diana, eva
+        assertEquals(6, all.size());
         assertNotNull(users.findByUsername(SELLER).orElse(null));
     }
 
@@ -265,7 +271,8 @@ class AdminPortalDataTest {
 
         // Expected: visible to both views while it is not hidden
         assertEquals(1, context.reviewService().visibleForSeller(seller.getId()).size());
-        assertEquals(1, context.reviewService().allReviews().size());
+        assertEquals(3, context.reviewService().allReviews().size(),
+                "the seed writes three reviews: one against a trade, one hidden");
 
         // Action
         ServiceResult result = context.reviewService().hide(seeded.getId(), "Abusive wording.", ADMIN);
@@ -273,7 +280,7 @@ class AdminPortalDataTest {
         // Expected: gone from the seller view, still present for the administrator
         assertTrue(result.isSuccess(), result.getMessage());
         assertTrue(context.reviewService().visibleForSeller(seller.getId()).isEmpty());
-        assertEquals(1, context.reviewService().allReviews().size(),
+        assertEquals(3, context.reviewService().allReviews().size(),
                 "the admin overview must still show hidden reviews");
         assertEquals(0, users.findByUsername(SELLER).orElseThrow().getRatingCount(),
                 "a hidden review no longer counts towards the average");

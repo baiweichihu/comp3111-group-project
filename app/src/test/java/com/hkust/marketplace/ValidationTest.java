@@ -152,9 +152,42 @@ class ValidationTest {
         assertEquals(Optional.of("The price must have at most two decimal places."),
                 ListingValidator.validatePrice(ListingType.SELL, 99.999));
 
-        // Expected: the field carries no meaning for a lend or a giveaway
+        // Expected: the field carries no meaning for a lend or a giveaway, and a number typed there
+        // is refused rather than stored
         assertTrue(ListingValidator.validatePrice(ListingType.LEND, null).isEmpty());
         assertTrue(ListingValidator.validatePrice(ListingType.GIVEAWAY, null).isEmpty());
+        assertEquals(Optional.of("Only a sale carries a price."),
+                ListingValidator.validatePrice(ListingType.LEND, 50.0));
+        assertEquals(Optional.of("Only a sale carries a price."),
+                ListingValidator.validatePrice(ListingType.GIVEAWAY, 50.0));
+
+        // Expected: without a type the price is left to the type check, which reports it separately
+        assertTrue(ListingValidator.validatePrice(null, 50.0).isEmpty());
+    }
+
+    @Test
+    @DisplayName("A price that parses as a double but is not an amount is refused, not thrown on")
+    void price_refusesValuesThatParseButAreNotAmounts() {
+        // Input: four strings a user can type into the price field that Double.parseDouble accepts
+        double notANumber = Double.parseDouble("NaN");
+        double infinity = Double.parseDouble("Infinity");
+        double minusInfinity = Double.parseDouble("-Infinity");
+        double overflowed = Double.parseDouble("1e999");
+
+        // Expected: each is refused with one sentence rather than reaching BigDecimal.valueOf, which
+        // throws on a value it has no decimal form for
+        assertEquals(Optional.of("The price must be a number."),
+                ListingValidator.validatePrice(ListingType.SELL, notANumber));
+        assertEquals(Optional.of("The price must be a number."),
+                ListingValidator.validatePrice(ListingType.SELL, infinity));
+        assertEquals(Optional.of("The price must be a number."),
+                ListingValidator.validatePrice(ListingType.SELL, minusInfinity));
+        assertEquals(Optional.of("The price must be a number."),
+                ListingValidator.validatePrice(ListingType.SELL, overflowed));
+
+        // Expected: the whole-form check reports the same single failure and does not throw
+        List<String> failures = ListingValidator.validate(sale("Calculus Textbook", notANumber));
+        assertEquals(List.of("The price must be a number."), failures);
     }
 
     @Test
@@ -168,9 +201,14 @@ class ValidationTest {
         assertTrue(ListingValidator.validateLendingDays(ListingType.LEND, 1).isEmpty());
         assertTrue(ListingValidator.validateLendingDays(ListingType.LEND, 30).isEmpty());
 
-        // Expected: the field carries no meaning for a sale or a giveaway
+        // Expected: the field carries no meaning for a sale or a giveaway, and a number typed there
+        // is refused rather than stored
         assertTrue(ListingValidator.validateLendingDays(ListingType.SELL, null).isEmpty());
         assertTrue(ListingValidator.validateLendingDays(ListingType.GIVEAWAY, null).isEmpty());
+        assertEquals(Optional.of("Only a lend carries a lending duration."),
+                ListingValidator.validateLendingDays(ListingType.SELL, 30));
+        assertEquals(Optional.of("Only a lend carries a lending duration."),
+                ListingValidator.validateLendingDays(ListingType.GIVEAWAY, 30));
     }
 
     @Test

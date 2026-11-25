@@ -116,6 +116,8 @@ public final class DealService {
         return history.getForDealId(dealId);
     }
 
+    /* 2.2.1 Not an administrator action: whichever trade flow moves a deal decides who may, so the
+     * guard does not belong here. */
     /**
      * Moves one deal to a new status and appends the transition, in one transaction (9.5.9).
      *

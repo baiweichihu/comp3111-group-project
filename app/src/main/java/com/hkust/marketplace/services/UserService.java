@@ -16,11 +16,13 @@ import com.hkust.marketplace.repository.DealRepository;
 import com.hkust.marketplace.repository.ListingRepository;
 import com.hkust.marketplace.repository.OfferRepository;
 import com.hkust.marketplace.repository.UserRepository;
+import com.hkust.marketplace.utils.AdminGuard;
 import com.hkust.marketplace.utils.PasswordHasher;
 import com.hkust.marketplace.validation.PasswordPolicy;
 import com.hkust.marketplace.validation.UserValidator;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -165,6 +167,8 @@ public final class UserService {
 
     // --- editing -------------------------------------------------------------------------------
 
+    /* 2.2.1 Editing or removing an account is an administrator action: the guard runs before the
+     * target is read, so its refusals cannot be used to probe which accounts exist. */
     /**
      * Corrects the full name of an account and, when one was typed, sets a new password (BR-26).
      *
@@ -182,6 +186,10 @@ public final class UserService {
      */
     public ServiceResult editAccount(String actorUsername, String targetUsername, String newFullName,
                                      String newRawPassword, String confirmPassword) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<User> found = find(targetUsername);
         if (found.isEmpty()) {
             return ServiceResult.refused(noSuchAccount(targetUsername));
@@ -224,7 +232,9 @@ public final class UserService {
      * alone when its fields are empty.
      *
      * <p>Nothing changed is refused (A7) instead of being written, so a save that changes nothing
-     * adds no "Account updated" notification.
+     * adds no "Account updated" notification. Re-typing the stored password as the new one counts
+     * as nothing changed: the account would be written back with a fresh hash of the same secret,
+     * which is not a change the administrator can see.
      *
      * @param username           the administrator editing their own account
      * @param currentRawPassword the password they signed in with, or null when the password is
@@ -247,9 +257,11 @@ public final class UserService {
         String typedName = newFullName == null ? "" : newFullName.trim();
         if (!passwordTyped && typedName.equals(storedName)) {
             if (currentRawPassword != null && !currentRawPassword.isEmpty()) {
-                /* 3.4.3 A current password was typed, but no new one came with it. */
-                return ServiceResult.refused(
-                        "Enter a new password, or leave the current password field empty.");
+                /* 3.4.3 A current password was typed, but no new one came with it. An account cannot
+                 * be left without a password (BR-1), so the sentence says what to do instead of
+                 * leaving the reader to guess that clearing the field is impossible. */
+                return ServiceResult.refused("An account always keeps a password: enter a new one,"
+                        + " or clear the current password field.");
             }
             /* 3.4.7 A7: no field changed, so nothing is written and no notification is sent. */
             return ServiceResult.refused("There is nothing to update.");
@@ -262,6 +274,14 @@ public final class UserService {
             if (!PasswordHasher.verify(currentRawPassword, account.getPasswordHash())) {
                 /* 3.4.4 A3: the typed current password does not reproduce the stored hash. */
                 return ServiceResult.refused("The current password is not correct.");
+            }
+            if (typedName.equals(storedName)
+                    && PasswordHasher.verify(newRawPassword, account.getPasswordHash())) {
+                /* 3.4.7 A7 The new password is the stored one and the name is unchanged, so the
+                 * form would write the same account back with a fresh hash of the same secret:
+                 * nothing the user can see changes. It is refused with the same sentence as an
+                 * untouched form, which is what makes the two cases indistinguishable on screen. */
+                return ServiceResult.refused("There is nothing to update.");
             }
         }
         return editAccount(username, username, newFullName, newRawPassword, confirmPassword);
@@ -280,6 +300,10 @@ public final class UserService {
      * @return {@link ServiceResult#ok()} once the account is inactive
      */
     public ServiceResult deactivate(String targetUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<User> found = find(targetUsername);
         if (found.isEmpty()) {
             return ServiceResult.refused(noSuchAccount(targetUsername));
@@ -290,6 +314,13 @@ public final class UserService {
         }
         account.setActive(false);
         users.update(account);
+        /* 3.6.8 The account is told what happened to it. The administrator who pressed the button is
+         * not a recipient: the notice is about the account that can no longer sign in, and the
+         * deactivated user only reads it after the account is activated again. */
+        notifications.send(account.getUsername(), "Account deactivated",
+                "Your account was deactivated by an administrator."
+                        + " You cannot sign in until it is activated again.",
+                NotificationCategory.ACCOUNT, "account", account.getId());
         return ServiceResult.ok();
     }
 
@@ -300,6 +331,10 @@ public final class UserService {
      * @return {@link ServiceResult#ok()} once the account can sign in again
      */
     public ServiceResult activate(String targetUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<User> found = find(targetUsername);
         if (found.isEmpty()) {
             return ServiceResult.refused(noSuchAccount(targetUsername));
@@ -310,6 +345,11 @@ public final class UserService {
         }
         account.setActive(true);
         users.update(account);
+        /* 3.6.8 The account reads both notices — the one written when it was deactivated and this
+         * one — the next time it signs in. */
+        notifications.send(account.getUsername(), "Account activated",
+                "Your account was activated again. You can sign in as before.",
+                NotificationCategory.ACCOUNT, "account", account.getId());
         return ServiceResult.ok();
     }
 
@@ -358,6 +398,26 @@ public final class UserService {
     }
 
     /**
+     * What the screen says when a permanent deletion is blocked (3.3.9 A7, BR-27).
+     *
+     * <p>{@link #deletionBlockers(String)} names the records; this adds the advice that goes under
+     * them, so the wording of a refusal is decided beside the rule that produced it rather than in
+     * the dialog. The caller shows the text and changes nothing.
+     *
+     * @param targetUsername the account, may be null
+     * @return the paragraph to show, or empty when nothing blocks the deletion
+     */
+    public Optional<String> deletionRefusal(String targetUsername) {
+        List<String> blockers = deletionBlockers(targetUsername);
+        if (blockers.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(String.join("\n", blockers)
+                + "\n\nThe trading record has to be kept. Deactivate the account instead, "
+                + "or take its listings down first in Manage All Listings.");
+    }
+
+    /**
      * Removes an account permanently (3.3.8, BR-27).
      *
      * <p>Refused while {@link #deletionBlockers(String)} is not empty. On success the account, its
@@ -375,6 +435,10 @@ public final class UserService {
      */
     public ServiceResult deleteAccount(String actorUsername, String targetUsername,
                                        String confirmedUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<User> found = find(targetUsername);
         if (found.isEmpty()) {
             return ServiceResult.refused(noSuchAccount(targetUsername));
@@ -420,6 +484,126 @@ public final class UserService {
         return users.getUsersByRole(role);
     }
 
+    /* 2.3.2 The three filters of the Manage Users screen (3.3.3) are answered here rather than in
+     * the controller, which only reads its combo boxes and lays out rows. The words below are the
+     * choices those boxes offer, so the screen and the rule cannot drift apart. */
+
+    /** The role filter left unset. */
+    public static final String ANY_ROLE = "All roles";
+
+    /** The account-state filter left unset. */
+    public static final String ANY_STATE = "All states";
+
+    /** The account-state filter set to the accounts that can sign in. */
+    public static final String ACTIVE_STATE = "Active";
+
+    /** The account-state filter set to the accounts that cannot. */
+    public static final String DEACTIVATED_STATE = "Deactivated";
+
+    /**
+     * The choices the role filter offers.
+     *
+     * <p>Administrators are absent because no row may show one (BR-18).
+     *
+     * @return the labels, in the order the combo shows them
+     */
+    public List<String> roleFilterOptions() {
+        return List.of(ANY_ROLE, UserRole.BUYER.getLabel(), UserRole.SELLER.getLabel());
+    }
+
+    /**
+     * The choices the account-state filter offers.
+     *
+     * @return the labels, in the order the combo shows them
+     */
+    public List<String> stateFilterOptions() {
+        return List.of(ANY_STATE, ACTIVE_STATE, DEACTIVATED_STATE);
+    }
+
+    /**
+     * The accounts the Manage Users screen lists (3.3.3).
+     *
+     * <p>Administrators never appear, whatever the filters say (BR-18). The three filters are
+     * ANDed: the role label narrows by account type, the state label by whether the account can
+     * sign in, and the keyword is matched against the username and the full name without regard to
+     * case. A label the combo does not offer is treated as unset rather than as an error, so a
+     * stale value left by a rebuilt screen hides nothing.
+     *
+     * <p>Newest account first (UC-A2 step 2); an account without a creation time sorts last instead
+     * of failing the comparison.
+     *
+     * @param roleLabel  one of {@link #roleFilterOptions()}, or null for any role
+     * @param stateLabel one of {@link #stateFilterOptions()}, or null for any state
+     * @param keyword    text to look for in the username or the full name, may be null or blank
+     * @return the matching accounts, newest first; a new list on every call
+     */
+    public List<User> visibleUsers(String roleLabel, String stateLabel, String keyword) {
+        UserRole role = roleFromLabel(roleLabel);
+        Boolean active = activeFromLabel(stateLabel);
+        String needle = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+
+        List<User> visible = new ArrayList<>();
+        for (User account : users.getAllUsers()) {
+            if (account.getRole() == UserRole.ADMIN) {
+                continue;
+            }
+            if (role != null && account.getRole() != role) {
+                continue;
+            }
+            if (active != null && account.isActive() != active) {
+                continue;
+            }
+            if (!needle.isEmpty()
+                    && !containsIgnoreCase(account.getUsername(), needle)
+                    && !containsIgnoreCase(account.getFullName(), needle)) {
+                continue;
+            }
+            visible.add(account);
+        }
+        visible.sort(Comparator.comparing(User::getCreatedAt,
+                Comparator.nullsLast(Comparator.reverseOrder())));
+        return visible;
+    }
+
+    /**
+     * Tells whether the three filter values narrow the list at all.
+     *
+     * <p>The screen needs the answer to choose between "there is no such account yet" and "nothing
+     * matches the filters" (3.3.3 A1 and A2).
+     *
+     * @param roleLabel  one of {@link #roleFilterOptions()}, or null
+     * @param stateLabel one of {@link #stateFilterOptions()}, or null
+     * @param keyword    text to look for in the username or the full name, may be null or blank
+     * @return true when at least one filter is set
+     */
+    public boolean filtersAccounts(String roleLabel, String stateLabel, String keyword) {
+        return !ANY_ROLE.equals(roleLabel) || !ANY_STATE.equals(stateLabel)
+                || (keyword != null && !keyword.trim().isEmpty());
+    }
+
+    private static UserRole roleFromLabel(String label) {
+        for (UserRole role : UserRole.values()) {
+            if (role != UserRole.ADMIN && role.getLabel().equals(label)) {
+                return role;
+            }
+        }
+        return null;
+    }
+
+    private static Boolean activeFromLabel(String label) {
+        if (ACTIVE_STATE.equals(label)) {
+            return Boolean.TRUE;
+        }
+        if (DEACTIVATED_STATE.equals(label)) {
+            return Boolean.FALSE;
+        }
+        return null;
+    }
+
+    private static boolean containsIgnoreCase(String value, String lowerCaseNeedle) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(lowerCaseNeedle);
+    }
+
     /**
      * Finds one account by login name, ignoring case.
      *
@@ -431,6 +615,23 @@ public final class UserService {
             return Optional.empty();
         }
         return users.findByUsername(username);
+    }
+
+    /**
+     * Finds one account by its stored identifier.
+     *
+     * <p>Needed where only the identifier is at hand: a notification records the record it points
+     * at as an id ({@code U1}) rather than as a login name, so the admin notification board cannot
+     * use {@link #find(String)} to open the account a notification names (Task 3.6).
+     *
+     * @param userId the identifier to look up; may be null
+     * @return the account, or empty when there is none
+     */
+    public Optional<User> findById(String userId) {
+        if (userId == null || userId.isBlank()) {
+            return Optional.empty();
+        }
+        return users.findById(userId);
     }
 
     private static String noSuchAccount(String username) {

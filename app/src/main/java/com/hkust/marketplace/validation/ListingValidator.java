@@ -118,7 +118,12 @@ public final class ListingValidator {
      *
      * <p>The value is read as a decimal rather than as a double so that "at most two decimal
      * places" is decided on what the user typed, not on what binary floating point made of it.
-     * For a lending or a giveaway the field carries no meaning and is not checked.
+     * A lend or a giveaway carries no price at all, so a number typed there is refused rather than
+     * stored: nothing on any screen would show it, and the buyer would never pay it.
+     *
+     * <p>A value that parsed as a double is not necessarily an amount. "NaN", "Infinity" and an
+     * exponent large enough to overflow all parse, and all are refused here: they have no decimal
+     * form, so {@link BigDecimal#valueOf(double)} would throw rather than let the check decide.
      *
      * @param type  the listing type, may be null
      * @param price the amount in HKD, may be null
@@ -126,10 +131,19 @@ public final class ListingValidator {
      */
     public static Optional<String> validatePrice(ListingType type, Double price) {
         if (type != ListingType.SELL) {
-            return Optional.empty();
+            /* A missing type is reported by validate(...) itself; there is nothing to compare yet. */
+            if (type == null || price == null) {
+                return Optional.empty();
+            }
+            return Optional.of("Only a sale carries a price.");
         }
         if (price == null) {
             return Optional.of("A price is required for a sale.");
+        }
+        if (!Double.isFinite(price)) {
+            /* 3.7.6 / 3.7.11 Typing "NaN" or "Infinity" into the price field parses, so the field
+             * reaches this point; it is refused as a non-amount instead of being passed on. */
+            return Optional.of("The price must be a number.");
         }
         BigDecimal amount = BigDecimal.valueOf(price).stripTrailingZeros();
         if (amount.signum() <= 0) {
@@ -145,8 +159,8 @@ public final class ListingValidator {
      * Checks the lending duration of a lend: a whole number of days, at least one.
      *
      * <p>The duration is what a borrower's requested period is measured against (BR-8), so a lend
-     * without one could never receive a valid request. For a sale or a giveaway the field carries
-     * no meaning and is not checked.
+     * without one could never receive a valid request. A sale or a giveaway is not lent out, so a
+     * duration typed there is refused rather than stored.
      *
      * @param type        the listing type, may be null
      * @param lendingDays the duration in days, may be null
@@ -154,7 +168,10 @@ public final class ListingValidator {
      */
     public static Optional<String> validateLendingDays(ListingType type, Integer lendingDays) {
         if (type != ListingType.LEND) {
-            return Optional.empty();
+            if (type == null || lendingDays == null) {
+                return Optional.empty();
+            }
+            return Optional.of("Only a lend carries a lending duration.");
         }
         if (lendingDays == null || lendingDays < 1) {
             return Optional.of("A lending duration of at least one day is required for a lend.");

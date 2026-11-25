@@ -1,0 +1,54 @@
+Unit test report
+================
+
+Command        : .\mvnw.cmd -o clean test        (run inside app/)
+Date           : 2026-11-23
+Revision       : afd3d7e
+Result         : 15 test classes, 197 test cases, 0 failures, 0 errors, 0 skipped
+Maven          : BUILD SUCCESS
+
+Every test runs against an in-memory SQLite database of its own, so the suite
+needs no prepared file, no network and no display. The full output the command
+writes is app/target/surefire-reports/, which is build output and is not
+committed; the lines below are taken from it verbatim.
+
+Per class
+---------
+
+AdminGuardTest              5    Failures: 0  Errors: 0  Skipped: 0
+AdminPortalDataTest        12    Failures: 0  Errors: 0  Skipped: 0
+AppContextTest              5    Failures: 0  Errors: 0  Skipped: 0
+AuthServiceTest            11    Failures: 0  Errors: 0  Skipped: 0
+DatabaseTest               21    Failures: 0  Errors: 0  Skipped: 0
+DealCsvTest                 8    Failures: 0  Errors: 0  Skipped: 0
+NotificationCategoryTest    3    Failures: 0  Errors: 0  Skipped: 0
+PasswordHasherTest          7    Failures: 0  Errors: 0  Skipped: 0
+PhotoStoreTest             11    Failures: 0  Errors: 0  Skipped: 0
+RepositoryTest            20    Failures: 0  Errors: 0  Skipped: 0
+SeedDataTest                6    Failures: 0  Errors: 0  Skipped: 0
+ServiceLayerTest           45    Failures: 0  Errors: 0  Skipped: 0
+SessionManagerTest          9    Failures: 0  Errors: 0  Skipped: 0
+UserServiceTest            21    Failures: 0  Errors: 0  Skipped: 0
+ValidationTest             13    Failures: 0  Errors: 0  Skipped: 0
+                          ---
+                    total 197    Failures: 0  Errors: 0  Skipped: 0
+
+What the classes cover, by area
+-------------------------------
+
+DatabaseTest            schema migration, transaction nesting, id sequences, table constraints
+RepositoryTest          the nine repositories: round trips, filters, photos, cross-repository transactions
+ServiceLayerTest        the rules that reach more than one table: takedown, deletion, hiding,
+                        approval guard, status history, refusals of BR-13, BR-19, BR-20, BR-22 and BR-24
+UserServiceTest         registration, editing, own-profile editing, deactivation, deletion blockers
+ValidationTest          PasswordPolicy, UserValidator, ListingValidator, ReasonValidator
+AuthServiceTest         the five outcomes of signing in and the order they are decided in
+AdminGuardTest          the session guard: no session, buyer session, account deactivated after signing in
+SessionManagerTest      the signed-in account and its refresh from the database
+AdminPortalDataTest     the admin portal reads after the seed is written
+SeedDataTest            the seed itself: idempotence, identifiers, demo trading data, sample photos
+AppContextTest          the assembly root: every controller can be built, missing constructor is reported
+PhotoStoreTest          photo storage: whitelist, size limit, slot reuse, path traversal, orphan cleanup
+DealCsvTest             the CSV export: header, quoting, line endings, byte order mark
+PasswordHasherTest      hashing and verification of the stored password format
+NotificationCategoryTest  the ten notification categories and which of them reach the admin board

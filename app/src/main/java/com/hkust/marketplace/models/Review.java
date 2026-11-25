@@ -55,6 +55,31 @@ public class Review {
     public int getRating() { return rating; }
     public void setRating(int rating) { this.rating = rating; }
 
+    /* 2.3.2 Every screen prints a score the same way, so the form belongs with the score rather
+     * than with whichever screen happens to draw it: filled stars for the score, hollow ones for
+     * what is missing, and a score outside 1-5 drawn as the nearest end instead of throwing. */
+    /**
+     * The score as five characters, filled for the stars given and hollow for the rest.
+     *
+     * @return five characters, never null
+     */
+    public String getStars() {
+        return stars(rating);
+    }
+
+    /**
+     * The same form for a score that is not attached to a review, such as a seller's average
+     * rounded for a line of text.
+     *
+     * @param score the score to draw; anything outside 0-5 is clamped, because a half-filled star
+     *              is not drawn anywhere
+     * @return five characters, never null
+     */
+    public static String stars(int score) {
+        int filled = Math.max(0, Math.min(5, score));
+        return "★".repeat(filled) + "☆".repeat(5 - filled);
+    }
+
     public String getComment() { return comment; }
     public void setComment(String comment) { this.comment = comment; }
 

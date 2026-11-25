@@ -18,6 +18,7 @@ import com.hkust.marketplace.repository.ListingRepository;
 import com.hkust.marketplace.repository.OfferRepository;
 import com.hkust.marketplace.repository.ReportRepository;
 import com.hkust.marketplace.repository.UserRepository;
+import com.hkust.marketplace.utils.AdminGuard;
 import com.hkust.marketplace.validation.ListingValidator;
 import com.hkust.marketplace.validation.ReasonValidator;
 
@@ -25,6 +26,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -125,6 +127,10 @@ public final class ListingService {
 
     // --- review --------------------------------------------------------------------------------
 
+    /* 2.2.1 The seven writes below are administrator actions, and each runs the guard before it
+     * reads anything: the refusals that name a state, a title or a blocking record would otherwise
+     * let a caller read the database. The seller's own two writes (submitForReview,
+     * withdrawBySeller) judge the caller instead. */
     /**
      * Approves a pending submission (UC-A1 step 4.1, BR-20).
      *
@@ -132,11 +138,20 @@ public final class ListingService {
      * can see who decided. A rejection reason left from an earlier round is cleared, because an
      * approval is not a rejection that has to be explained.
      *
+     * <p>A submission whose seller has been deactivated is refused: nothing may go live on behalf of
+     * an account that can no longer sign in. A rejection of the same submission stays available,
+     * because a rejected entry is not on the marketplace either and the seller still has to be told
+     * why. The check is here rather than in the screen so that every caller gets the same answer.
+     *
      * @param listingId     the listing, may be null
      * @param adminUsername the administrator deciding
      * @return {@link ServiceResult#ok()} once the listing is live
      */
     public ServiceResult approve(String listingId, String adminUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<Listing> found = listings.findById(listingId);
         if (found.isEmpty()) {
             return ServiceResult.refused(noSuchListing(listingId));
@@ -144,6 +159,16 @@ public final class ListingService {
         Listing listing = found.get();
         if (listing.getStatus() != ListingStatus.PENDING_REVIEW) {
             return ServiceResult.refused(refusalOfState(listing, "approved"));
+        }
+        /* 3.2.7 / A3 A deactivated account cannot have its submission approved, and its rejection
+         * stays available. The account is read by id, not by username: after a permanent deletion the
+         * name may already belong to a different account (BR-27). */
+        Optional<User> seller = listing.getSellerId() == null
+                ? Optional.empty()
+                : users.findById(listing.getSellerId());
+        if (seller.isPresent() && !seller.get().isActive()) {
+            return ServiceResult.refused(seller.get().getUsername()
+                    + " is deactivated, so this submission cannot be approved.");
         }
         listing.setStatus(ListingStatus.LIVE);
         listing.setReviewedAt(LocalDateTime.now());
@@ -169,6 +194,10 @@ public final class ListingService {
      * @return {@link ServiceResult#ok()} once the listing is rejected
      */
     public ServiceResult reject(String listingId, String adminUsername, String reason) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<Listing> found = listings.findById(listingId);
         if (found.isEmpty()) {
             return ServiceResult.refused(noSuchListing(listingId));
@@ -210,6 +239,10 @@ public final class ListingService {
      * @return {@link ServiceResult#ok()} once the listing is live, otherwise every failed field
      */
     public ServiceResult createOnBehalf(String sellerUsername, Listing draft, String adminUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<User> seller = sellerUsername == null
                 ? Optional.empty()
                 : users.findByUsername(sellerUsername);
@@ -249,14 +282,23 @@ public final class ListingService {
      * Writes back an edited listing (3.7, BR-21).
      *
      * <p>The same field rules apply as for the seller's form, and the status is not touched: an
-     * edit changes what the listing says, not where it is in its life. The seller is told what was
-     * changed, because the listing is theirs.
+     * edit changes what the listing says, not where it is in its life.
+     *
+     * <p>The seller is told which fields changed, because the listing is theirs and the notice is
+     * the only record they get of an administrator having touched it. The fields are compared with
+     * the stored row rather than taken from the form, so a value that was retyped to the same text
+     * is not reported as a change. The status never appears in that list, because an edit cannot
+     * change it.
      *
      * @param edited        the listing carrying the new field values; its id must be set
      * @param adminUsername the administrator editing it
      * @return {@link ServiceResult#ok()} once the listing is written back
      */
     public ServiceResult saveEdits(Listing edited, String adminUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         if (edited == null || edited.getId() == null) {
             return ServiceResult.refused("Choose a listing to edit.");
         }
@@ -268,12 +310,49 @@ public final class ListingService {
         if (!failures.isEmpty()) {
             return ServiceResult.refused(failures);
         }
+        List<String> changed = changedFields(stored.get(), edited);
         edited.setStatus(stored.get().getStatus());
         listings.update(edited);
         notifications.send(edited.getSellerUsername(), "Listing updated",
-                adminUsername + " updated '" + edited.getTitle() + "'.",
+                adminUsername + " updated '" + edited.getTitle() + "': "
+                        + (changed.isEmpty() ? "no field changed" : String.join(", ", changed)) + ".",
                 NotificationCategory.LISTING, "listing", edited.getId());
         return ServiceResult.ok();
+    }
+
+    /* BR-21 The notice names what changed. The wording is the one the form uses for the field, in
+     * form order, so the seller can find it on their own screen; price and lending duration are
+     * compared as values rather than as text, and the status is not compared at all. */
+    private static List<String> changedFields(Listing stored, Listing edited) {
+        List<String> changed = new ArrayList<>();
+        if (!Objects.equals(stored.getTitle(), edited.getTitle())) {
+            changed.add("item name");
+        }
+        if (!Objects.equals(stored.getDescription(), edited.getDescription())) {
+            changed.add("description");
+        }
+        if (!Objects.equals(stored.getCategory(), edited.getCategory())) {
+            changed.add("category");
+        }
+        if (!Objects.equals(stored.getCondition(), edited.getCondition())) {
+            changed.add("condition");
+        }
+        if (stored.getType() != edited.getType()) {
+            changed.add("type");
+        }
+        if (!Objects.equals(stored.getPrice(), edited.getPrice())) {
+            changed.add("price");
+        }
+        if (!Objects.equals(stored.getLendingDays(), edited.getLendingDays())) {
+            changed.add("lending duration");
+        }
+        if (!Objects.equals(stored.getMeetupLocation(), edited.getMeetupLocation())) {
+            changed.add("meet-up location");
+        }
+        if (!Objects.equals(stored.getPhotoPaths(), edited.getPhotoPaths())) {
+            changed.add("photos");
+        }
+        return changed;
     }
 
     // --- takedown ------------------------------------------------------------------------------
@@ -296,6 +375,10 @@ public final class ListingService {
      * @return {@link ServiceResult#ok()} once every write is committed
      */
     public ServiceResult takeDown(String listingId, String reason, String adminUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<Listing> found = listings.findById(listingId);
         if (found.isEmpty()) {
             return ServiceResult.refused(noSuchListing(listingId));
@@ -364,6 +447,10 @@ public final class ListingService {
      * @return {@link ServiceResult#ok()} once the listing and the reports are settled
      */
     public ServiceResult takeDownReported(String reportId, String reason, String adminUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<ListingReport> found = reports.findById(reportId);
         if (found.isEmpty()) {
             return ServiceResult.refused("There is no report with the id " + reportId + ".");
@@ -407,6 +494,24 @@ public final class ListingService {
     }
 
     /**
+     * What the screen says when a permanent deletion is blocked (3.7 BR-24).
+     *
+     * <p>{@link #deletionBlockers(String)} names the records; this adds the advice that goes under
+     * them, so the wording of a refusal is decided beside the rule that produced it.
+     *
+     * @param listingId the listing, may be null
+     * @return the paragraph to show, or empty when nothing blocks the deletion
+     */
+    public Optional<String> deletionRefusal(String listingId) {
+        List<String> blockers = deletionBlockers(listingId);
+        if (blockers.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(String.join("\n", blockers)
+                + "\n\nTake the listing down instead: the trading record has to be kept.");
+    }
+
+    /**
      * Deletes a listing and its photos for good (BR-24).
      *
      * <p>Refused while {@link #deletionBlockers(String)} is not empty; in that case the takedown of
@@ -420,6 +525,10 @@ public final class ListingService {
      */
     public ServiceResult deletePermanently(String listingId, String confirmedTitle,
                                            String adminUsername) {
+        Optional<String> denied = AdminGuard.denial(users::findByUsername);
+        if (denied.isPresent()) {
+            return ServiceResult.refused(denied.get());
+        }
         Optional<Listing> found = listings.findById(listingId);
         if (found.isEmpty()) {
             return ServiceResult.refused(noSuchListing(listingId));

@@ -10,13 +10,15 @@ import com.hkust.marketplace.services.ReportService;
 import com.hkust.marketplace.services.ReviewService;
 import com.hkust.marketplace.services.ServiceResult;
 import com.hkust.marketplace.services.UserService;
+import com.hkust.marketplace.utils.AdminGuard;
 import com.hkust.marketplace.utils.DealCsv;
 import com.hkust.marketplace.utils.SceneManager;
+import com.hkust.marketplace.ui.AdminTableModel;
 import com.hkust.marketplace.ui.DialogService;
 import com.hkust.marketplace.utils.SessionManager;
 import com.hkust.marketplace.validation.ListingValidator;
 import com.hkust.marketplace.validation.UserValidator;
-import javafx.beans.property.SimpleStringProperty;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -49,6 +51,40 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+/**
+ * The controller behind {@code AdminDashboardView.fxml}: every screen of the admin portal.
+ *
+ * <p>One class serves the eight pages of Task 3 — listing review and approval, all listings, manage
+ * users, the deals record, the ratings overview, the notification board, the reports queue and the
+ * administrator's own profile. They share a sidebar, a page title, two badges and the same six
+ * services, and each page is rebuilt from a query whenever it is opened or an action finishes, so
+ * there is no model to keep in step with the database. That is why the class is long: the pages are
+ * laid out in code rather than described in FXML, and every row carries buttons whose handlers are
+ * bound to that row's record.
+ *
+ * <p>The class holds no business rule of its own. Prices, reasons, blockers, refusal sentences and
+ * the recalculation of an average all come from the services, and a screen prints what it is given;
+ * a rule stated here as well would be a second copy of it, free to drift from the one the tests pin
+ * down. The single exception is presentation: which buttons are offered for a record's state, which
+ * is a decision about what the screen shows, not about what the system allows.
+ *
+ * <p>The services arrive through {@link com.hkust.marketplace.AppContext#controller(Class)}. When a
+ * loader without a controller factory builds the view, the no-argument constructor leaves them null
+ * and {@link #initialize()} says the database is not connected instead of failing on the first
+ * query. {@code initialize()} also refuses a visit without an administrator session, and leaves for
+ * the sign-in page only after it returns, because a scene cannot be replaced while the loader is
+ * still filling the page in.
+ *
+ * <p>Four conventions are worth knowing before editing a page: confirmation, reason and notice
+ * dialogs go through {@link com.hkust.marketplace.ui.DialogService}; a table is described through
+ * {@link com.hkust.marketplace.ui.AdminTableModel} rather than filled row by row; a disabled button
+ * that has to explain why is wrapped by {@code disabledWithReason(...)}, because a disabled node
+ * receives no mouse events and cannot show its own tooltip; and the filter values live in fields on
+ * this class, so that a rebuild keeps the caret in the box the administrator is typing in.
+ *
+ * <p>No other layer knows about JavaFX: the services and the repositories are free of it, and this
+ * controller is the only place where a query result is turned into a scene graph.
+ */
 public class AdminDashboardController {
 
     /* 3.2.2 Shown when a demo photo path has no file behind it. */
@@ -60,15 +96,18 @@ public class AdminDashboardController {
     /* 3.3.2 Secondary text inside a list row: smaller and grey against the bold name above it. */
     private static final String META_STYLE = "-fx-text-fill: #5a5a7a; -fx-font-size: 12px;";
 
-    /* 3.3.3 The unset value of each filter; the combos show these words rather than a constant. */
-    private static final String ALL_ROLES = "All roles";
-    private static final String ALL_STATES = "All states";
-    private static final String STATE_ACTIVE = "Active";
-    private static final String STATE_DEACTIVATED = "Deactivated";
+    /* 3.2.3 A detail dialog keeps one width whatever the text inside it is: a long reason or
+     * description wraps inside this column instead of widening the window past the screen. */
+    private static final double DIALOG_BODY_WIDTH = 520;
 
-    /* 3.3.3 The filter values outlive showUsers(), which rebuilds the screen on every action. */
-    private String userRoleFilter = ALL_ROLES;
-    private String userStateFilter = ALL_STATES;
+    /* 3.7.6 The tallest a form dialog may grow; past it the body scrolls and the button bar stays
+     * reachable, which matters once a photo slot adds a row of thumbnails. */
+    private static final double DIALOG_SCROLL_HEIGHT = 480;
+
+    /* 3.3.3 The filter values outlive showUsers(), which rebuilds the screen on every action. The
+     * words the combos show come from UserService, which also decides what each one selects. */
+    private String userRoleFilter = UserService.ANY_ROLE;
+    private String userStateFilter = UserService.ANY_STATE;
     private String userKeyword = "";
 
     /* 3.7.3 The listing filter values outlive showAllListings(), which rebuilds the screen after
@@ -100,6 +139,22 @@ public class AdminDashboardController {
     /* 3.5.1 The rows of the All Deals Record. The table is built once and this list is what changes,
      * so a change of filter keeps the scroll position and the selected row. */
     private final ObservableList<Deal> dealRows = FXCollections.observableArrayList();
+
+    /* 3.6.1 The chosen category survives the rebuild that every mark-read triggers; the constant
+     * itself means "no filter". Stored as text, the same shape as userRoleFilter above. */
+    private static final String ALL_NOTIFICATION_CATEGORIES = "All categories";
+    private String notificationCategoryFilter = ALL_NOTIFICATION_CATEGORIES;
+
+    /* 3.8.2 The four filters of the rating list, kept as fields for the reason 3.5.3 gives: a change
+     * redraws the rows only, so the caret stays in the username box. A null date means that end of
+     * the range is open. */
+    private static final String ALL_RATING_SCORES = "All scores";
+
+    private String ratingSellerFilter = "";
+    private String ratingBuyerFilter = "";
+    private String ratingScoreFilter = ALL_RATING_SCORES;
+    private LocalDate ratingFromFilter;
+    private LocalDate ratingToFilter;
 
     @FXML private StackPane contentPane;
     @FXML private Label pageTitle;
@@ -143,19 +198,32 @@ public class AdminDashboardController {
         this.dealService = dealService;
     }
 
+    /* 2.2.4 The screen is for an administrator only. The guard runs before anything is built, and a
+     * refused visit leaves for the sign-in page after this method returns: a modal dialog cannot be
+     * shown while the loader is still filling the page in, and switching scenes from here would
+     * replace the tree being loaded. */
     @FXML
     public void initialize() {
-        User user = SessionManager.getCurrentUser();
-        if (user != null) welcomeLabel.setText("Admin: " + user.getFullName());
         currentActiveBtn = btnReview;
         if (!isConnected()) {
             contentPane.getChildren().setAll(new Label(
                     "The database is not connected. Restart the application."));
             return;
         }
+        Optional<String> denied = AdminGuard.denial(userService::find);
+        if (denied.isPresent()) {
+            SessionManager.logout();
+            contentPane.getChildren().setAll(new Label(denied.get()));
+            Platform.runLater(SceneManager::showAdminLogin);
+            return;
+        }
+        welcomeLabel.setText("Admin: " + SessionManager.getCurrentUser().getFullName());
         /* 3.9.8 The badge is filled from the database here, so it is right before the queue is ever
          * opened. */
         refreshReportBadge();
+        /* 3.6.6 The unread badge is filled here for the same reason, so the count is right before
+         * the board itself is ever opened. */
+        refreshNotificationBadge();
         showReview();
     }
 
@@ -267,7 +335,7 @@ public class AdminDashboardController {
     private void showReviewDetails(Listing l) {
         VBox body = new VBox(12);
         body.setPadding(new Insets(16));
-        body.setPrefWidth(520);
+        body.setPrefWidth(DIALOG_BODY_WIDTH);
 
         Label title = new Label(l.getTitle());
         title.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
@@ -331,7 +399,7 @@ public class AdminDashboardController {
     private void showUserDetails(User u) {
         VBox body = new VBox(12);
         body.setPadding(new Insets(16));
-        body.setPrefWidth(520);
+        body.setPrefWidth(DIALOG_BODY_WIDTH);
 
         Label heading = new Label(u.getFullName() + "  (@" + u.getUsername() + ")");
         heading.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
@@ -361,12 +429,12 @@ public class AdminDashboardController {
                         + " · " + d.getStatusDisplay())
                 .toList();
         List<String> received = reviewService.receivedBySeller(u.getId()).stream()
-                .map(r -> "★".repeat(Math.max(0, r.getRating())) + " by @" + r.getBuyerUsername()
+                .map(r -> r.getStars() + " by @" + r.getBuyerUsername()
                         + " · " + (r.getComment() == null ? "" : r.getComment())
                         + (r.isHidden() ? "  [hidden]" : ""))
                 .toList();
         List<String> written = reviewService.writtenByBuyer(u.getId()).stream()
-                .map(r -> "★".repeat(Math.max(0, r.getRating())) + " to @" + r.getSellerUsername()
+                .map(r -> r.getStars() + " to @" + r.getSellerUsername()
                         + " · " + (r.getComment() == null ? "" : r.getComment()))
                 .toList();
 
@@ -400,6 +468,9 @@ public class AdminDashboardController {
     }
 
     private void showDialog(String title, String header, VBox body) {
+        /* 3.2.3 One inset for every detail dialog: the body scrolls, so without it the captions and
+         * the text would sit against the edge of the viewport. */
+        body.setPadding(new Insets(12, 16, 12, 16));
         ScrollPane scroll = new ScrollPane(body);
         scroll.setFitToWidth(true);
         scroll.setPrefHeight(520);
@@ -414,6 +485,26 @@ public class AdminDashboardController {
         dialog.showAndWait();
     }
 
+    /* 3.7.6 A form grows as photos are added; the scroll pane caps the height so the Save or Create
+     * button of the dialog never leaves the screen (the shape showDialog uses for details). */
+    private static ScrollPane scrollable(VBox body) {
+        ScrollPane scroll = new ScrollPane(body);
+        scroll.setFitToWidth(true);
+        scroll.setPrefHeight(DIALOG_SCROLL_HEIGHT);
+        return scroll;
+    }
+
+    /* 3.7.5 / 3.9.6 A disabled button takes no mouse events, so a tooltip set on the button itself
+     * is never opened; the wrapper is what the pointer lands on. The wrapper carries a tooltip only
+     * while the button is disabled, so an enabled action stays as plain as the others. */
+    private static StackPane disabledWithReason(Button button, String reason) {
+        StackPane holder = new StackPane(button);
+        if (button.isDisabled() && reason != null) {
+            Tooltip.install(holder, new Tooltip(reason));
+        }
+        return holder;
+    }
+
     private String currentAdminUsername() {
         User admin = SessionManager.getCurrentUser();
         return admin == null ? null : admin.getUsername();
@@ -422,14 +513,42 @@ public class AdminDashboardController {
     private void addField(GridPane grid, int row, String name, String value) {
         Label key = new Label(name);
         key.setStyle("-fx-font-weight: bold;");
+        key.setMinWidth(Region.USE_PREF_SIZE);
         Label text = new Label(value == null || value.isBlank() ? "-" : value);
         text.setWrapText(true);
+        text.setMaxWidth(DIALOG_BODY_WIDTH);
         grid.addRow(row, key, text);
     }
 
-    /* 3.2.3 Every photo is listed; an empty list still shows the placeholder so the row is visible. */
-    private HBox photoStrip(List<String> paths) {
-        HBox photos = new HBox(8);
+    /* 3.2.3 / 3.7.6 A grid inside a scroll pane is laid out at the viewport width, which squeezed the
+     * caption column until every field name read as an ellipsis. The caption column keeps the width
+     * its longest name asks for, and the value column absorbs whatever is left. */
+    private static void fixFormColumns(GridPane grid) {
+        ColumnConstraints captions = new ColumnConstraints();
+        captions.setMinWidth(Region.USE_PREF_SIZE);
+        ColumnConstraints values = new ColumnConstraints();
+        values.setHgrow(Priority.ALWAYS);
+        grid.getColumnConstraints().setAll(captions, values);
+    }
+
+    /* 3.7.4 The photo heading and the strip are added together, or neither is: the placeholder of
+     * section(...) would otherwise sit beside the thumbnails and say there are no pictures. */
+    private VBox photoSection(List<String> paths) {
+        if (paths == null || paths.isEmpty()) {
+            return section("Photos", List.of());
+        }
+        VBox box = new VBox(6);
+        Label heading = new Label("Photos");
+        heading.getStyleClass().add("section-title");
+        box.getChildren().addAll(heading, photoStrip(paths));
+        return box;
+    }
+
+    /* 3.2.3 Every photo is listed; an empty list still shows the placeholder so the row is visible.
+     * A flow pane rather than a row, because a full set of six thumbnails is wider than a dialog and
+     * must wrap inside it instead of widening the window. */
+    private FlowPane photoStrip(List<String> paths) {
+        FlowPane photos = new FlowPane(8, 8);
         if (paths == null || paths.isEmpty()) {
             photos.getChildren().add(thumbnail(null));
             return photos;
@@ -470,7 +589,7 @@ public class AdminDashboardController {
 
         private final List<String> original = new ArrayList<>();
         private final List<PhotoSlot> slots = new ArrayList<>();
-        private final HBox strip = new HBox(8);
+        private final FlowPane strip = new FlowPane(8, 8);
         private final VBox box = new VBox(6);
         private final Button add = new Button("+ Add photo");
 
@@ -484,6 +603,7 @@ public class AdminDashboardController {
                 }
             }
             strip.setAlignment(Pos.CENTER_LEFT);
+            strip.setPrefWrapLength(400);
             add.getStyleClass().addAll("btn-outline", "btn-sm");
             add.setOnAction(e -> choosePhoto(-1));
 
@@ -627,14 +747,14 @@ public class AdminDashboardController {
     private boolean hasStatusConflict(Listing l) {
         Listing current = listingService.find(l.getId()).orElse(null);
         if (current == null) {
-            new Alert(Alert.AlertType.ERROR,
-                    "This listing no longer exists; no decision was stored.").showAndWait();
+            DialogService.error(ownerWindow(), null, null,
+                    "This listing no longer exists; no decision was stored.");
             return true;
         }
         if (current.getStatus() != ListingStatus.PENDING_REVIEW) {
-            new Alert(Alert.AlertType.ERROR,
+            DialogService.error(ownerWindow(), null, null,
                     "This listing is now '" + current.getStatusDisplay()
-                            + "'; no decision was stored.").showAndWait();
+                            + "'; no decision was stored.");
             return true;
         }
         return false;
@@ -671,8 +791,9 @@ public class AdminDashboardController {
         Button approve = new Button("Approve");
         approve.getStyleClass().addAll("btn-success", "btn-sm");
 
-        /* 3.2.7 A3: a deactivated seller blocks APPROVE, and the reason stays on screen. The check
-         * stays here rather than in ListingService: it concerns the account, not the listing. */
+        /* 3.2.7 A3: a deactivated seller blocks APPROVE, and the reason stays on screen. The rule is
+         * enforced by ListingService.approve; disabling the button only spares the administrator a
+         * click that would be refused. */
         User seller = userService.find(l.getSellerUsername()).orElse(null);
         boolean sellerUsable = seller != null && seller.isActive();
         approve.setDisable(!sellerUsable);
@@ -701,9 +822,7 @@ public class AdminDashboardController {
                 showReview();
                 return;
             }
-            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, "Approve this listing?");
-            ButtonType choice = confirm.showAndWait().orElse(ButtonType.CANCEL);
-            if (choice != ButtonType.OK) {
+            if (!DialogService.confirm(ownerWindow(), null, "Approve this listing?")) {
                 return;   /* A5: the listing stays PENDING_REVIEW and nothing is stored. */
             }
             if (hasStatusConflict(l)) {
@@ -713,8 +832,8 @@ public class AdminDashboardController {
             User currentSeller = userService.find(l.getSellerUsername()).orElse(null);
             if (currentSeller == null || !currentSeller.isActive()) {
                 /* A3: the seller was deactivated while this card was open. */
-                new Alert(Alert.AlertType.WARNING,
-                        "The seller account is deactivated; the listing was not approved.").showAndWait();
+                DialogService.warn(ownerWindow(), null, null,
+                        "The seller account is deactivated; the listing was not approved.");
                 showReview();
                 return;
             }
@@ -723,7 +842,7 @@ public class AdminDashboardController {
              * ListingService.approve, so this screen only reports what came back. */
             ServiceResult approved = listingService.approve(l.getId(), currentAdminUsername());
             if (!approved.isSuccess()) {
-                new Alert(Alert.AlertType.WARNING, approved.getMessage()).showAndWait();
+                DialogService.warn(ownerWindow(), null, null, approved.getMessage());
             }
             showReview();
         });
@@ -736,9 +855,7 @@ public class AdminDashboardController {
                 showReview();
                 return;
             }
-            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, "Reject this listing?");
-            ButtonType choice = confirm.showAndWait().orElse(ButtonType.CANCEL);
-            if (choice != ButtonType.OK) {
+            if (!DialogService.confirm(ownerWindow(), null, "Reject this listing?")) {
                 return;
             }
             /* 3.2.6 The shared dialog enforces BR-19: trimmed, non-empty, at most 500 characters. */
@@ -755,7 +872,7 @@ public class AdminDashboardController {
              * the listing and announced by ListingService.reject; BR-19 is rechecked there. */
             ServiceResult rejected = listingService.reject(l.getId(), currentAdminUsername(), reason.get());
             if (!rejected.isSuccess()) {
-                new Alert(Alert.AlertType.WARNING, rejected.getMessage()).showAndWait();
+                DialogService.warn(ownerWindow(), null, null, rejected.getMessage());
             }
             showReview();
         });
@@ -781,13 +898,11 @@ public class AdminDashboardController {
 
         VBox listBox = new VBox(12);
         HBox bar = buildListingFilterBar(listBox);
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
         /* 3.7.11 / 3.7.12 The entry an administrator writes on a seller's behalf. */
         Button addBtn = new Button("+ Add Listing (on behalf of seller)");
         addBtn.getStyleClass().add("btn-primary");
         addBtn.setOnAction(e -> showCreateListingOnBehalfDialog());
-        bar.getChildren().addAll(spacer, addBtn);
+        bar.getChildren().add(addBtn);
 
         root.getChildren().addAll(bar, listBox);
         refreshListingList(listBox);
@@ -798,11 +913,16 @@ public class AdminDashboardController {
     }
 
     /* 3.7.3 The bar is built once and only the list below it is rebuilt, so the keyword field keeps
-     * its caret. The three drop-downs name their unset value, the two text fields leave it empty. */
+     * its caret. The three drop-downs name their unset value, the two text fields leave it empty.
+     * The filters sit in a flow pane, so a narrow window wraps them onto a second row instead of
+     * squeezing every label down to an ellipsis. */
     private HBox buildListingFilterBar(VBox listBox) {
-        HBox bar = new HBox(10);
+        FlowPane filters = new FlowPane(10, 8);
+        filters.setAlignment(Pos.CENTER_LEFT);
+        HBox bar = new HBox(10, filters);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setPadding(new Insets(0, 4, 8, 4));
+        HBox.setHgrow(filters, Priority.ALWAYS);
 
         ComboBox<String> statusBox = new ComboBox<>(FXCollections.observableArrayList(statusOptions()));
         statusBox.setValue(listingStatusFilter);
@@ -846,7 +966,7 @@ public class AdminDashboardController {
             refreshListingList(listBox);
         });
 
-        bar.getChildren().addAll(new Label("Status:"), statusBox, new Label("Type:"), typeBox,
+        filters.getChildren().addAll(new Label("Status:"), statusBox, new Label("Type:"), typeBox,
                 new Label("Category:"), categoryBox, new Label("Seller:"), sellerField,
                 new Label("Search:"), keywordField);
         return bar;
@@ -895,18 +1015,27 @@ public class AdminDashboardController {
         }
     }
 
+    /* 3.7.3 The seller filter reads the name printed on the row rather than an account id. A listing
+     * outlives the account that posted it (BR-27), so matching on the owner's id would hide every row
+     * of a seller who has been deleted; the "@" is optional and the case is ignored, the same way the
+     * account screens read a username. */
     private List<Listing> visibleListings() {
         String seller = listingSellerFilter == null ? "" : listingSellerFilter.trim();
-        String sellerId = null;
-        if (!seller.isEmpty()) {
-            sellerId = userService.find(seller).map(User::getId).orElse("");
-            if (sellerId.isEmpty()) {
-                return List.of();
-            }
-        }
         String keyword = listingKeyword == null || listingKeyword.isBlank() ? null : listingKeyword;
-        return listingService.filtered(selectedListingStatus(), selectedListingType(),
-                selectedListingCategory(), sellerId, keyword);
+        List<Listing> rows = listingService.filtered(selectedListingStatus(), selectedListingType(),
+                selectedListingCategory(), null, keyword);
+        if (seller.isEmpty()) {
+            return rows;
+        }
+        String needle = usernameOnly(seller).toLowerCase();
+        return rows.stream()
+                .filter(listing -> containsIgnoreCase(listing.getSellerUsername(), needle)
+                        || containsIgnoreCase(listing.getSellerFullName(), needle))
+                .toList();
+    }
+
+    private static boolean containsIgnoreCase(String value, String lowerCaseNeedle) {
+        return value != null && value.toLowerCase().contains(lowerCaseNeedle);
     }
 
     private ListingStatus selectedListingStatus() {
@@ -977,10 +1106,9 @@ public class AdminDashboardController {
         Button takeDown = new Button("Remove");
         takeDown.getStyleClass().addAll("btn-danger", "btn-sm");
         takeDown.setDisable(!ListingService.canBeTakenDown(l.getStatus()));
-        if (takeDown.isDisabled()) {
-            takeDown.setTooltip(new Tooltip("A " + l.getStatusDisplay() + " listing cannot be taken down."));
-        }
         takeDown.setOnAction(e -> takeDownListing(l));
+        StackPane takeDownHolder = disabledWithReason(takeDown,
+                "A " + l.getStatusDisplay() + " listing cannot be taken down.");
 
         /* 3.7.5 / 3.7.9 The permanent deletion stays enabled on every row: A12 asks the refusal to
          * list what stands in the way, and a greyed button could never show that. */
@@ -988,7 +1116,7 @@ public class AdminDashboardController {
         delete.getStyleClass().addAll("btn-danger", "btn-sm");
         delete.setOnAction(e -> removeListing(l));
 
-        row.getChildren().addAll(info, details, edit, takeDown, delete);
+        row.getChildren().addAll(info, details, edit, takeDownHolder, delete);
         return row;
     }
 
@@ -999,78 +1127,31 @@ public class AdminDashboardController {
      * the removal available then, and the refusal names the record that stands in the way. The
      * title is typed to confirm, and ListingService rechecks both conditions before it writes. */
     private void removeListing(Listing listing) {
-        List<String> blockers = listingService.deletionBlockers(listing.getId());
-        if (!blockers.isEmpty()) {
-            Alert refused = new Alert(Alert.AlertType.WARNING,
-                    String.join("\n", blockers)
-                            + "\n\nTake the listing down instead: the trading record has to be kept.",
-                    ButtonType.OK);
-            refused.setHeaderText("This listing cannot be deleted.");
-            refused.initOwner(ownerWindow());
-            refused.showAndWait();
+        Optional<String> refusal = listingService.deletionRefusal(listing.getId());
+        if (refusal.isPresent()) {
+            DialogService.warn(ownerWindow(), null, "This listing cannot be deleted.", refusal.get());
             return;
         }
-        showDeleteListingDialog(listing);
-    }
 
-    private void showDeleteListingDialog(Listing listing) {
-        Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle("Delete Listing");
-        dialog.setHeaderText("Permanently delete '" + listing.getTitle() + "'?");
-        dialog.initOwner(ownerWindow());
-
-        Label warning = new Label("This cannot be undone.");
-        warning.setStyle("-fx-text-fill: #c62828; -fx-font-weight: bold;");
-
-        VBox removed = summaryBlock("Will be deleted", List.of(
-                "the listing '" + listing.getTitle() + "'",
-                "its photos"));
-        VBox kept = summaryBlock("Will be kept", List.of(
-                "its offers",
-                "its deals",
-                "its reports"));
-
-        Label instruction = new Label("Type " + listing.getTitle() + " to confirm.");
-        instruction.setStyle(META_STYLE);
-        TextField confirmField = new TextField();
-        confirmField.setPromptText(listing.getTitle());
-
-        Label error = new Label();
-        error.setStyle("-fx-text-fill: #c62828;");
-        error.setWrapText(true);
-
-        VBox body = new VBox(10, warning, removed, kept, instruction, confirmField, error);
-        body.setPadding(new Insets(12, 0, 0, 0));
-        body.setPrefWidth(460);
-        dialog.getDialogPane().setContent(body);
-
-        ButtonType delete = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);
-        ButtonType cancel = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
-        dialog.getDialogPane().getButtonTypes().addAll(delete, cancel);
-
-        boolean[] deleted = {false};
-        dialog.getDialogPane().lookupButton(delete).addEventFilter(ActionEvent.ACTION, event -> {
-            String typed = confirmField.getText() == null ? "" : confirmField.getText().trim();
-            if (!typed.equals(listing.getTitle())) {
-                error.setText("The listing title does not match. Type it exactly as shown.");
-                confirmField.clear();
-                event.consume();
-                return;
-            }
-            ServiceResult result = listingService.deletePermanently(
-                    listing.getId(), typed, currentAdminUsername());
-            if (!result.isSuccess()) {
-                error.setText(String.join("\n", result.getMessages()));
-                event.consume();
-                return;
-            }
-            deleted[0] = true;
-        });
-
-        dialog.showAndWait();
-        if (deleted[0]) {
-            new Alert(Alert.AlertType.INFORMATION,
-                    "Listing '" + listing.getTitle() + "' deleted.").showAndWait();
+        /* 3.7.10 A13 / BR-24: the name typed is the confirmation, and ListingService rechecks both
+         * conditions before it writes. */
+        boolean deleted = DialogService.confirmDeletion(ownerWindow(),
+                "Delete Listing",
+                "Permanently delete '" + listing.getTitle() + "'?",
+                List.of("the listing '" + listing.getTitle() + "'", "its photos"),
+                List.of("its offers", "its deals", "its reports"),
+                listing.getTitle(),
+                "The listing title does not match. Type it exactly as shown.",
+                typed -> {
+                    ServiceResult result = listingService.deletePermanently(
+                            listing.getId(), typed, currentAdminUsername());
+                    return result.isSuccess()
+                            ? Optional.empty()
+                            : Optional.of(String.join("\n", result.getMessages()));
+                });
+        if (deleted) {
+            DialogService.inform(ownerWindow(), null, null,
+                    "Listing '" + listing.getTitle() + "' deleted.");
             showAllListings();
         }
     }
@@ -1087,7 +1168,7 @@ public class AdminDashboardController {
         ServiceResult result = listingService.takeDown(
                 listing.getId(), reason.get(), currentAdminUsername());
         if (!result.isSuccess()) {
-            new Alert(Alert.AlertType.WARNING, String.join("\n", result.getMessages())).showAndWait();
+            DialogService.warn(ownerWindow(), null, null, String.join("\n", result.getMessages()));
         }
         showAllListings();
     }
@@ -1135,11 +1216,11 @@ public class AdminDashboardController {
 
         VBox body = new VBox(10, fields,
                 section("Description", List.of(current.getDescription() == null ? "-" : current.getDescription())),
-                section("Photos", List.of()),
-                photoStrip(current.getPhotoPaths()),
+                photoSection(current.getPhotoPaths()),
                 section("Offers", offers),
                 section("Deals", deals),
                 section("Reports", reports));
+        body.setPrefWidth(DIALOG_BODY_WIDTH);
         showDialog("Listing Details", current.getTitle(), body);
     }
 
@@ -1190,7 +1271,7 @@ public class AdminDashboardController {
         GridPane form = new GridPane();
         form.setHgap(12);
         form.setVgap(8);
-        form.addRow(0, new Label("Seller"), new Label("@" + listing.getSellerUsername() + " (read-only)"));
+        form.addRow(0, new Label("Seller"), new Label("@" + listing.getSellerUsername()));
         form.addRow(1, new Label("Type"), typeBox);
         form.addRow(2, new Label("Item name"), nameField);
         form.addRow(3, new Label("Category"), categoryBox);
@@ -1207,9 +1288,10 @@ public class AdminDashboardController {
         /* 3.7.6 The photos are edited in place: a slot is replaced or dropped, and the chosen files
          * are copied when Save is pressed so that closing the dialog leaves the stored ones alone. */
         PhotoEditor photos = new PhotoEditor(listing.getPhotoPaths());
+        fixFormColumns(form);
         VBox body = new VBox(10, form, photos.node(), error);
-        body.setPadding(new Insets(12, 0, 0, 0));
-        dialog.getDialogPane().setContent(body);
+        body.setPadding(new Insets(12, 16, 0, 16));
+        dialog.getDialogPane().setContent(scrollable(body));
 
         ButtonType saveButton = new ButtonType("Save", ButtonBar.ButtonData.OK_DONE);
         ButtonType cancelButton = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -1272,7 +1354,7 @@ public class AdminDashboardController {
 
         dialog.showAndWait();
         if (saved[0]) {
-            new Alert(Alert.AlertType.INFORMATION, "Listing updated.").showAndWait();
+            DialogService.inform(ownerWindow(), null, null, "Listing updated.");
             showAllListings();
         }
     }
@@ -1288,7 +1370,10 @@ public class AdminDashboardController {
             return null;
         }
         try {
-            return Double.valueOf(text.trim());
+            double value = Double.parseDouble(text.trim());
+            /* 3.7.6 / 3.7.11 "NaN", "Infinity" and an exponent that overflows parse as a double but
+             * are not amounts, so they are reported as "not a number" like any other bad input. */
+            return Double.isFinite(value) ? value : null;
         } catch (NumberFormatException notANumber) {
             return null;
         }
@@ -1394,11 +1479,12 @@ public class AdminDashboardController {
 
         /* 3.7.11 The picker is the one the edit dialog uses, so both forms store photos the same way. */
         PhotoEditor photos = new PhotoEditor(List.of());
+        fixFormColumns(form);
 
         VBox body = new VBox(10, form, photos.node(), error);
-        body.setPadding(new Insets(12, 0, 0, 0));
-        dialog.getDialogPane().setContent(body);
-        dialog.getDialogPane().setPrefWidth(520);
+        body.setPadding(new Insets(12, 16, 0, 16));
+        dialog.getDialogPane().setContent(scrollable(body));
+        dialog.getDialogPane().setPrefWidth(DIALOG_BODY_WIDTH);
 
         ButtonType createButton = new ButtonType("Create", ButtonBar.ButtonData.OK_DONE);
         ButtonType cancelButton = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -1465,7 +1551,7 @@ public class AdminDashboardController {
             String message = notice[0] == null
                     ? "Listing created and published on the seller's behalf."
                     : "Listing created, but its photos could not be saved: " + notice[0];
-            new Alert(Alert.AlertType.INFORMATION, message).showAndWait();
+            DialogService.inform(ownerWindow(), null, null, message);
             showAllListings();
         }
     }
@@ -1516,12 +1602,11 @@ public class AdminDashboardController {
 
         VBox listBox = new VBox(12);
         HBox bar = buildUserFilterBar(listBox);
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
+        /* 3.3.13 The same size as the listing page's create entry: one style class, no btn-sm. */
         Button addUser = new Button("Add User");
-        addUser.getStyleClass().addAll("btn-primary", "btn-sm");
+        addUser.getStyleClass().add("btn-primary");
         addUser.setOnAction(e -> showCreateUserDialog());
-        bar.getChildren().addAll(spacer, addUser);
+        bar.getChildren().add(addUser);
 
         root.getChildren().addAll(bar, listBox);
         refreshUserList(listBox);
@@ -1593,10 +1678,9 @@ public class AdminDashboardController {
                     return;                        // the account no longer exists
                 }
                 if (stored.isActive() == wantedActive) {
-                    new Alert(Alert.AlertType.INFORMATION,
+                    DialogService.inform(ownerWindow(), null, null,
                             "This account is now " + (stored.isActive() ? "active" : "deactivated")
-                                    + ". No change was stored.",
-                            ButtonType.OK).showAndWait();
+                                    + ". No change was stored.");
                     showUsers();
                     return;                        // A6: the action no longer applies
                 }
@@ -1604,23 +1688,20 @@ public class AdminDashboardController {
                 /* 3.3.6 / 3.3.7 Deactivation and reactivation share one branch: only the target
                  * state, the confirmation wording and the notification differ (BR-20, BR-25). */
                 boolean deactivating = !wantedActive;
-                Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                boolean confirmed = DialogService.confirm(ownerWindow(),
+                        deactivating ? "Deactivate this account?" : "Activate this account?",
                         deactivating
                                 ? "@" + stored.getUsername() + " will not be able to sign in.\n"
                                         + "Its listings, deals and reviews stay unchanged."
-                                : "@" + stored.getUsername() + " will be able to sign in again.",
-                        ButtonType.OK, ButtonType.CANCEL);
-                confirm.setHeaderText(deactivating ? "Deactivate this account?" : "Activate this account?");
-                confirm.initOwner(ownerWindow());
-                Optional<ButtonType> answer = confirm.showAndWait();
-                if (answer.isEmpty() || answer.get() != ButtonType.OK) {
+                                : "@" + stored.getUsername() + " will be able to sign in again.");
+                if (!confirmed) {
                     return;                        // A9: nothing is stored
                 }
                 ServiceResult change = deactivating
                         ? userService.deactivate(stored.getUsername())
                         : userService.activate(stored.getUsername());
                 if (!change.isSuccess()) {
-                    new Alert(Alert.AlertType.WARNING, change.getMessage()).showAndWait();
+                    DialogService.warn(ownerWindow(), null, null, change.getMessage());
                     showUsers();
                     return;
                 }
@@ -1688,8 +1769,9 @@ public class AdminDashboardController {
         error.setStyle("-fx-text-fill: #c62828;");
         error.setWrapText(true);
 
+        fixFormColumns(form);
         VBox body = new VBox(8, form, error);
-        body.setPadding(new Insets(12, 0, 0, 0));
+        body.setPadding(new Insets(12, 16, 0, 16));
         dialog.getDialogPane().setContent(body);
 
         ButtonType save = new ButtonType("Save", ButtonBar.ButtonData.OK_DONE);
@@ -1740,7 +1822,7 @@ public class AdminDashboardController {
 
         dialog.showAndWait();
         if (saved[0]) {
-            new Alert(Alert.AlertType.INFORMATION, "Account updated.").showAndWait();
+            DialogService.inform(ownerWindow(), null, null, "Account updated.");
             showUsers();
         }
     }
@@ -1751,9 +1833,8 @@ public class AdminDashboardController {
     private User rereadUserOrWarn(User user) {
         User stored = userService.find(user.getUsername()).orElse(null);
         if (stored == null) {
-            new Alert(Alert.AlertType.INFORMATION,
-                    "The account @" + user.getUsername() + " no longer exists. No change was stored.",
-                    ButtonType.OK).showAndWait();
+            DialogService.inform(ownerWindow(), null, null,
+                    "The account @" + user.getUsername() + " no longer exists. No change was stored.");
             showUsers();
         }
         return stored;
@@ -1793,9 +1874,10 @@ public class AdminDashboardController {
         error.setStyle("-fx-text-fill: #c62828;");
         error.setWrapText(true);
 
+        fixFormColumns(form);
         VBox body = new VBox(8, form, error);
-        body.setPadding(new Insets(12, 0, 0, 0));
-        body.setPrefWidth(420);
+        body.setPadding(new Insets(12, 16, 0, 16));
+        body.setPrefWidth(DIALOG_BODY_WIDTH);
         dialog.getDialogPane().setContent(body);
 
         ButtonType create = new ButtonType("Create", ButtonBar.ButtonData.OK_DONE);
@@ -1855,7 +1937,7 @@ public class AdminDashboardController {
 
         dialog.showAndWait();
         if (created[0]) {
-            new Alert(Alert.AlertType.INFORMATION, "Account created.").showAndWait();
+            DialogService.inform(ownerWindow(), null, null, "Account created.");
             showUsers();
         }
     }
@@ -1863,105 +1945,38 @@ public class AdminDashboardController {
     /* 3.3.9 UC-A2 A7: a blocked account is refused before the confirmation dialog opens, and the
      * administrator is pointed at DEACTIVATE instead. Nothing is written on this path. */
     private void deleteUser(User user) {
-        List<String> blockers = userService.deletionBlockers(user.getUsername());
-        if (!blockers.isEmpty()) {
-            Alert refused = new Alert(Alert.AlertType.WARNING,
-                    String.join("\n", blockers)
-                            + "\n\nThe trading record has to be kept. Deactivate the account instead, "
-                            + "or take its listings down first in Manage All Listings.",
-                    ButtonType.OK);
-            refused.setHeaderText("@" + user.getUsername() + " cannot be deleted yet.");
-            refused.initOwner(ownerWindow());
-            refused.showAndWait();
+        Optional<String> refusal = userService.deletionRefusal(user.getUsername());
+        if (refusal.isPresent()) {
+            DialogService.warn(ownerWindow(), null,
+                    "@" + user.getUsername() + " cannot be deleted yet.", refusal.get());
             return;
         }
-        showDeleteUserDialog(user);
-    }
 
-    /* 3.3.8 UC-A2 step 8.4: what the deletion removes and what it keeps (BR-27), then the username
-     * typed exactly to confirm. A mismatch clears the field and keeps the dialog open (A8); cancel
-     * stores nothing (A9); the confirmation rechecks BR-27 before anything is removed (step 8.4.3). */
-    private void showDeleteUserDialog(User user) {
-        Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle("Delete User");
-        dialog.setHeaderText("Permanently delete @" + user.getUsername() + "?");
-        dialog.initOwner(ownerWindow());
-
-        Label warning = new Label("This cannot be undone.");
-        warning.setStyle("-fx-text-fill: #c62828; -fx-font-weight: bold;");
-
-        VBox removed = summaryBlock("Will be deleted", List.of(
-                "the account @" + user.getUsername() + " and its password",
-                "its notifications",
-                "its offers and chat threads"));
-        VBox kept = summaryBlock("Will be kept", List.of(
-                "its Rejected, Sold, Given or Removed listings, with their status",
-                "its finished deals",
-                "every review it wrote or received",
-                "the username itself, which becomes free for a new registration"));
-
-        Label instruction = new Label("Type " + user.getUsername() + " to confirm.");
-        instruction.setStyle(META_STYLE);
-        TextField confirmField = new TextField();
-        confirmField.setPromptText(user.getUsername());
-
-        Label error = new Label();
-        error.setStyle("-fx-text-fill: #c62828;");
-        error.setWrapText(true);
-
-        VBox body = new VBox(10, warning, removed, kept, instruction, confirmField, error);
-        body.setPadding(new Insets(12, 0, 0, 0));
-        body.setPrefWidth(460);
-        dialog.getDialogPane().setContent(body);
-
-        ButtonType delete = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);
-        ButtonType cancel = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
-        dialog.getDialogPane().getButtonTypes().addAll(delete, cancel);
-
-        boolean[] deleted = {false};
-        dialog.getDialogPane().lookupButton(delete).addEventFilter(ActionEvent.ACTION, event -> {
-            String typed = confirmField.getText() == null ? "" : confirmField.getText().trim();
-            if (!typed.equals(user.getUsername())) {        // A8: the case matters
-                error.setText("The username does not match. Type it exactly as shown.");
-                confirmField.clear();
-                event.consume();
-                return;
-            }
-
-            /* Step 8.4.4: UserService rechecks BR-27, writes the audit entry, removes the account
-             * with its notifications and offers in one transaction, and tells the administrators
-             * that remain. This dialog only reports what came back. */
-            ServiceResult result = userService.deleteAccount(
-                    currentAdminUsername(), user.getUsername(), typed);
-            if (!result.isSuccess()) {
-                error.setText(String.join(" ", result.getMessages()));
-                event.consume();
-                return;
-            }
-            deleted[0] = true;
-        });
-
-        dialog.showAndWait();
-        if (deleted[0]) {
-            new Alert(Alert.AlertType.INFORMATION, "Account @" + user.getUsername() + " deleted.")
-                    .showAndWait();
+        /* 3.3.8 UC-A2 step 8.4 / A8: the username typed is the confirmation and the case matters. */
+        boolean deleted = DialogService.confirmDeletion(ownerWindow(),
+                "Delete User",
+                "Permanently delete @" + user.getUsername() + "?",
+                List.of("the account @" + user.getUsername() + " and its password",
+                        "its notifications",
+                        "its offers and chat threads"),
+                List.of("its Rejected, Sold, Given or Removed listings, with their status",
+                        "its finished deals",
+                        "every review it wrote or received",
+                        "the username itself, which becomes free for a new registration"),
+                user.getUsername(),
+                "The username does not match. Type it exactly as shown.",
+                typed -> {
+                    ServiceResult result = userService.deleteAccount(
+                            currentAdminUsername(), user.getUsername(), typed);
+                    return result.isSuccess()
+                            ? Optional.empty()
+                            : Optional.of(String.join(" ", result.getMessages()));
+                });
+        if (deleted) {
+            DialogService.inform(ownerWindow(), null, null,
+                    "Account @" + user.getUsername() + " deleted.");
             showUsers();
         }
-    }
-
-    /* 3.3.8 The two labelled bullet lists the confirmation dialog prints. */
-    private VBox summaryBlock(String heading, List<String> lines) {
-        VBox box = new VBox(3);
-        Label title = new Label(heading);
-        title.setStyle("-fx-font-weight: bold;");
-        box.getChildren().add(title);
-        for (String line : lines) {
-            Label item = new Label("- " + line);
-            item.setStyle(META_STYLE);
-            item.setWrapText(true);
-            box.getChildren().add(item);
-        }
-        return box;
     }
 
     /* 3.3.2 UC-A2 step 2: listings grouped by status, zero-count statuses left out so the line stays
@@ -1990,27 +2005,31 @@ public class AdminDashboardController {
                 : String.format("%.2f from %d review(s)", u.getAverageRating(), u.getRatingCount()));
     }
 
-    /* 3.3.3 The filter bar: two closed lists and one keyword field (UC-A2 step 4). */
+    /* 3.3.3 The filter bar: two closed lists and one keyword field (UC-A2 step 4). Same flow-pane
+     * shape as the listing bar, so a narrow window wraps the filters rather than cutting the labels. */
     private HBox buildUserFilterBar(VBox listBox) {
-        HBox bar = new HBox(10);
+        FlowPane filters = new FlowPane(10, 8);
+        filters.setAlignment(Pos.CENTER_LEFT);
+        HBox bar = new HBox(10, filters);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setPadding(new Insets(0, 4, 8, 4));
+        HBox.setHgrow(filters, Priority.ALWAYS);
 
-        ComboBox<String> roleBox = new ComboBox<>(FXCollections.observableArrayList(
-                ALL_ROLES, UserRole.BUYER.getLabel(), UserRole.SELLER.getLabel()));
+        ComboBox<String> roleBox = new ComboBox<>(
+                FXCollections.observableArrayList(userService.roleFilterOptions()));
         roleBox.setValue(userRoleFilter);
         roleBox.setPrefWidth(130);
         roleBox.valueProperty().addListener((obs, oldValue, newValue) -> {
-            userRoleFilter = newValue == null ? ALL_ROLES : newValue;
+            userRoleFilter = newValue == null ? UserService.ANY_ROLE : newValue;
             refreshUserList(listBox);
         });
 
-        ComboBox<String> stateBox = new ComboBox<>(FXCollections.observableArrayList(
-                ALL_STATES, STATE_ACTIVE, STATE_DEACTIVATED));
+        ComboBox<String> stateBox = new ComboBox<>(
+                FXCollections.observableArrayList(userService.stateFilterOptions()));
         stateBox.setValue(userStateFilter);
         stateBox.setPrefWidth(130);
         stateBox.valueProperty().addListener((obs, oldValue, newValue) -> {
-            userStateFilter = newValue == null ? ALL_STATES : newValue;
+            userStateFilter = newValue == null ? UserService.ANY_STATE : newValue;
             refreshUserList(listBox);
         });
 
@@ -2023,72 +2042,20 @@ public class AdminDashboardController {
             refreshUserList(listBox);
         });
 
-        bar.getChildren().addAll(new Label("Role:"), roleBox, new Label("State:"), stateBox,
+        filters.getChildren().addAll(new Label("Role:"), roleBox, new Label("State:"), stateBox,
                 new Label("Search:"), keywordField);
         return bar;
     }
 
-    /* 3.3.3 BR-18 keeps administrators out of the list; the three filters are ANDed. */
-    private boolean matchesFilters(User user) {
-        if (user.getRole() == UserRole.ADMIN) {
-            return false;
-        }
-        UserRole role = selectedRole();
-        if (role != null && user.getRole() != role) {
-            return false;
-        }
-        Boolean active = selectedAccountState();
-        if (active != null && user.isActive() != active) {
-            return false;
-        }
-        String keyword = userKeyword == null ? "" : userKeyword.trim().toLowerCase();
-        if (keyword.isEmpty()) {
-            return true;
-        }
-        return containsIgnoreCase(user.getUsername(), keyword)
-                || containsIgnoreCase(user.getFullName(), keyword);
-    }
-
-    /* 3.3.3 Newest account first (UC-A2 step 2); a null createdAt sorts last instead of failing. */
+    /* 3.3.3 Which accounts appear is decided by UserService (BR-18 and the three ANDed filters);
+     * this only hands the three values over. */
     private List<User> visibleUsers() {
-        return userService.allUsers().stream()
-                .filter(this::matchesFilters)
-                .sorted(Comparator.comparing(User::getCreatedAt,
-                        Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toList());
-    }
-
-    /* 3.3.3 null means "all roles": the combo shows a label, the filter needs the constant. */
-    private UserRole selectedRole() {
-        for (UserRole role : UserRole.values()) {
-            if (role != UserRole.ADMIN && role.getLabel().equals(userRoleFilter)) {
-                return role;
-            }
-        }
-        return null;
-    }
-
-    /* 3.3.3 null means "any account state". */
-    private Boolean selectedAccountState() {
-        if (STATE_ACTIVE.equals(userStateFilter)) {
-            return Boolean.TRUE;
-        }
-        if (STATE_DEACTIVATED.equals(userStateFilter)) {
-            return Boolean.FALSE;
-        }
-        return null;
-    }
-
-    private boolean containsIgnoreCase(String value, String lowerCaseKeyword) {
-        return value != null && value.toLowerCase().contains(lowerCaseKeyword);
+        return userService.visibleUsers(userRoleFilter, userStateFilter, userKeyword);
     }
 
     /* 3.3.3 A1 has no account at all, while A2 has no match and repeats the criteria applied. */
     private String emptyUserMessage() {
-        boolean filtered = !ALL_ROLES.equals(userRoleFilter)
-                || !ALL_STATES.equals(userStateFilter)
-                || (userKeyword != null && !userKeyword.trim().isEmpty());
-        if (!filtered) {
+        if (!userService.filtersAccounts(userRoleFilter, userStateFilter, userKeyword)) {
             return "There is no buyer or seller account yet.";
         }
         return "No account matches role '" + userRoleFilter + "', state '" + userStateFilter
@@ -2154,48 +2121,26 @@ public class AdminDashboardController {
      * "where there is one" of the requirement. The placeholder is left empty because 3.5.4 owns the
      * wording of an empty table. */
     private TableView<Deal> buildDealTable() {
-        TableView<Deal> table = new TableView<>(dealRows);
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        table.setPlaceholder(new Label(""));
-
-        TableColumn<Deal, String> titleCol = new TableColumn<>("Item Title");
-        titleCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getListingTitle()));
-        titleCol.setPrefWidth(180);
-
-        TableColumn<Deal, String> buyerCol = new TableColumn<>("Buyer");
-        buyerCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getBuyerUsername()));
-        buyerCol.setPrefWidth(100);
-
-        TableColumn<Deal, String> sellerCol = new TableColumn<>("Seller");
-        sellerCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getSellerUsername()));
-        sellerCol.setPrefWidth(100);
-
-        TableColumn<Deal, String> typeCol = new TableColumn<>("Deal Type");
-        typeCol.setCellValueFactory(c -> new SimpleStringProperty(
-                DealCsv.typeText(c.getValue().getDealType())));
-        typeCol.setPrefWidth(100);
-
-        TableColumn<Deal, String> startCol = new TableColumn<>("Start Date");
-        startCol.setCellValueFactory(c -> new SimpleStringProperty(dateText(
-                c.getValue().getBorrowStart())));
-        startCol.setPrefWidth(100);
-
-        /* The trade ends either by the item coming back or by the sale completing, and the seeded
-         * rows can carry neither, which is why both are tried before printing the dash. */
-        TableColumn<Deal, String> closeCol = new TableColumn<>("Return / Complete");
-        closeCol.setCellValueFactory(c -> new SimpleStringProperty(closeDateText(c.getValue())));
-        closeCol.setPrefWidth(130);
-
-        TableColumn<Deal, String> statusCol = new TableColumn<>("Status");
-        statusCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getStatusDisplay()));
-        statusCol.setPrefWidth(110);
-
-        table.getColumns().addAll(titleCol, buyerCol, sellerCol, typeCol, startCol, closeCol, statusCol);
+        TableView<Deal> table = AdminTableModel.of(dealRows)
+                .column("Item Title", 180, Deal::getListingTitle)
+                .column("Buyer", 100, Deal::getBuyerUsername)
+                .column("Seller", 100, Deal::getSellerUsername)
+                .column("Deal Type", 100, deal -> DealCsv.typeText(deal.getDealType()))
+                .column("Start Date", 100, deal -> dateText(deal.getBorrowStart()))
+                .column("Return / Complete", 130, AdminDashboardController::closeDateText)
+                .column("Status", 110, Deal::getStatusDisplay)
+                .build();
 
         table.setRowFactory(tv -> {
             TableRow<Deal> row = new TableRow<>();
             row.setOnMouseClicked(e -> {
+                if (row.getItem() == null) {
+                    return;
+                }
                 showDealDetails(row.getItem());
+                /* 3.5.5 The dialog is a read-only view of that row; once it closes the row returns to
+                 * unselected, so the highlighted state does not linger on a table nobody is looking at. */
+                table.getSelectionModel().clearSelection();
             });
             return row;
         });
@@ -2282,6 +2227,7 @@ public class AdminDashboardController {
                         reviews.isEmpty() ? List.of("No review for this deal.") : reviews),
                 section("Reports",
                         reports.isEmpty() ? List.of("No report on this listing.") : reports));
+        body.setPrefWidth(DIALOG_BODY_WIDTH);
         showDialog("Deal Details", deal.getListingTitle(), body);
     }
 
@@ -2336,13 +2282,8 @@ public class AdminDashboardController {
          try {
              DealCsv.write(file.toPath(), visible);
          } catch (IOException e) {
-             Alert alert = new Alert(Alert.AlertType.ERROR);
-             alert.setTitle("Export failed");
-             alert.setHeaderText("Could not write " + file.getName());
-             alert.setContentText(e.getMessage() == null
-                     ? e.getClass().getSimpleName() : e.getMessage());
-             alert.initOwner(ownerWindow());
-             alert.showAndWait();
+             DialogService.error(ownerWindow(), "Export failed", "Could not write " + file.getName(),
+                     e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
          }
      }
 
@@ -2376,7 +2317,7 @@ public class AdminDashboardController {
                 ALL_DEAL_TYPES, DealCsv.typeText(ListingType.SELL),
                 DealCsv.typeText(ListingType.LEND), DealCsv.typeText(ListingType.GIVEAWAY)));
         typeBox.setValue(dealTypeFilter);
-        typeBox.setPrefWidth(130);
+        typeBox.setPrefWidth(140);
         typeBox.valueProperty().addListener((obs, oldValue, newValue) -> {
             dealTypeFilter = newValue == null ? ALL_DEAL_TYPES : newValue;
             onFilterChanged.run();
@@ -2388,7 +2329,7 @@ public class AdminDashboardController {
                 ALL_DEAL_STATUSES, DealStatus.IN_PROGRESS.getLabel(), DealStatus.COMPLETED.getLabel(),
                 DealStatus.RETURNED.getLabel(), DealStatus.CANCELLED.getLabel()));
         statusBox.setValue(dealStatusFilter);
-        statusBox.setPrefWidth(130);
+        statusBox.setPrefWidth(150);
         statusBox.valueProperty().addListener((obs, oldValue, newValue) -> {
             dealStatusFilter = newValue == null ? ALL_DEAL_STATUSES : newValue;
             onFilterChanged.run();
@@ -2437,10 +2378,26 @@ public class AdminDashboardController {
             onFilterChanged.run();
         });
 
+        /* 3.5.3 A picker cannot be emptied from the keyboard, so without this button one wrong date
+         * would narrow the table until the application restarts. The rating page carries the same
+         * entry, and both put every condition back to unfiltered. */
+        Button clear = new Button("Clear filters");
+        clear.getStyleClass().addAll("btn-outline", "btn-sm");
+        clear.setOnAction(e -> {
+            dealTypeFilter = ALL_DEAL_TYPES;
+            dealStatusFilter = ALL_DEAL_STATUSES;
+            dealFrom = null;
+            dealTo = null;
+            dealBuyerFilter = "";
+            dealSellerFilter = "";
+            dealKeyword = "";
+            showDeals();
+        });
+
         bar.getChildren().addAll(new Label("Type:"), typeBox, new Label("Status:"), statusBox,
                 new Label("From:"), fromPicker, new Label("To:"), toPicker,
                 new Label("Buyer:"), buyerField, new Label("Seller:"), sellerField,
-                new Label("Search:"), keywordField);
+                new Label("Search:"), keywordField, clear);
         return bar;
     }
 
@@ -2500,33 +2457,26 @@ public class AdminDashboardController {
     /* 3.5.6 Nothing on this page writes: finishing, returning and cancelling a trade belong to the buyer
      * and seller flows, so the administrator only reads. The write paths are in 3.7 and 3.8. */
 
-    /* 3.5.3 The one query path of the page. The buyer and seller boxes are usernames, while the repository
-     * filters on account ids, so each is looked up first, and a name that matches no account yields no
-     * rows rather than no condition -- otherwise a typo would list every trade instead of none. A blank
-     * keyword is null, which means no condition; case and the three columns it covers belong to the
-     * repository. */
+    /* 3.5.3 The one query path of the page. The buyer and seller boxes match part of the username
+     * printed on the row, the way the keyword box does, rather than resolving an exact account first:
+     * a half-typed name would otherwise return nothing while every other search on the page narrowed
+     * as the administrator typed. A name that matches no row still yields no rows. A blank keyword is
+     * null, which means no condition; case and the three columns it covers belong to the repository. */
     private List<Deal> visibleDeals() {
-        String buyerName = dealBuyerFilter == null ? "" : dealBuyerFilter.trim();
-        String buyerId = null;
-        if (!buyerName.isEmpty()) {
-            buyerId = userService.find(buyerName).map(User::getId).orElse("");
-            if (buyerId.isEmpty()) {
-                return List.of();
-            }
-        }
-
-        String sellerName = dealSellerFilter == null ? "" : dealSellerFilter.trim();
-        String sellerId = null;
-        if (!sellerName.isEmpty()) {
-            sellerId = userService.find(sellerName).map(User::getId).orElse("");
-            if (sellerId.isEmpty()) {
-                return List.of();
-            }
-        }
-
+        String buyerName = usernameOnly(dealBuyerFilter).toLowerCase();
+        String sellerName = usernameOnly(dealSellerFilter).toLowerCase();
         String keyword = dealKeyword == null || dealKeyword.isBlank() ? null : dealKeyword;
-        return dealService.filtered(selectedDealType(), selectedDealStatus(), buyerId, sellerId,
+        List<Deal> rows = dealService.filtered(selectedDealType(), selectedDealStatus(), null, null,
                 dealFrom, dealTo, keyword);
+        if (buyerName.isEmpty() && sellerName.isEmpty()) {
+            return rows;
+        }
+        return rows.stream()
+                .filter(deal -> buyerName.isEmpty()
+                        || containsIgnoreCase(deal.getBuyerUsername(), buyerName))
+                .filter(deal -> sellerName.isEmpty()
+                        || containsIgnoreCase(deal.getSellerUsername(), sellerName))
+                .toList();
     }
 
     /* 3.5.3 The wording of the dropdown turned back into the kind of trade it stands for. Anything else,
@@ -2557,58 +2507,321 @@ public class AdminDashboardController {
 
 
 
+    /* 3.8 UC-A3 ALL RATINGS: every review on the platform, hidden ones included (BR-28), with the
+     * filters of step 3.2.2, the detail of step 3.2.4 and the two decisions of step 3.2.5.
+     *
+     * A change of filter redraws the rows only, the shape 3.5.3 uses, so typing in a username box
+     * does not rebuild the box under the caret. A decision goes through showRatings, which rebuilds
+     * the page from the stored filter fields. */
+
     @FXML
     private void showRatings() {
         setActive(btnRatings, "Seller Ratings Overview");
         contentPane.getChildren().clear();
 
-        VBox root = new VBox(12);
+        /* The sidebar stays clickable when the assembly failed, so every page guards its own
+         * services; otherwise the first click after a failed start is a NullPointerException. */
+        if (reviewService == null) {
+            contentPane.getChildren().setAll(new Label(
+                    "The database is not connected. Restart the application."));
+            return;
+        }
+
+        VBox root = new VBox(10);
         root.setPadding(new Insets(4));
 
-        HBox filters = new HBox(10);
-        TextField userFilter = new TextField();
-        userFilter.setPromptText("Filter by seller...");
-        ComboBox<String> scoreFilter = new ComboBox<>(FXCollections.observableArrayList(
-                "All scores", "5 stars", "4 stars", "3 stars", "2 stars", "1 star"));
-        scoreFilter.getSelectionModel().selectFirst();
-        filters.getChildren().addAll(userFilter, scoreFilter);
-        root.getChildren().add(filters);
+        Label emptyLabel = new Label();
+        emptyLabel.getStyleClass().add("subtitle-label");
+        emptyLabel.setWrapText(true);
+        emptyLabel.setVisible(false);
+        emptyLabel.setManaged(false);
 
-        /* 3.8 Every review, hidden ones included: the administrator has to be able to see what was
-         * hidden in order to restore it (BR-28). */
-        for (Review r : reviewService.allReviews()) {
-            HBox row = new HBox(12);
-            row.getStyleClass().add("card");
-            row.setAlignment(Pos.CENTER_LEFT);
-            row.setPadding(new Insets(12));
+        VBox listBox = new VBox(8);
 
-            VBox info = new VBox(4);
-            HBox.setHgrow(info, Priority.ALWAYS);
-            Label stars = new Label("★".repeat(r.getRating()) + "☆".repeat(5 - r.getRating()) +
-                    "  @" + r.getSellerUsername() + " by @" + r.getBuyerUsername());
-            stars.setStyle("-fx-font-weight: bold;");
-            Label comment = new Label(r.getComment());
-            comment.setWrapText(true);
-            comment.setStyle("-fx-text-fill: #5a5a7a;");
-            info.getChildren().addAll(stars, comment);
+        root.getChildren().addAll(buildRatingFilterBar(() -> refreshRatingList(listBox, emptyLabel)),
+                emptyLabel, listBox);
 
-            Button hide = new Button(r.isHidden() ? "Unhide" : "Hide");
-            hide.getStyleClass().addAll("btn-outline", "btn-sm");
-            hide.setOnAction(e -> toggleReviewVisibility(r));
-            row.getChildren().addAll(info, hide);
-            root.getChildren().add(row);
-        }
         ScrollPane scroll = new ScrollPane(root);
         scroll.setFitToWidth(true);
         contentPane.getChildren().add(scroll);
+
+        refreshRatingList(listBox, emptyLabel);
     }
 
-    /* 3.8 BR-28 / BR-19: hiding needs a reason, which both parties are told; restoring needs none.
-     * Either way ReviewService recalculates the seller's average, so the figure on the user list
-     * changes with the flag here and is never left counting a hidden review. */
+    /* 3.8.2 UC-A3 step 3.2.2: seller, buyer, score and a date range, combined with AND. The two names
+     * match part of what the row shows, like the keyword boxes elsewhere, so a half-typed name narrows
+     * the list instead of emptying it. A name that matches no row still keeps no row. */
+    private List<Review> filteredRatings() {
+        String sellerName = usernameOnly(ratingSellerFilter).toLowerCase();
+        String buyerName = usernameOnly(ratingBuyerFilter).toLowerCase();
+        List<Review> rows = reviewService.filtered(null, null, ratingScore(), ratingFromFilter,
+                ratingToFilter);
+        if (sellerName.isEmpty() && buyerName.isEmpty()) {
+            return rows;
+        }
+        return rows.stream()
+                .filter(review -> sellerName.isEmpty()
+                        || containsIgnoreCase(review.getSellerUsername(), sellerName))
+                .filter(review -> buyerName.isEmpty()
+                        || containsIgnoreCase(review.getBuyerUsername(), buyerName))
+                .toList();
+    }
+
+    private FlowPane buildRatingFilterBar(Runnable onFilterChanged) {
+        FlowPane bar = new FlowPane(10, 8);
+        bar.setAlignment(Pos.CENTER_LEFT);
+        bar.setPadding(new Insets(0, 4, 8, 4));
+
+        /* The hint goes into the prompt, not into the constructor, which would put the sentence in as
+         * text the user has to delete before typing. */
+        TextField sellerField = new TextField(ratingSellerFilter);
+        sellerField.setPromptText("Seller username");
+        sellerField.setPrefWidth(140);
+        sellerField.textProperty().addListener((obs, oldValue, newValue) -> {
+            ratingSellerFilter = newValue == null ? "" : newValue;
+            onFilterChanged.run();
+        });
+
+        TextField buyerField = new TextField(ratingBuyerFilter);
+        buyerField.setPromptText("Buyer username");
+        buyerField.setPrefWidth(140);
+        buyerField.textProperty().addListener((obs, oldValue, newValue) -> {
+            ratingBuyerFilter = newValue == null ? "" : newValue;
+            onFilterChanged.run();
+        });
+
+        ComboBox<String> scoreBox = new ComboBox<>(FXCollections.observableArrayList(
+                ALL_RATING_SCORES, "5 stars", "4 stars", "3 stars", "2 stars", "1 star"));
+        scoreBox.setValue(ratingScoreFilter);
+        scoreBox.setPrefWidth(120);
+        scoreBox.valueProperty().addListener((obs, oldValue, newValue) -> {
+            ratingScoreFilter = newValue == null ? ALL_RATING_SCORES : newValue;
+            onFilterChanged.run();
+        });
+
+        /* Each end covers the whole calendar day (9.3.10), and clearing a picker writes null back so
+         * the box never looks empty while the query still carries a range the user cannot see. */
+        DatePicker fromPicker = new DatePicker(ratingFromFilter);
+        fromPicker.setPrefWidth(140);
+        fromPicker.valueProperty().addListener((obs, oldValue, newValue) -> {
+            ratingFromFilter = newValue;
+            onFilterChanged.run();
+        });
+
+        DatePicker toPicker = new DatePicker(ratingToFilter);
+        toPicker.setPrefWidth(140);
+        toPicker.valueProperty().addListener((obs, oldValue, newValue) -> {
+            ratingToFilter = newValue;
+            onFilterChanged.run();
+        });
+
+        /* A picker cannot be emptied from the keyboard, so without this button one wrong date would
+         * narrow the list until the application restarts. */
+        Button clear = new Button("Clear filters");
+        clear.getStyleClass().addAll("btn-outline", "btn-sm");
+        clear.setOnAction(e -> {
+            ratingSellerFilter = "";
+            ratingBuyerFilter = "";
+            ratingScoreFilter = ALL_RATING_SCORES;
+            ratingFromFilter = null;
+            ratingToFilter = null;
+            showRatings();
+        });
+
+        /* 3.8.2 The labels sit beside the controls like the other filter bars, rather than hiding in
+         * the prompts: five unlabelled fields in a row were hard to tell apart. */
+        bar.getChildren().addAll(new Label("Seller:"), sellerField, new Label("Buyer:"), buyerField,
+                new Label("Score:"), scoreBox, new Label("From:"), fromPicker,
+                new Label("To:"), toPicker, clear);
+        return bar;
+    }
+
+    /* 3.8.1 / 3.8.7 UC-A3 step 3.2.1 with the two empty states of A1 and A2. A platform with no review
+     * at all gets A1's wording even when a filter is set, because the filter is not why the list is
+     * empty; only a list that has rows elsewhere gets A2, which echoes the criteria back. */
+    private void refreshRatingList(VBox listBox, Label emptyLabel) {
+        listBox.getChildren().clear();
+        emptyLabel.setVisible(false);
+        emptyLabel.setManaged(false);
+
+        List<Review> reviews = filteredRatings();
+        if (!reviews.isEmpty()) {
+            for (Review review : reviews) {
+                listBox.getChildren().add(ratingRow(review));
+            }
+            return;
+        }
+
+        int total = reviewService.allReviews().size();
+        if (!hasRatingFilter() || total == 0) {
+            emptyLabel.setText("No rating has been given yet.");
+        } else {
+            emptyLabel.setText("No rating matches these filters — " + ratingFilterDescription()
+                    + ". Clear the filters to see all " + total + ".");
+        }
+        emptyLabel.setVisible(true);
+        emptyLabel.setManaged(true);
+    }
+
+    /* 3.8.1 UC-A3 step 3.2.1: seller, buyer, item, score, comment, date and, for a hidden review, who
+     * hid it, when and why. The decision is printed beside the flag rather than being carried by the
+     * button label, because BR-28 requires it to be attributable. */
+    private HBox ratingRow(Review review) {
+        HBox row = new HBox(12);
+        row.getStyleClass().add("card");
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(12));
+
+        VBox info = new VBox(4);
+        HBox.setHgrow(info, Priority.ALWAYS);
+
+        Label heading = new Label(review.getStars() + "  " + orDash(review.getListingTitle()));
+        heading.setStyle("-fx-font-weight: bold;");
+
+        Label comment = new Label(orDash(review.getComment()));
+        comment.setWrapText(true);
+        comment.setStyle("-fx-text-fill: #5a5a7a;");
+
+        Label people = new Label("@" + orDash(review.getSellerUsername()) + " ← @"
+                + orDash(review.getBuyerUsername()) + " · " + dateText(review.getCreatedAt() == null
+                        ? null : review.getCreatedAt().toLocalDate()));
+        people.setStyle("-fx-text-fill: #9aa0b0; -fx-font-size: 11px;");
+
+        info.getChildren().addAll(heading, comment, people);
+
+        if (review.isHidden()) {
+            Label hidden = new Label("Hidden by @" + orDash(review.getHiddenBy()) + " on "
+                    + formatDateTime(review.getHiddenAt()) + " — " + orDash(review.getHiddenReason()));
+            hidden.setWrapText(true);
+            hidden.setStyle("-fx-text-fill: #c62828; -fx-font-size: 11px;");
+            info.getChildren().add(hidden);
+        }
+
+        Button details = new Button("Details");
+        details.getStyleClass().addAll("btn-outline", "btn-sm");
+        details.setOnAction(e -> showRatingDetails(review));
+
+        /* 3.8.6 BR-20: one action button, labelled for the state the row was built in. */
+        Button action = new Button(review.isHidden() ? "Restore" : "Hide");
+        action.getStyleClass().addAll("btn-outline", "btn-sm");
+        action.setOnAction(e -> toggleReviewVisibility(review));
+
+        row.getChildren().addAll(info, details, action);
+        return row;
+    }
+
+    /* 3.8.3 UC-A3 step 3.2.4: the review in full, the deal it belongs to, the seller's average before
+     * and after the action this review would take, and the earlier moderation of that seller's
+     * reviews. Read only; the decision has its own button on the row. */
+    private void showRatingDetails(Review review) {
+        VBox body = new VBox(10);
+
+        GridPane fields = new GridPane();
+        fields.setHgap(12);
+        fields.setVgap(6);
+        int row = 0;
+        addField(fields, row++, "Rating",
+                review.getStars() + " (" + review.getRating() + "/5)");
+        addField(fields, row++, "Item", review.getListingTitle());
+        addField(fields, row++, "Seller", "@" + orDash(review.getSellerUsername()));
+        addField(fields, row++, "Buyer", "@" + orDash(review.getBuyerUsername()));
+        addField(fields, row++, "Date", formatDateTime(review.getCreatedAt()));
+        addField(fields, row++, "Comment", review.getComment());
+        addField(fields, row++, "Seller's reply", review.getSellerReply());
+        addField(fields, row, "Hidden", review.isHidden()
+                ? "Yes · by @" + orDash(review.getHiddenBy()) + " on "
+                        + formatDateTime(review.getHiddenAt()) + " · " + orDash(review.getHiddenReason())
+                : "No");
+        body.getChildren().add(fields);
+
+        /* A review may predate every deal, so the section says there is nothing to link to instead of
+         * staying empty. */
+        List<String> dealLines = new ArrayList<>();
+        Optional<Deal> deal = dealService.find(review.getDealId());
+        if (deal.isEmpty()) {
+            dealLines.add("This rating is not linked to a deal that is still stored.");
+        } else {
+            Deal found = deal.get();
+            dealLines.add(orDash(found.getListingTitle()) + " · "
+                    + DealCsv.typeText(found.getDealType()) + " · " + orDash(found.getStatusDisplay()));
+            dealLines.add("@" + orDash(found.getBuyerUsername()) + " from @"
+                    + orDash(found.getSellerUsername()) + " · opened "
+                    + formatDateTime(found.getCreatedAt()));
+        }
+        body.getChildren().add(section("Deal it belongs to", dealLines));
+
+        body.getChildren().add(section("Seller's average", sellerAverageLines(review)));
+
+        List<String> earlier = new ArrayList<>();
+        Optional<User> seller = userService.find(review.getSellerUsername());
+        if (seller.isPresent()) {
+            for (Review other : reviewService.receivedBySeller(seller.get().getId())) {
+                if (!other.isHidden()) {
+                    continue;
+                }
+                earlier.add(other.getStars() + " · hidden by @" + orDash(other.getHiddenBy())
+                        + " on " + formatDateTime(other.getHiddenAt())
+                        + " · " + orDash(other.getHiddenReason())
+                        + (other.getId().equals(review.getId()) ? " (this rating)" : ""));
+            }
+        }
+        if (earlier.isEmpty()) {
+            earlier.add("No rating of this seller has been hidden.");
+        }
+        body.getChildren().add(section("Earlier moderation of this seller's ratings", earlier));
+
+        body.setPrefWidth(DIALOG_BODY_WIDTH);
+        showDialog("Rating Details", orDash(review.getListingTitle()), body);
+    }
+
+    /* 3.8.3 UC-A3 step 3.2.4: the figure the seller's page shows now, and the figure it would show
+     * after the decision this review would take. The "now" line reads the stored average, the same
+     * number the user list prints, so the detail cannot contradict the screen the administrator
+     * just came from; the stored figure counts visible reviews only (BR-28), which is why restoring
+     * adds this rating and hiding takes it away (3.8.8: nothing left reads as "No rating yet"). */
+    private List<String> sellerAverageLines(Review review) {
+        Optional<User> seller = userService.find(review.getSellerUsername());
+        if (seller.isEmpty()) {
+            return List.of("The seller's account no longer exists.");
+        }
+        User account = seller.get();
+        int count = account.getRatingCount();
+        double average = account.getAverageRating();
+
+        List<String> lines = new ArrayList<>();
+        lines.add(averageLine("Now", count, average));
+        if (review.isHidden()) {
+            lines.add(averageLine("After restoring", count + 1,
+                    (average * count + review.getRating()) / (count + 1)));
+        } else if (count <= 1) {
+            lines.add("After hiding: No rating yet");
+        } else {
+            lines.add(averageLine("After hiding", count - 1,
+                    (average * count - review.getRating()) / (count - 1)));
+        }
+        return lines;
+    }
+
+    /* 3.8.3 Both figures carry two decimals, the same shape the user list prints: "4.70" beside
+     * "4.7" would read as a different number rather than the same one. */
+    private String averageLine(String label, int count, double average) {
+        return count == 0
+                ? label + ": No rating yet"
+                : label + ": " + String.format("%.2f", average) + " from " + count + " rating(s)";
+    }
+
+    /* 3.8.4 / 3.8.5 BR-19, BR-20, BR-28: hiding needs a written reason and the reason dialog is also
+     * the confirmation; restoring needs no reason but does ask for confirmation, because it puts the
+     * review back on the seller's page. Either way ReviewService recalculates the seller's average,
+     * so the figure on the user list changes with the flag here. */
     private void toggleReviewVisibility(Review review) {
         ServiceResult result;
         if (review.isHidden()) {
+            boolean confirmed = DialogService.confirm(ownerWindow(), "Restore this rating?",
+                    "The rating appears on the seller's page again, and the buyer and the seller are told.");
+            if (!confirmed) {
+                return;
+            }
             result = reviewService.restore(review.getId(), currentAdminUsername());
         } else {
             Optional<String> reason = DialogService.promptReason(ownerWindow(), "Hide Rating",
@@ -2619,40 +2832,419 @@ public class AdminDashboardController {
             result = reviewService.hide(review.getId(), reason.get(), currentAdminUsername());
         }
         if (!result.isSuccess()) {
-            new Alert(Alert.AlertType.WARNING, String.join("\n", result.getMessages())).showAndWait();
+            reviewDecisionRefused(review, result);
+            return;
         }
         showRatings();
     }
+
+    /* 3.8.9 UC-A3 A3: a decision that lost the race names the state the review is in now and says that
+     * nothing was stored, rather than repeating the service's refusal. The list is reloaded on every
+     * branch, so a row never keeps showing a flag that is already out of date. */
+    private void reviewDecisionRefused(Review review, ServiceResult result) {
+        Optional<Review> current = reviewService.find(review.getId());
+        if (current.isEmpty()) {
+            DialogService.error(ownerWindow(), null, "This rating cannot be found.",
+                    "Rating " + review.getId() + " is no longer stored. The list has been refreshed.");
+        } else if (current.get().isHidden() != review.isHidden()) {
+            Review latest = current.get();
+            String state = latest.isHidden()
+                    ? "hidden by @" + orDash(latest.getHiddenBy()) + " on "
+                            + formatDateTime(latest.getHiddenAt())
+                    : "visible";
+            DialogService.warn(ownerWindow(), null,
+                    "This rating has already been " + (latest.isHidden() ? "hidden" : "restored") + ".",
+                    "It is now " + state + ", and nothing has been stored.");
+        } else {
+            DialogService.warn(ownerWindow(), null, null, String.join("\n", result.getMessages()));
+        }
+        showRatings();
+    }
+
+    /* 3.8.2 The score labels are "5 stars" .. "1 star", so the leading character carries the value. */
+    private Integer ratingScore() {
+        if (!hasText(ratingScoreFilter) || ALL_RATING_SCORES.equals(ratingScoreFilter)) {
+            return null;
+        }
+        char first = ratingScoreFilter.charAt(0);
+        return Character.isDigit(first) ? first - '0' : null;
+    }
+
+    private boolean hasRatingFilter() {
+        return hasText(ratingSellerFilter) || hasText(ratingBuyerFilter)
+                || ratingScore() != null || ratingFromFilter != null || ratingToFilter != null;
+    }
+
+    private String ratingFilterDescription() {
+        List<String> parts = new ArrayList<>();
+        if (hasText(ratingSellerFilter)) {
+            parts.add("seller @" + usernameOnly(ratingSellerFilter));
+        }
+        if (hasText(ratingBuyerFilter)) {
+            parts.add("buyer @" + usernameOnly(ratingBuyerFilter));
+        }
+        if (ratingScore() != null) {
+            parts.add(ratingScoreFilter.toLowerCase());
+        }
+        if (ratingFromFilter != null) {
+            parts.add("from " + dateText(ratingFromFilter));
+        }
+        if (ratingToFilter != null) {
+            parts.add("to " + dateText(ratingToFilter));
+        }
+        return String.join(", ", parts);
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    /* A username may be typed with the @ the lists print, so it is stripped before the lookup. */
+    private static String usernameOnly(String value) {
+        String text = value == null ? "" : value.trim();
+        return text.startsWith("@") ? text.substring(1).trim() : text;
+    }
+
+    /* 3.6 UC-C2 View Notifications: the board of the signed-in administrator, with the filter of
+     * step 4, the read markers of step 2, the two mark-read actions of step 6, the jump of step 5
+     * (A3 when the record is gone) and the unread badge.
+     *
+     * Every action rebuilds the page through showNotifications rather than patching the list, which
+     * is why the chosen category lives in notificationCategoryFilter: without the field, a rebuild
+     * would reset the filter. toggleReviewVisibility and showReports redraw the same way.
+     *
+     * The badge changes the sidebar button's text instead of adding a node, so
+     * AdminDashboardView.fxml is untouched, matching 3.9.8's refreshReportBadge. */
 
     @FXML
     private void showNotifications() {
         setActive(btnNotifications, "Admin Notifications");
         contentPane.getChildren().clear();
-        VBox root = new VBox(12);
-        root.setPadding(new Insets(4));
-        String admin = currentAdminUsername() == null ? "admin" : currentAdminUsername();
-        List<Notification> notifs = notificationService.forUser(admin);
-        if (notifs.isEmpty()) {
-            root.getChildren().add(new Label("No notifications."));
-        } else {
-            for (Notification n : notifs) {
-                VBox item = new VBox(4);
-                item.getStyleClass().add("notif-item");
-                Label t = new Label(n.getTitle());
-                t.setStyle("-fx-font-weight: bold;");
-                Label m = new Label(n.getMessage());
-                m.setWrapText(true);
-                m.setStyle("-fx-text-fill: #5a5a7a;");
-                Label meta = new Label(n.getCategoryLabel() + " · " +
-                        n.getTimestamp().format(DateTimeFormatter.ofPattern("dd MMM HH:mm")));
-                meta.setStyle("-fx-text-fill: #9aa0b0; -fx-font-size: 11px;");
-                item.getChildren().addAll(t, m, meta);
-                root.getChildren().add(item);
-            }
+
+        /* The sidebar stays clickable when the assembly failed, so every page guards its own
+         * services; otherwise the first click after a failed start is a NullPointerException. */
+        if (notificationService == null) {
+            contentPane.getChildren().setAll(new Label(
+                    "The database is not connected. Restart the application."));
+            return;
         }
+
+        VBox root = new VBox(10);
+        root.setPadding(new Insets(4));
+
+        /* 3.6.7 Both empty states share this label; setManaged(false) keeps it from taking height
+         * while it is hidden. */
+        Label emptyLabel = new Label();
+        emptyLabel.getStyleClass().add("subtitle-label");
+        emptyLabel.setWrapText(true);
+        emptyLabel.setVisible(false);
+        emptyLabel.setManaged(false);
+
+        VBox listBox = new VBox(8);
+
+        root.getChildren().addAll(buildNotificationFilterBar(), emptyLabel, listBox);
+
         ScrollPane scroll = new ScrollPane(root);
         scroll.setFitToWidth(true);
         contentPane.getChildren().add(scroll);
+
+        refreshNotificationList(listBox, emptyLabel);
+
+        /* 3.6.6 Same position as showReports: a reload recomputes the count, no second call
+         * elsewhere. */
+        refreshNotificationBadge();
+    }
+
+    /* 3.6.1 / 3.6.3 UC-C2 step 4 and step 6: the category picker and the "Mark all read" button.
+     *
+     * The four categories appear in the order step 3 lists them, not in EnumSet order, and every
+     * option comes from getLabel() so a renamed category does not touch this screen.
+     *
+     * setValue must stay above setOnAction: ComboBox.setValue fires an action event, and a handler
+     * already attached there would rebuild the page and come back to this line again.
+     *
+     * The button is greyed here rather than in refreshNotificationList because every rebuild builds
+     * this bar afresh, so its state follows the count without extra bookkeeping. */
+    private HBox buildNotificationFilterBar() {
+        HBox bar = new HBox(10);
+        bar.setAlignment(Pos.CENTER_LEFT);
+
+        ComboBox<String> categoryPicker = new ComboBox<>(FXCollections.observableArrayList(
+                ALL_NOTIFICATION_CATEGORIES,
+                NotificationCategory.SUBMISSION.getLabel(),
+                NotificationCategory.MODERATION.getLabel(),
+                NotificationCategory.ACCOUNT.getLabel(),
+                NotificationCategory.SYSTEM.getLabel()
+        ));
+        categoryPicker.setValue(notificationCategoryFilter);
+        categoryPicker.setOnAction(e -> {
+            /* Clearing the selection would leave a blank box with no way back to "all". */
+            String chosen = categoryPicker.getValue();
+            notificationCategoryFilter = chosen == null ? ALL_NOTIFICATION_CATEGORIES : chosen;
+            showNotifications();
+        });
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button markAllRead = new Button("Mark all read");
+        markAllRead.getStyleClass().addAll("btn-outline", "btn-sm");
+        markAllRead.setDisable(notificationService.countUnread(notificationBoardUsername()) == 0);
+        markAllRead.setOnAction(e -> markVisibleNotificationsRead());
+
+        bar.getChildren().addAll(categoryPicker, spacer, markAllRead);
+        return bar;
+    }
+
+    /* 3.6.2 / 3.6.7 UC-C2 step 2 with the two empty states of A1 and A2. An account with nothing at
+     * all gets A1's wording even when a filter is set, because the filter is not why the board is
+     * empty; only a board that has rows elsewhere gets A2, which echoes the condition back. The
+     * second empty state follows the shape of emptyDealMessage (3.5.4) and emptyListingMessage
+     * (3.7.3). */
+    private void refreshNotificationList(VBox listBox, Label emptyLabel) {
+        listBox.getChildren().clear();
+        emptyLabel.setVisible(false);
+        emptyLabel.setManaged(false);
+
+        String admin = notificationBoardUsername();
+        NotificationCategory category = selectedNotificationCategory();
+        List<Notification> visible = notificationService.forUser(admin, category);
+        if (!visible.isEmpty()) {
+            for (Notification notification : visible) {
+                listBox.getChildren().add(notificationRow(notification));
+            }
+            return;
+        }
+
+        /* A1 first: a board with nothing at all is not a filtered board, so the wording must not
+         * blame the filter. A2 only applies once the account does have notifications elsewhere. */
+        int total = notificationService.forUser(admin).size();
+        if (category == null || total == 0) {
+            emptyLabel.setText("You have no notifications.");
+        } else {
+            emptyLabel.setText("No " + category.getLabel() + " notification. "
+                    + "Clear the filter to see all " + total + ".");
+        }
+        emptyLabel.setVisible(true);
+        emptyLabel.setManaged(true);
+    }
+
+    /* 3.6.2 / 3.6.3 / 3.6.4 One row of UC-C2 steps 2, 5 and 6: the read marker as a dot prefix
+     * rather than a colour (colour alone is unreliable on the grey card), the fields of step 2, and
+     * the two actions.
+     *
+     * Open stays enabled even without a target -- a few notifications carry none and A3 explains
+     * that better than a dead button. Mark read is greyed once read; the two buttons are two
+     * different actions, not two states of one, so 3.8.6's "show only one" does not apply here.
+     *
+     * A click on the row itself does nothing: two buttons already sit in it and a whole-row handler
+     * would compete with them, while step 5 only asks for a way to open one. */
+    private HBox notificationRow(Notification notification) {
+        HBox row = new HBox(12);
+        row.getStyleClass().add("card");
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(12));
+
+        VBox info = new VBox(4);
+        HBox.setHgrow(info, Priority.ALWAYS);
+
+        /* The dot is the read marker; colour alone is not reliable on the grey card background. */
+        String title = notification.getTitle() == null ? "" : notification.getTitle();
+        Label heading = new Label(notification.isRead() ? title : "● " + title);
+        heading.setStyle("-fx-font-weight: bold;");
+
+        Label message = new Label(notification.getMessage() == null ? "" : notification.getMessage());
+        message.setWrapText(true);
+        message.setStyle("-fx-text-fill: #5a5a7a;");
+
+        Label meta = new Label(notification.getCategoryLabel() + " · " + notificationTimestamp(notification));
+        meta.setStyle("-fx-text-fill: #9aa0b0; -fx-font-size: 11px;");
+
+        info.getChildren().addAll(heading, message, meta);
+
+        /* Open stays enabled even without a target: a few notifications carry none, and
+         * openNotificationTarget says so (A3) instead of leaving a dead button behind. */
+        Button open = new Button("Open");
+        open.getStyleClass().addAll("btn-outline", "btn-sm");
+        open.setOnAction(e -> openNotificationTarget(notification));
+
+        Button markRead = new Button("Mark read");
+        markRead.getStyleClass().addAll("btn-outline", "btn-sm");
+        markRead.setDisable(notification.isRead());
+        markRead.setOnAction(e -> markNotificationRead(notification));
+
+        row.getChildren().addAll(info, open, markRead);
+        return row;
+    }
+
+    /* 3.6.2 The timestamp of UC-C2 step 2 in the format the board already used; a null one prints
+     * a dash rather than throwing. */
+    private String notificationTimestamp(Notification notification) {
+        return notification.getTimestamp() == null
+                ? "-"
+                : notification.getTimestamp().format(DateTimeFormatter.ofPattern("dd MMM HH:mm"));
+    }
+
+    /* 3.6.4 / 3.6.5 UC-C2 step 5 and A3. Dispatch is on the stored target type, not on the category:
+     * the type says which record to open while the category only says which board the notification
+     * sits on, so a new notification that mixes the two keeps working here.
+     *
+     * Only three types reach an administrator. "listing" comes from a submission, "report" from a
+     * moderation decision and "account" from an account change; "review" belongs to RATING, which
+     * never reaches this board, and a few notifications (the one sent to the other administrators
+     * when an account is deleted) carry no target at all.
+     *
+     * Every branch ends either in a mark-read or in an opened screen, never in silence. A jump marks
+     * the notification read without rebuilding the board, so the target screen stays where it is
+     * once the detail dialog closes; the branches that cannot open anything go through
+     * markNotificationRead, which is what A3's "resume at {Mark Read}" means. An unknown type
+     * degrades to "cannot open" rather than throwing. */
+    private void openNotificationTarget(Notification notification) {
+        String targetType = notification.getTargetType();
+        String targetId = notification.getTargetId();
+
+        if (targetType == null || targetId == null || targetId.isBlank()) {
+            notificationNotOpenable("This notification does not point to a record.");
+            markNotificationRead(notification);
+            return;
+        }
+        if ("listing".equals(targetType)) {
+            openSubmittedListing(targetId, notification);
+        } else if ("report".equals(targetType)) {
+            openReport(targetId, notification);
+        } else if ("account".equals(targetType)) {
+            openAccount(targetId, notification);
+        } else {
+            /* An unrecognised target type degrades to "cannot open", never to an exception. */
+            notificationNotOpenable("This notification does not point to a record.");
+            markNotificationRead(notification);
+        }
+    }
+
+    /* ② of openNotificationTarget: a submission notification names a listing. The review queue
+     * holds PENDING_REVIEW listings only, so one that has already been decided is reported as
+     * gone rather than shown in a queue that no longer contains it. */
+    private void openSubmittedListing(String listingId, Notification notification) {
+        Optional<Listing> found = listingService.find(listingId);
+        if (found.isEmpty()) {
+            notificationNotOpenable("The record is no longer in the system.");
+            markNotificationRead(notification);
+            return;
+        }
+        Listing listing = found.get();
+        if (listing.getStatus() != ListingStatus.PENDING_REVIEW) {
+            notificationNotOpenable("This submission has already been reviewed.");
+            markNotificationRead(notification);
+            return;
+        }
+        showReview();
+        showReviewDetails(listing);
+        storeNotificationRead(notification);
+        refreshNotificationBadge();
+    }
+
+    /* ③ of openNotificationTarget: a moderation notification names a report. One that has already
+     * been decided still opens, because its history is what explains the decision (3.9.3). */
+    private void openReport(String reportId, Notification notification) {
+        Optional<ListingReport> found = reportService.find(reportId);
+        if (found.isEmpty()) {
+            notificationNotOpenable("The record is no longer in the system.");
+            markNotificationRead(notification);
+            return;
+        }
+        showReports();
+        showReportDetails(found.get());
+        storeNotificationRead(notification);
+        refreshNotificationBadge();
+    }
+
+    /* ④ of openNotificationTarget: an account notification stores the user id, not the login name,
+     * so UserService.findById is the lookup here -- find(String) would never match. */
+    private void openAccount(String accountId, Notification notification) {
+        Optional<User> found = userService.findById(accountId);
+        if (found.isEmpty()) {
+            notificationNotOpenable("The record is no longer in the system.");
+            markNotificationRead(notification);
+            return;
+        }
+        showUsers();
+        showUserDetails(found.get());
+        storeNotificationRead(notification);
+        refreshNotificationBadge();
+    }
+
+    /* A3: the record is gone or was never named. No new screen opens; the caller then marks the
+     * notification read, which is what "resume at {Mark Read}" means. */
+    private void notificationNotOpenable(String message) {
+        DialogService.inform(ownerWindow(), null, null, message);
+    }
+
+    /* Writes the read flag only. The two callers differ in what they redraw afterwards: a jump
+     * leaves the target screen in place, the mark-read button rebuilds the board. */
+    private void storeNotificationRead(Notification notification) {
+        if (!notification.isRead()) {
+            notificationService.markRead(notification.getId());
+        }
+    }
+
+    /* 3.6.3 UC-C2 steps 6 and 7. The model is a snapshot read from the database, so the stored row
+     * is what changes here, never the field. A4 needs nothing extra: this page has no selection
+     * state to lose, because a read flag is only written by an action the administrator took. */
+    private void markNotificationRead(Notification notification) {
+        if (notification.isRead()) {
+            return;
+        }
+        storeNotificationRead(notification);
+        showNotifications();
+    }
+
+    /* 3.6.3 "Mark all read" covers every row the filter is showing, so it reuses the query the list
+     * ran: "visible" and "marked" must be one set. NotificationService.markAllRead would also clear
+     * the categories the filter hides, which is not what UC-C2 step 6 asks for. */
+    private void markVisibleNotificationsRead() {
+        String admin = notificationBoardUsername();
+        for (Notification notification : notificationService.forUser(admin, selectedNotificationCategory())) {
+            storeNotificationRead(notification);
+        }
+        showNotifications();
+    }
+
+    /* 3.6.6 The unread count on the sidebar entry, zero printing no number at all, which is the
+     * shape refreshReportBadge already uses. The two leading spaces are part of the FXML text and
+     * keep this button aligned with its neighbours.
+     *
+     * Called from initialize, so the count is right before the board is ever opened, and from
+     * showNotifications, so it drops as soon as something is marked read. No other screen calls it:
+     * this one is the only place where the count can change. */
+    private void refreshNotificationBadge() {
+        if (btnNotifications == null || notificationService == null) {
+            return;
+        }
+        int unread = notificationService.countUnread(notificationBoardUsername());
+        btnNotifications.setText(unread > 0
+                ? "  Notifications (" + unread + ")"
+                : "  Notifications");
+    }
+
+    /* The board belongs to the signed-in administrator; the literal "admin" covers a loader that
+     * started without a session, which is the fallback the page already used. */
+    private String notificationBoardUsername() {
+        String admin = currentAdminUsername();
+        return admin == null ? "admin" : admin;
+    }
+
+    /* null means "no filter". The field stores a label, so the mapping goes through getLabel()
+     * rather than name(); an unrecognised value falls back to "no filter" instead of throwing. */
+    private NotificationCategory selectedNotificationCategory() {
+        if (ALL_NOTIFICATION_CATEGORIES.equals(notificationCategoryFilter)) {
+            return null;
+        }
+        for (NotificationCategory category : NotificationCategory.adminCategories()) {
+            if (category.getLabel().equals(notificationCategoryFilter)) {
+                return category;
+            }
+        }
+        return null;
     }
 
     /* 3.9.1 / 3.9.2 UC-A3 OPEN REPORTS: the queue lists the OPEN reports only, oldest first as the
@@ -2727,15 +3319,12 @@ public class AdminDashboardController {
          * does not look like a broken one. */
         Button takeDown = new Button("Take Down");
         takeDown.getStyleClass().addAll("btn-outline", "btn-sm");
-        boolean canTakeDown = canTakeDownReportedListing(report);
-        takeDown.setDisable(!canTakeDown);
-        if (!canTakeDown) {
-            takeDown.setTooltip(new Tooltip(
-                    "Only a live listing can be taken down; dismiss the report instead."));
-        }
+        takeDown.setDisable(!canTakeDownReportedListing(report));
         takeDown.setOnAction(e -> takeDownReport(report));
+        StackPane takeDownHolder = disabledWithReason(takeDown,
+                "Only a live listing can be taken down; dismiss the report instead.");
 
-        HBox actions = new HBox(8, details, dismiss, takeDown);
+        HBox actions = new HBox(8, details, dismiss, takeDownHolder);
         actions.setAlignment(Pos.CENTER_RIGHT);
 
         row.getChildren().addAll(info, actions);
@@ -2832,7 +3421,7 @@ public class AdminDashboardController {
             User account = seller.get();
             standing.add(account.getRatingCount() == 0
                     ? "No rating yet"
-                    : "Average " + plainNumber(account.getAverageRating()) + " from "
+                    : "Average " + String.format("%.2f", account.getAverageRating()) + " from "
                             + account.getRatingCount() + " rating(s)");
             int hidden = reviewService.receivedBySeller(account.getId()).size() - account.getRatingCount();
             if (hidden > 0) {
@@ -2841,6 +3430,7 @@ public class AdminDashboardController {
         }
         body.getChildren().add(section("Seller rating", standing));
 
+        body.setPrefWidth(DIALOG_BODY_WIDTH);
         showDialog("Report Details", report.getListingTitle(), body);
     }
 
@@ -2855,13 +3445,10 @@ public class AdminDashboardController {
     /* 3.9.4 UC-A3 step 3.3.3: dismissing takes no written reason and leaves the listing untouched
      * (BR-29); ReportService records who decided and tells the buyer. */
     private void dismissReport(ListingReport report) {
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                "The listing stays as it is, and the buyer who filed the report is told the outcome.",
-                ButtonType.OK, ButtonType.CANCEL);
-        confirm.setHeaderText("Dismiss the report about '" + report.getListingTitle() + "'?");
-        confirm.initOwner(ownerWindow());
-        Optional<ButtonType> answer = confirm.showAndWait();
-        if (answer.isEmpty() || answer.get() != ButtonType.OK) {
+        boolean confirmed = DialogService.confirm(ownerWindow(),
+                "Dismiss the report about '" + report.getListingTitle() + "'?",
+                "The listing stays as it is, and the buyer who filed the report is told the outcome.");
+        if (!confirmed) {
             return;
         }
 
@@ -2889,8 +3476,8 @@ public class AdminDashboardController {
             reportDecisionRefused(report, result);
             return;
         }
-        new Alert(Alert.AlertType.INFORMATION,
-                "The listing was taken down. Every open report about it is now actioned.").showAndWait();
+        DialogService.inform(ownerWindow(), null, null,
+                "The listing was taken down. Every open report about it is now actioned.");
         showReports();
     }
 
@@ -2899,23 +3486,18 @@ public class AdminDashboardController {
      * never keeps showing a report that is already closed. */
     private void reportDecisionRefused(ListingReport report, ServiceResult result) {
         Optional<ListingReport> current = reportService.find(report.getId());
-        Alert alert;
         if (current.isEmpty()) {
-            alert = new Alert(Alert.AlertType.ERROR, "Report " + report.getId()
-                    + " is no longer on the queue. It has been refreshed.");
-            alert.setHeaderText("This report cannot be found.");
+            DialogService.error(ownerWindow(), null, "This report cannot be found.",
+                    "Report " + report.getId() + " is no longer on the queue. It has been refreshed.");
         } else if (current.get().getStatus() != ListingReportStatus.OPEN) {
             ListingReport latest = current.get();
-            alert = new Alert(Alert.AlertType.WARNING, "It was "
+            DialogService.warn(ownerWindow(), null, "This report has already been decided.", "It was "
                     + latest.getStatusDisplay().toLowerCase() + " by "
                     + (latest.getHandledBy() == null ? "another administrator" : latest.getHandledBy())
                     + " on " + formatDateTime(latest.getHandledAt()) + ".");
-            alert.setHeaderText("This report has already been decided.");
         } else {
-            alert = new Alert(Alert.AlertType.WARNING, String.join("\n", result.getMessages()));
+            DialogService.warn(ownerWindow(), null, null, String.join("\n", result.getMessages()));
         }
-        alert.initOwner(ownerWindow());
-        alert.showAndWait();
         showReports();
     }
 
@@ -2942,7 +3524,7 @@ public class AdminDashboardController {
         PasswordField currentPass = new PasswordField();
         currentPass.setPromptText("Current password (only when changing it)");
         PasswordField newPass = new PasswordField();
-        newPass.setPromptText("New password (optional)");
+        newPass.setPromptText("New password");
         PasswordField confirmPass = new PasswordField();
         confirmPass.setPromptText("Confirm new password");
         Label error = new Label();
@@ -3001,7 +3583,7 @@ public class AdminDashboardController {
             User refreshed = userService.find(user.getUsername()).orElse(user);
             SessionManager.login(refreshed);
             welcomeLabel.setText("Admin: " + refreshed.getFullName());
-            new Alert(Alert.AlertType.INFORMATION, message).showAndWait();
+            DialogService.inform(ownerWindow(), null, null, message);
             showProfile();
         });
         form.getChildren().addAll(new Label("Full Name"), name, usernameLabel,
@@ -3015,13 +3597,9 @@ public class AdminDashboardController {
     /* 3.4.10 UC-C1 3.3.1: signing out is confirmed first, so a stray click does not end the session. */
     @FXML
     private void logout() {
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                "The session will be closed and you will return to the welcome screen.",
-                ButtonType.OK, ButtonType.CANCEL);
-        confirm.setHeaderText("Sign out?");
-        confirm.initOwner(ownerWindow());
-        Optional<ButtonType> answer = confirm.showAndWait();
-        if (answer.isEmpty() || answer.get() != ButtonType.OK) {
+        boolean confirmed = DialogService.confirm(ownerWindow(), "Sign out?",
+                "The session will be closed and you will return to the welcome screen.");
+        if (!confirmed) {
             return;
         }
         SessionManager.logout();

@@ -1,0 +1,120 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[a4paper,left=2.2cm,right=2.2cm,top=1.9cm,bottom=1.7cm,headheight=17pt,headsep=8pt,footskip=0.8cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Pagella}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{Latin Modern Mono}[Scale=0.88]
+\usepackage{xcolor}
+\definecolor{hkblue}{HTML}{003974}
+\definecolor{hkgold}{HTML}{A68137}
+\definecolor{hkdeepgold}{HTML}{7A5C22}
+\definecolor{graytxt}{HTML}{565656}
+\definecolor{lightrule}{HTML}{D9D6D1}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{colorlinks=true,linkcolor=hkblue,urlcolor=hkblue,
+  pdftitle={COMP 3111 Group 49 - Minutes of the 2nd Project Scrum Meeting},
+  pdfauthor={LI Linfeng, ZHANG Jingren, TSUI Wai Kin},
+  pdfsubject={COMP 3111 Activity 2 - Meeting Minutes}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{5pt}
+\setlist[enumerate,1]{label=\thesection.\arabic*.,leftmargin=1.55em,itemsep=2pt,topsep=3pt,parsep=0pt}
+\setlist[enumerate,2]{label=(\roman*),leftmargin=1.5em,itemsep=1.5pt,topsep=2pt,parsep=0pt}
+
+\titleformat{\section}
+  {\normalfont\sffamily\large\bfseries\color{hkblue}}{\thesection.}{0.5em}{}
+  [{\vspace{-0.42em}\color{hkgold}\rule{\textwidth}{0.7pt}}]
+\titlespacing*{\section}{0pt}{10pt}{6.5pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{lightrule}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\sffamily\footnotesize\color{graytxt}Group 49}
+\fancyhead[R]{\sffamily\footnotesize\color{graytxt}\thepage/\pageref{lastpage}}
+
+\newcommand{\info}[2]{\noindent
+  \begin{tabularx}{\textwidth}{@{}>{\sffamily\bfseries}p{1.85cm}X@{}}
+    #1 & #2
+  \end{tabularx}\par\vspace{0.5pt}}
+
+\newcommand{\thead}[1]{{\sffamily\bfseries\footnotesize\color{hkblue}#1}}
+
+\begin{document}
+
+\thispagestyle{empty}
+
+\begin{flushleft}
+{\sffamily\footnotesize\color{graytxt}Group 49\quad\textperiodcentered\quad HKUST Marketplace}\par
+\vspace{7pt}
+{\sffamily\normalsize COMP 3111: Introduction to Software Engineering\par}
+\vspace{1pt}
+{\sffamily\Large\bfseries\color{hkblue} Minutes of the 2nd Project Scrum Meeting\par}
+\vspace{1pt}
+{\sffamily\large\color{hkdeepgold} HKUST Marketplace\par}
+\vspace{4pt}
+{\color{hkgold}\rule{\textwidth}{1pt}}
+\end{flushleft}
+
+\vspace{4pt}
+
+\info{Date:}{November 8, 2026}
+\info{Time:}{10:00 p.m.}
+\info{Place:}{Zoom (online)}
+\info{Attending:}{LI Linfeng, ZHANG Jingren}
+\info{Absent:}{TSUI Wai Kin}
+\info{Recorder:}{LI Linfeng}
+
+\section{Report on progress during the past week}
+
+\noindent
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm} X >{\raggedleft\arraybackslash}p{1.9cm}@{}}
+\toprule
+\thead{Name} & \thead{Tasks worked on in the past week} & \thead{Total hours}\\
+\midrule
+\rule{0pt}{2.1ex}LI Linfeng & Finished Task 3.1 Admin Login (passwords are now stored as hashes), Task 3.2 Listing Review and Approval and Task 3.3 Manage Users; replaced the in-memory demonstration store with SQLite behind repositories and services as the reply of 4 November requires, rewrote the tests against the database and added cases for the validators and the service layer & \rule{0pt}{2.1ex}17\\
+\rule{0pt}{2.1ex}ZHANG Jingren & No task reported this week & \rule{0pt}{2.1ex}---\\
+\rule{0pt}{2.1ex}TSUI Wai Kin & Absent & \rule{0pt}{2.1ex}---\\
+\bottomrule
+\end{tabularx}
+
+\section{Discussion of impediments and resolution}
+
+\begin{enumerate}
+  \item The in-memory demonstration store \texttt{DummyDataService} has been removed; the application now runs on a SQLite database. Everyone must pull before continuing, and the first build after pulling needs a network connection for the new driver.
+  \item The sign-in and registration screens of the buyer and seller portals now call the same account service and the same password check as the admin side; their own business logic is unchanged.
+  \item The only impediment is that a member who has not pulled is working against code that no longer exists. Resolution: pull before starting, and announce any further change to the shared layer in the group chat first.
+\end{enumerate}
+
+\needspace{6\baselineskip}
+
+\section{Goals for the coming week}
+
+\noindent
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm} X@{}}
+\toprule
+\thead{Name} & \thead{Tasks that will be worked on in the coming week}\\
+\midrule
+LI Linfeng & Continue the Admin part: the remaining Admin screens and the unit tests for them\\
+ZHANG Jingren & \rule[-7.5pt]{0pt}{18pt}\textcolor{lightrule}{\dotfill}\\
+TSUI Wai Kin & \rule[-7.5pt]{0pt}{18pt}\textcolor{lightrule}{\dotfill}\\
+\bottomrule
+\end{tabularx}
+
+\section{Meeting adjournment and next meeting}
+
+The meeting was adjourned at 10:30 p.m. The next meeting is tentatively scheduled for the weekend of 14--15 November 2026.
+
+\label{lastpage}
+
+\end{document}

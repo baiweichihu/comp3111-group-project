@@ -9,23 +9,28 @@ import com.hkust.marketplace.models.ListingType;
 import com.hkust.marketplace.models.Notification;
 import com.hkust.marketplace.models.Offer;
 import com.hkust.marketplace.models.OfferStatus;
+import com.hkust.marketplace.models.Review;
 import com.hkust.marketplace.models.User;
 import com.hkust.marketplace.models.UserRole;
 import com.hkust.marketplace.repository.jdbc.JdbcDealRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcListingRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcOfferRepository;
+import com.hkust.marketplace.repository.jdbc.JdbcReviewRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcUserRepository;
 import com.hkust.marketplace.services.ServiceResult;
 import com.hkust.marketplace.services.UserService;
+import com.hkust.marketplace.utils.SessionManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // What these tests pin down (3.3.5, 3.3.6, 3.3.7, 3.3.9): the account rules the admin portal asks
@@ -55,6 +60,7 @@ class UserServiceTest {
     private JdbcListingRepository listings;
     private JdbcDealRepository deals;
     private JdbcOfferRepository offers;
+    private JdbcReviewRepository reviews;
 
     private User seller;
     private User buyer;
@@ -67,16 +73,21 @@ class UserServiceTest {
         listings = new JdbcListingRepository(database);
         deals = new JdbcDealRepository(database);
         offers = new JdbcOfferRepository(database);
+        reviews = new JdbcReviewRepository(database);
 
-        users.insert(new User(ADMIN, "Administrator", "admin123", UserRole.ADMIN));
+        users.insert(new User(ADMIN, "Administrator", "Admin123", UserRole.ADMIN));
         seller = new User(SELLER, "Charlie Lee", "password1", UserRole.SELLER);
         users.insert(seller);
         buyer = new User(BUYER, "Alice Chan", "password1", UserRole.BUYER);
         users.insert(buyer);
+
+        /* 2.2.1 Every edit below is an administrator action, so the fixture signs one in. */
+        SessionManager.login(users.findByUsername(ADMIN).orElseThrow());
     }
 
     @AfterEach
     void closeDatabase() {
+        SessionManager.logout();
         context.stop();
     }
 
@@ -156,14 +167,14 @@ class UserServiceTest {
     @Test
     @DisplayName("A password change on the administrator's own account needs the current password")
     void updateOwnProfile_changesThePasswordWithTheCurrentOne() {
-        // Action: the fixture's ADMIN password is admin123
+        // Action: the fixture's ADMIN password is Admin123
         ServiceResult result = context.userService()
-                .updateOwnProfile(ADMIN, "admin123", "Administrator", "NewPassw0rd", "NewPassw0rd");
+                .updateOwnProfile(ADMIN, "Admin123", "Administrator", "NewPassw0rd", "NewPassw0rd");
 
         // Expected: BR-4, the new password signs in and the old one stops working
         assertTrue(result.isSuccess(), result.getMessage());
         assertTrue(context.authService().authenticate(ADMIN, "NewPassw0rd", UserRole.ADMIN).isSuccess());
-        assertFalse(context.authService().authenticate(ADMIN, "admin123", UserRole.ADMIN).isSuccess());
+        assertFalse(context.authService().authenticate(ADMIN, "Admin123", UserRole.ADMIN).isSuccess());
     }
 
     /* 3.4.4 A3: a wrong current password is refused and the stored hash is left alone. */
@@ -196,6 +207,27 @@ class UserServiceTest {
                 "nothing changed, so nothing is announced");
     }
 
+    /* 3.4.7 A7: re-typing the stored password as the new one leaves everything as it is, so it is
+     * refused like an untouched form instead of being written back as a fresh hash. */
+    @Test
+    @DisplayName("Re-typing the current password as the new one is refused as no change")
+    void updateOwnProfile_refusesANewPasswordThatRepeatsTheCurrentOne() {
+        // Input
+        String before = users.findByUsername(ADMIN).orElseThrow().getPasswordHash();
+
+        // Action: the current password is right, and the new password repeats it twice
+        ServiceResult result = context.userService()
+                .updateOwnProfile(ADMIN, "Admin123", "Administrator", "Admin123", "Admin123");
+
+        // Expected: the same sentence as an untouched form, and nothing written or announced
+        assertEquals("There is nothing to update.", result.getMessage());
+        assertEquals(before, users.findByUsername(ADMIN).orElseThrow().getPasswordHash(),
+                "the stored hash is left as it was");
+        assertFalse(hasNotification(ADMIN, "Account updated"),
+                "nothing changed, so nothing is announced");
+        assertTrue(context.authService().authenticate(ADMIN, "Admin123", UserRole.ADMIN).isSuccess());
+    }
+
     // --- deactivate and activate (BR-20, BR-25) ------------------------------------------------
 
     @Test
@@ -208,12 +240,20 @@ class UserServiceTest {
         assertTrue(service.deactivate(SELLER).isSuccess());
         assertFalse(users.findByUsername(SELLER).orElseThrow().isActive());
 
+        // Expected: 3.6.8, the account itself is told rather than the administrator who acted
+        assertTrue(context.notificationService().forUser(SELLER).stream()
+                        .anyMatch(n -> "Account deactivated".equals(n.getTitle())),
+                "the deactivated account must be told");
+
         // Expected: BR-20, the second one says what the state already is
         assertEquals(SELLER + " is already deactivated.", service.deactivate(SELLER).getMessage());
 
         // Action + Expected: and the same on the way back
         assertTrue(service.activate(SELLER).isSuccess());
         assertTrue(users.findByUsername(SELLER).orElseThrow().isActive());
+        assertTrue(context.notificationService().forUser(SELLER).stream()
+                        .anyMatch(n -> "Account activated".equals(n.getTitle())),
+                "the activated account must be told");
         assertEquals(SELLER + " is already active.", service.activate(SELLER).getMessage());
     }
 
@@ -319,6 +359,234 @@ class UserServiceTest {
 
     private Offer openOffer() {
         return offer(OfferStatus.PENDING);
+    }
+
+    // --- what the Manage Users screen lists (3.3.3) ----------------------------------------------
+
+    @Test
+    @DisplayName("The list hides administrators and ANDs the three filters")
+    void visibleUsers_hidesAdministratorsAndAppliesEveryFilter() {
+        // Input: a second seller who can no longer sign in, so role and state have something to
+        // tell apart
+        User retired = new User("diana", "Diana Wong", "password1", UserRole.SELLER);
+        retired.setActive(false);
+        users.insert(retired);
+
+        UserService service = context.userService();
+
+        // Expected: BR-18 keeps the administrator out whatever the filters say
+        assertTrue(service.visibleUsers(UserService.ANY_ROLE, UserService.ANY_STATE, null).stream()
+                        .noneMatch(u -> u.getRole() == UserRole.ADMIN),
+                "no administrator may appear in the list");
+
+        // Expected: each filter narrows, and two of them together narrow further
+        assertEquals(2, service.visibleUsers(UserRole.SELLER.getLabel(),
+                UserService.ANY_STATE, null).size());
+        assertEquals(1, service.visibleUsers(UserRole.SELLER.getLabel(),
+                UserService.ACTIVE_STATE, null).size());
+        assertEquals("diana", service.visibleUsers(UserService.ANY_ROLE,
+                UserService.DEACTIVATED_STATE, null).get(0).getUsername());
+
+        // Expected: the keyword is matched against the username and the full name, ignoring case
+        assertEquals(1, service.visibleUsers(UserService.ANY_ROLE, UserService.ANY_STATE, "ALICE")
+                .size(), "the username matches, and so does the same account's full name");
+        assertEquals(1, service.visibleUsers(UserService.ANY_ROLE, UserService.ANY_STATE, "lee")
+                .size(), "the full name matches too");
+        assertEquals(0, service.visibleUsers(UserService.ANY_ROLE, UserService.ANY_STATE, "nobody")
+                .size());
+    }
+
+    @Test
+    @DisplayName("The newest account is listed first, and an unset filter is not a filter")
+    void visibleUsers_listsNewestFirstAndTellsAFilteredListFromAnUnfilteredOne() {
+        // Input: an account created later than the fixture's three
+        User late = new User("eve", "Eve Lam", "password1", UserRole.BUYER);
+        late.setCreatedAt(LocalDateTime.now().plusMinutes(5));
+        users.insert(late);
+
+        UserService service = context.userService();
+
+        // Expected: UC-A2 step 2
+        assertEquals("eve", service.visibleUsers(UserService.ANY_ROLE, UserService.ANY_STATE, null)
+                .get(0).getUsername());
+
+        // Expected: 3.3.3 A1 and A2 are told apart by whether anything is actually set
+        assertFalse(service.filtersAccounts(UserService.ANY_ROLE, UserService.ANY_STATE, "  "));
+        assertTrue(service.filtersAccounts(UserService.ANY_ROLE, UserService.ANY_STATE, "alice"));
+        assertTrue(service.filtersAccounts(UserRole.BUYER.getLabel(), UserService.ANY_STATE, null));
+        assertTrue(service.filtersAccounts(UserService.ANY_ROLE, UserService.ACTIVE_STATE, null));
+    }
+
+    @Test
+    @DisplayName("A blocked deletion carries the blockers and the way out in one paragraph")
+    void deletionRefusal_namesTheBlockerAndTheAlternative() {
+        UserService service = context.userService();
+
+        // Expected: nothing blocks an account with no open record
+        assertTrue(service.deletionRefusal(BUYER).isEmpty(), "an unblocked deletion says nothing");
+
+        // Input: an open offer blocks the buyer
+        offer(OfferStatus.PENDING);
+
+        // Expected: the paragraph repeats the blocker and points at the action that is available
+        String refusal = service.deletionRefusal(BUYER).orElseThrow();
+        assertTrue(refusal.contains("Offer"), refusal);
+        assertTrue(refusal.contains("Deactivate the account instead"), refusal);
+    }
+
+    // --- what a state change must leave alone (BR-25, BR-27) ------------------------------------
+
+    @Test
+    @DisplayName("An edit cannot rename the account or change its role")
+    void editAccount_leavesTheUsernameAndTheRoleAsTheyWere() {
+        // Action: everything the profile form can send
+        ServiceResult result = context.userService()
+                .editAccount(ADMIN, SELLER, "Charlie C. Lee", "Password1", "Password1");
+
+        // Expected: neither is a field of the edit, so both survive a successful write
+        assertTrue(result.isSuccess(), result.getMessage());
+        User stored = users.findByUsername(SELLER).orElseThrow();
+        assertEquals(SELLER, stored.getUsername());
+        assertEquals(UserRole.SELLER, stored.getRole());
+        assertTrue(users.findByUsername("Charlie C. Lee").isEmpty(), "a full name is not a login");
+    }
+
+    @Test
+    @DisplayName("Deactivating and activating changes who may sign in and nothing else (BR-25)")
+    void deactivateAndActivate_leaveTheTradingRecordsAlone() {
+        // Input: one record of each kind, all of them still in circulation
+        Listing listing = ownListing(ListingStatus.LIVE);
+        Deal deal = runningDeal();
+        Offer offer = openOffer();
+        receivedReview(4);
+
+        // Action
+        assertTrue(context.userService().deactivate(SELLER).isSuccess());
+
+        // Expected: BR-25, the account stops signing in while its records stay where they were
+        assertFalse(context.authService().authenticate(SELLER, "password1", UserRole.SELLER)
+                .isSuccess());
+        assertEquals(ListingStatus.LIVE,
+                listings.findById(listing.getId()).orElseThrow().getStatus());
+        assertEquals(DealStatus.IN_PROGRESS, deals.findById(deal.getId()).orElseThrow().getStatus());
+        assertEquals(OfferStatus.PENDING, offers.findById(offer.getId()).orElseThrow().getStatus());
+        assertEquals(1, reviews.getReviewsReceivedBySellerId(seller.getId()).size(),
+                "the rating it received stays");
+
+        // Action
+        assertTrue(context.userService().activate(SELLER).isSuccess());
+
+        // Expected: and the same holds on the way back
+        assertTrue(users.findByUsername(SELLER).orElseThrow().isActive());
+        assertEquals(ListingStatus.LIVE,
+                listings.findById(listing.getId()).orElseThrow().getStatus());
+    }
+
+    @Test
+    @DisplayName("A running deal blocks the deletion of both of its parties")
+    void deletionBlockers_nameARunningDealOnEitherSide() {
+        // Input: one running deal, the only record in the database
+        runningDeal();
+
+        // Action
+        List<String> sellerBlockers = context.userService().deletionBlockers(SELLER);
+        List<String> buyerBlockers = context.userService().deletionBlockers(BUYER);
+
+        // Expected: 3.3.9 A7, a deal holds both sides, and the sentence says which state it is in
+        assertEquals(1, sellerBlockers.size(), sellerBlockers.toString());
+        assertTrue(sellerBlockers.get(0).contains("Deal"), sellerBlockers.get(0));
+        assertTrue(sellerBlockers.get(0).contains("in progress"), sellerBlockers.get(0));
+        assertEquals(1, buyerBlockers.size(), buyerBlockers.toString());
+        assertTrue(buyerBlockers.get(0).contains("Deal"), buyerBlockers.get(0));
+
+        // Expected: and the deletion is refused rather than half done
+        assertFalse(context.userService().deleteAccount(ADMIN, BUYER, BUYER).isSuccess());
+        assertTrue(users.findByUsername(BUYER).isPresent(), "the account is untouched");
+    }
+
+    @Test
+    @DisplayName("An offer still waiting blocks the deletion of both of its parties")
+    void deletionBlockers_nameAnOpenOfferOnEitherSide() {
+        // Input: one offer still waiting on an answer
+        offer(OfferStatus.PENDING);
+
+        // Action
+        List<String> sellerBlockers = context.userService().deletionBlockers(SELLER);
+        List<String> buyerBlockers = context.userService().deletionBlockers(BUYER);
+
+        // Expected: 3.3.9 A7, the offer holds both sides and is named with the listing it is on
+        assertEquals(1, sellerBlockers.size(), sellerBlockers.toString());
+        assertTrue(sellerBlockers.get(0).contains("Offer"), sellerBlockers.get(0));
+        assertTrue(sellerBlockers.get(0).contains("Desk Lamp"), sellerBlockers.get(0));
+        assertEquals(1, buyerBlockers.size(), buyerBlockers.toString());
+        assertTrue(buyerBlockers.get(0).contains("Offer"), buyerBlockers.get(0));
+
+        // Expected: and neither account can be deleted while it waits
+        assertFalse(context.userService().deleteAccount(ADMIN, BUYER, BUYER).isSuccess());
+        assertFalse(context.userService().deleteAccount(ADMIN, SELLER, SELLER).isSuccess());
+        assertTrue(users.findByUsername(BUYER).isPresent(), "the account is untouched");
+        assertTrue(users.findByUsername(SELLER).isPresent(), "the account is untouched");
+
+        // Input: a second offer that was countered, which awaits an answer as well
+        offer(OfferStatus.COUNTERED);
+
+        // Expected: it blocks on its own account, so both open states hold the deletion
+        assertEquals(2, context.userService().deletionBlockers(SELLER).size());
+    }
+
+    @Test
+    @DisplayName("A deletion keeps the trading record and frees the username for a new account (BR-27)")
+    void deleteAccount_keepsTheHistoryAndFreesTheUsername() {
+        // Input: a settled record of each kind, and a second administrator to be told
+        users.insert(new User("admin2", "Second Administrator", "Password1", UserRole.ADMIN));
+        Listing settledListing = ownListing(ListingStatus.SOLD);
+        Deal settledDeal = deal(DealStatus.COMPLETED);
+        receivedReview(5);
+        String removedId = seller.getId();
+
+        // Action
+        ServiceResult result = context.userService().deleteAccount(ADMIN, SELLER, SELLER);
+
+        // Expected: BR-27, the account goes and the record it took part in stays
+        assertTrue(result.isSuccess(), result.getMessage());
+        assertTrue(users.findByUsername(SELLER).isEmpty());
+        assertEquals(SELLER,
+                listings.findById(settledListing.getId()).orElseThrow().getSellerUsername());
+        assertEquals(DealStatus.COMPLETED,
+                deals.findById(settledDeal.getId()).orElseThrow().getStatus());
+        assertEquals(SELLER,
+                reviews.getReviewsReceivedBySellerId(removedId).get(0).getSellerUsername());
+
+        // Expected: the other administrator is told, the one who pressed the button is not
+        assertTrue(hasNotification("admin2", "Account deleted"));
+        assertFalse(hasNotification(ADMIN, "Account deleted"));
+
+        // Action: the username is free again
+        ServiceResult registered = context.userService()
+                .register(SELLER, "Charlie Lee", "Password1", "Password1", UserRole.SELLER);
+
+        // Expected: 9.3.12, the new account carries a new id, so the old record is not inherited
+        assertTrue(registered.isSuccess(), registered.getMessage());
+        User reborn = users.findByUsername(SELLER).orElseThrow();
+        assertNotEquals(removedId, reborn.getId());
+        assertTrue(listings.getListingsBySellerId(reborn.getId()).isEmpty());
+        assertTrue(deals.getDealsForUserId(reborn.getId()).isEmpty());
+        assertTrue(reviews.getReviewsWrittenByBuyerId(reborn.getId()).isEmpty());
+    }
+
+    // --- fixtures ------------------------------------------------------------------------------
+
+    private Review receivedReview(int rating) {
+        Review review = new Review();
+        review.setSellerId(seller.getId());
+        review.setSellerUsername(seller.getUsername());
+        review.setBuyerId(buyer.getId());
+        review.setBuyerUsername(buyer.getUsername());
+        review.setListingTitle("Desk Lamp");
+        review.setRating(rating);
+        review.setComment("As described.");
+        reviews.insert(review);
+        return review;
     }
 
     private Offer offer(OfferStatus status) {

@@ -31,12 +31,16 @@ import com.hkust.marketplace.services.ReportService;
 import com.hkust.marketplace.services.ReviewService;
 import com.hkust.marketplace.services.ServiceResult;
 import com.hkust.marketplace.services.UserService;
+import com.hkust.marketplace.utils.AdminGuard;
+import com.hkust.marketplace.utils.SessionManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -92,16 +96,57 @@ class ServiceLayerTest {
         reports = new JdbcReportRepository(database);
         audits = new JdbcAuditRepository(database);
 
-        users.insert(new User(ADMIN, "Administrator", "admin123", UserRole.ADMIN));
+        users.insert(new User(ADMIN, "Administrator", "Admin123", UserRole.ADMIN));
         seller = new User(SELLER, "Charlie Lee", "password1", UserRole.SELLER);
         users.insert(seller);
         buyer = new User(BUYER, "Alice Chan", "password1", UserRole.BUYER);
         users.insert(buyer);
+
+        /* 2.2.1 The administrator-only writes below are reached through the guard, so the fixture
+         * signs an administrator in; the two guard cases sign out again themselves. */
+        SessionManager.login(users.findByUsername(ADMIN).orElseThrow());
     }
 
     @AfterEach
     void closeDatabase() {
+        SessionManager.logout();
         context.stop();
+    }
+
+    // --- who may write (2.2.1) ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("A write without an administrator session is refused and changes nothing")
+    void adminWrite_withoutASession_isRefused() {
+        // Input: a pending submission, and nobody signed in
+        Listing listing = pendingListing("Statistics Textbook");
+        SessionManager.logout();
+
+        // Action
+        ServiceResult result = context.listingService().approve(listing.getId(), ADMIN);
+
+        // Expected: the session decides, not the username the call carries
+        assertFalse(result.isSuccess());
+        assertEquals(AdminGuard.NOT_ADMIN, result.getMessage());
+        assertEquals(ListingStatus.PENDING_REVIEW,
+                listings.findById(listing.getId()).orElseThrow().getStatus());
+    }
+
+    @Test
+    @DisplayName("An administrator deactivated after signing in is refused on the next write (BR-25)")
+    void adminWrite_afterTheAccountWasDeactivated_isRefused() {
+        // Input: the signed-in administrator is deactivated in the stored row
+        User admin = users.findByUsername(ADMIN).orElseThrow();
+        admin.setActive(false);
+        users.update(admin);
+
+        // Action
+        ServiceResult result = context.userService().deactivate(SELLER);
+
+        // Expected: the session ended, and the target kept its state
+        assertEquals(AdminGuard.SESSION_ENDED, result.getMessage());
+        assertNull(SessionManager.getCurrentUser());
+        assertTrue(users.findByUsername(SELLER).orElseThrow().isActive());
     }
 
     // --- review of submissions (3.2) ------------------------------------------------------------
@@ -141,6 +186,35 @@ class ServiceLayerTest {
     }
 
     @Test
+    @DisplayName("A deactivated seller's submission cannot be approved, but it can still be rejected")
+    void approve_refusesTheSubmissionOfADeactivatedSeller() {
+        // Input: a submission whose seller loses the right to sign in
+        Listing listing = pendingListing("Statistics Textbook");
+        User retired = users.findByUsername(SELLER).orElseThrow();
+        retired.setActive(false);
+        users.update(retired);
+
+        // Action
+        ServiceResult approved = context.listingService().approve(listing.getId(), ADMIN);
+
+        // Expected: A3, nothing goes live on behalf of an account that can no longer sign in
+        assertFalse(approved.isSuccess());
+        assertTrue(approved.getMessage().contains(SELLER), approved.getMessage());
+        assertTrue(approved.getMessage().contains("deactivated"), approved.getMessage());
+        assertEquals(ListingStatus.PENDING_REVIEW,
+                listings.findById(listing.getId()).orElseThrow().getStatus());
+
+        // Action: the decision that is still available
+        ServiceResult rejected = context.listingService()
+                .reject(listing.getId(), ADMIN, "Photos are unclear.");
+
+        // Expected: a rejected entry is not on the marketplace either, so rejecting stays possible
+        assertTrue(rejected.isSuccess(), rejected.getMessage());
+        assertEquals(ListingStatus.REJECTED,
+                listings.findById(listing.getId()).orElseThrow().getStatus());
+    }
+
+    @Test
     @DisplayName("A rejection without a reason is refused, and with one it is stored")
     void reject_requiresAReason() {
         // Input
@@ -164,6 +238,82 @@ class ServiceLayerTest {
         Listing stored = listings.findById(listing.getId()).orElseThrow();
         assertEquals(ListingStatus.REJECTED, stored.getStatus());
         assertEquals("Photos do not show the item.", stored.getRejectionReason());
+
+        // Expected: BR-19, the seller is told, and the notice repeats the reason that was stored
+        String notice = context.notificationService().forUser(SELLER).stream()
+                .filter(n -> "Listing rejected".equals(n.getTitle()))
+                .map(Notification::getMessage)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("the seller is not told about the rejection"));
+        assertTrue(notice.contains("Photos do not show the item."), notice);
+        assertTrue(notice.contains("Mini Fridge"), notice);
+    }
+
+    // --- editing a listing (3.7, BR-21) ---------------------------------------------------------
+
+    @Test
+    @DisplayName("An edit writes the fields back, keeps the status and tells the seller")
+    void saveEdits_writesTheFieldsAndKeepsTheStatus() {
+        // Input: a live listing read back the way the edit form fills its fields
+        Listing listing = liveListing("Desk Lamp");
+        Listing edited = listings.findById(listing.getId()).orElseThrow();
+        edited.setTitle("IKEA Desk Lamp");
+        edited.setPrice(35.5);
+        edited.setStatus(ListingStatus.REJECTED);   // the form cannot set this; the service puts it back
+
+        // Action
+        ServiceResult result = context.listingService().saveEdits(edited, ADMIN);
+
+        // Expected: BR-21, an edit changes what the listing says, not where it is in its life
+        assertTrue(result.isSuccess(), result.getMessage());
+        Listing stored = listings.findById(listing.getId()).orElseThrow();
+        assertEquals("IKEA Desk Lamp", stored.getTitle());
+        assertEquals(35.5, stored.getPrice(), 0.001);
+        assertEquals(ListingStatus.LIVE, stored.getStatus());
+
+        // Expected: the seller reads about the edit, and the notice points at the listing
+        Notification notice = notification(SELLER, "Listing updated");
+        assertEquals(NotificationCategory.LISTING, notice.getCategory());
+        assertEquals("listing", notice.getTargetType());
+        assertEquals(listing.getId(), notice.getTargetId());
+
+        // Expected: BR-21, the notice names the two fields that changed, in form order
+        assertEquals(ADMIN + " updated 'IKEA Desk Lamp': item name, price.", notice.getMessage());
+
+        // Action: a second edit that changes nothing at all
+        Listing unchanged = listings.findById(listing.getId()).orElseThrow();
+        ServiceResult again = context.listingService().saveEdits(unchanged, ADMIN);
+
+        // Expected: it says so rather than naming a field that was never touched
+        assertTrue(again.isSuccess(), again.getMessage());
+        assertTrue(context.notificationService().forUser(SELLER).stream()
+                        .anyMatch(n -> n.getMessage().endsWith(": no field changed.")),
+                "the second notice reports that nothing changed");
+    }
+
+    @Test
+    @DisplayName("An edit with a failed field writes nothing, and a missing id is refused")
+    void saveEdits_refusesAFailedFieldAndAMissingListing() {
+        // Input
+        Listing listing = liveListing("Desk Lamp");
+        Listing edited = listings.findById(listing.getId()).orElseThrow();
+        edited.setTitle("   ");
+
+        // Action
+        ServiceResult blankTitle = context.listingService().saveEdits(edited, ADMIN);
+
+        // Expected: BR-21 holds the administrator to the seller's form, and the row is untouched
+        assertFalse(blankTitle.isSuccess());
+        assertEquals("An item name is required.", blankTitle.getMessage());
+        assertEquals("Desk Lamp", listings.findById(listing.getId()).orElseThrow().getTitle());
+
+        // Action + Expected: 3.7.6, the two ways a form names no stored listing
+        assertEquals("Choose a listing to edit.",
+                context.listingService().saveEdits(null, ADMIN).getMessage());
+        Listing ghost = draft("Ghost Listing");
+        ghost.setId("L999");
+        assertTrue(context.listingService().saveEdits(ghost, ADMIN).getMessage()
+                .contains("There is no listing with the id L999."));
     }
 
     // --- takedown (BR-23 / BR-29) ---------------------------------------------------------------
@@ -210,6 +360,54 @@ class ServiceLayerTest {
         assertTrue(second.getMessage().contains("Removed"), second.getMessage());
     }
 
+    @Test
+    @DisplayName("A takedown stores the reason and tells every buyer who was trading on it")
+    void takeDown_recordsTheReasonAndReachesTheDealBuyer() {
+        // Input: a running deal with one buyer, and a second buyer with no tie to the listing
+        Listing listing = liveListing("IKEA Desk Lamp");
+        runningDeal(listing);
+        users.insert(new User("carol", "Carol Ng", "password1", UserRole.BUYER));
+
+        // Action
+        ServiceResult result = context.listingService()
+                .takeDown(listing.getId(), "  Listing breaks the platform rules.  ", ADMIN);
+
+        // Expected: BR-23, the reason is stored trimmed and attributed to the administrator
+        assertTrue(result.isSuccess(), result.getMessage());
+        Listing stored = listings.findById(listing.getId()).orElseThrow();
+        assertEquals("Listing breaks the platform rules.", stored.getRemovedReason());
+        assertEquals(ADMIN, stored.getRemovedBy());
+        assertNotNull(stored.getRemovedAt());
+
+        // Expected: the buyer whose deal was cancelled is told, a stranger is not
+        assertTrue(hasNotification(BUYER, "Listing removed"), "the buyer of the cancelled deal is told");
+        assertFalse(hasNotification("carol", "Listing removed"), "a buyer with no tie to it is not");
+    }
+
+    @Test
+    @DisplayName("A listing outside the takedown set is refused in each of its states")
+    void takeDown_refusesEveryStateOutsideTheTakedownSet() {
+        // Input: the three states a takedown must leave alone
+        List<Listing> outside = List.of(
+                pendingListing("Statistics Textbook"),
+                listingWithStatus(ListingStatus.SOLD, "Sold Textbook"),
+                listingWithStatus(ListingStatus.GIVEN, "Given Lamp"));
+
+        // Action + Expected: A10, the refusal names the state and the row stays where it was
+        for (Listing listing : outside) {
+            ListingStatus before = listings.findById(listing.getId()).orElseThrow().getStatus();
+            ServiceResult result = context.listingService()
+                    .takeDown(listing.getId(), "Wrong category.", ADMIN);
+            assertFalse(result.isSuccess(), before.getLabel());
+            assertTrue(result.getMessage().contains("cannot be taken down"), result.getMessage());
+            assertEquals(before, listings.findById(listing.getId()).orElseThrow().getStatus());
+        }
+
+        // Expected: 3.7.5 and 3.9.6 share this one set
+        assertFalse(ListingService.canBeTakenDown(ListingStatus.SOLD));
+        assertTrue(ListingService.canBeTakenDown(ListingStatus.RESERVED));
+    }
+
     // --- permanent deletion of a listing (BR-24) ------------------------------------------------
 
     @Test
@@ -227,6 +425,47 @@ class ServiceLayerTest {
         assertFalse(result.isSuccess());
         assertTrue(result.getMessage().contains("Deal"), result.getMessage());
         assertTrue(listings.findById(listing.getId()).isPresent());
+    }
+
+    @Test
+    @DisplayName("A waiting or an accepted offer blocks a deletion, and the offer is named")
+    void deletePermanently_refusesWhileAnOfferStillWaits() {
+        // Input: one listing with an offer still waiting, one with an accepted offer
+        Listing waiting = liveListing("IKEA Desk Lamp");
+        openOffer(waiting);
+        Listing accepted = liveListing("Mini Fridge");
+        Offer acceptedOffer = openOffer(accepted);
+        acceptedOffer.setStatus(OfferStatus.ACCEPTED);
+        offers.update(acceptedOffer);
+
+        // Action + Expected: BR-24 / A12, the blocker is named rather than merely refused
+        for (Listing listing : List.of(waiting, accepted)) {
+            ServiceResult result = context.listingService()
+                    .deletePermanently(listing.getId(), listing.getTitle(), ADMIN);
+            assertFalse(result.isSuccess(), listing.getTitle());
+            assertTrue(result.getMessage().contains("Offer"), result.getMessage());
+            assertTrue(listings.findById(listing.getId()).isPresent(), "the listing stays");
+        }
+    }
+
+    @Test
+    @DisplayName("The refusal the screen shows names the deal and the alternative to deleting")
+    void deletionRefusal_offersTheTakedownInstead() {
+        // Input
+        Listing listing = liveListing("Mini Fridge");
+        runningDeal(listing);
+
+        // Action
+        Optional<String> refusal = context.listingService().deletionRefusal(listing.getId());
+
+        // Expected: the blocker and the action that is available instead, in one paragraph
+        assertTrue(refusal.isPresent());
+        assertTrue(refusal.get().contains("Deal"), refusal.get());
+        assertTrue(refusal.get().contains("Take the listing down instead"), refusal.get());
+
+        // Expected: a listing nobody touched has nothing to say
+        Listing clean = liveListing("Old Notes");
+        assertTrue(context.listingService().deletionRefusal(clean.getId()).isEmpty());
     }
 
     @Test
@@ -430,6 +669,107 @@ class ServiceLayerTest {
         assertEquals("A reason is required.", noReason.getMessage());
     }
 
+    @Test
+    @DisplayName("Hiding stores why and by whom, and tells both parties")
+    void hideReview_storesTheReasonAndTellsBothParties() {
+        // Input
+        Review review = review(4, "Fine.");
+        ReviewService service = context.reviewService();
+
+        // Action
+        ServiceResult result = service.hide(review.getId(), "  Abusive wording.  ", ADMIN);
+
+        // Expected: BR-28, the decision is attributable and the reason is the sentence they read
+        assertTrue(result.isSuccess(), result.getMessage());
+        Review stored = reviews.findById(review.getId()).orElseThrow();
+        assertTrue(stored.isHidden());
+        assertEquals("Abusive wording.", stored.getHiddenReason());
+        assertEquals(ADMIN, stored.getHiddenBy());
+        assertNotNull(stored.getHiddenAt());
+
+        // Expected: the seller and the buyer who wrote it are told, on the rating board
+        assertEquals(NotificationCategory.RATING,
+                notification(SELLER, "Rating hidden").getCategory());
+        assertEquals(NotificationCategory.RATING,
+                notification(BUYER, "Rating hidden").getCategory());
+    }
+
+    @Test
+    @DisplayName("Hiding every review leaves the seller unrated rather than at zero stars")
+    void hideReview_allHiddenLeavesTheSellerUnrated() {
+        // Input: two reviews, the whole history this seller has
+        Review first = review(5, "Great seller.");
+        Review second = review(3, "Slow reply.");
+        ReviewService service = context.reviewService();
+
+        // Action
+        assertTrue(service.hide(first.getId(), "Abusive wording.", ADMIN).isSuccess());
+        assertTrue(service.hide(second.getId(), "Abusive wording.", ADMIN).isSuccess());
+
+        // Expected: 1.2.13 / 3.8.8, the count is what tells "not yet rated" apart from zero
+        User stored = users.findByUsername(SELLER).orElseThrow();
+        assertEquals(0, stored.getRatingCount());
+        assertEquals(0.0, stored.getAverageRating(), 0.001);
+        assertTrue(service.visibleForSeller(stored.getId()).isEmpty());
+        assertEquals(2, service.receivedBySeller(seller.getId()).size(),
+                "the administrator still sees both");
+    }
+
+    @Test
+    @DisplayName("The rating filter applies every condition and includes both ends of the range")
+    void reviews_filterOnEveryConditionAndOnTheDateRange() {
+        // Input: one review per score, the same two accounts, written over the last ten days
+        LocalDate today = LocalDate.now();
+        Review five = datedReview(5, "Great.", today.minusDays(10));
+        Review four = datedReview(4, "Good.", today.minusDays(7));
+        Review three = datedReview(3, "Okay.", today.minusDays(5));
+        Review two = datedReview(2, "Late.", today.minusDays(2));
+        Review one = datedReview(1, "Never arrived.", today);
+        ReviewService service = context.reviewService();
+
+        // Expected: 3.8.2, each score of the five keeps exactly its own review
+        for (Review review : List.of(five, four, three, two, one)) {
+            List<Review> filtered = service.filtered(null, null, review.getRating(), null, null);
+            assertEquals(1, filtered.size(), "score " + review.getRating());
+            assertEquals(review.getId(), filtered.get(0).getId());
+        }
+
+        // Expected: the two accounts are matched by id, and an id nobody has matches nothing
+        assertEquals(5, service.filtered(seller.getId(), buyer.getId(), null, null, null).size());
+        assertTrue(service.filtered("U999", null, null, null, null).isEmpty());
+
+        // Expected: both ends of the range are inside it, and a single day keeps that day
+        assertEquals(2,
+                service.filtered(null, null, null, today.minusDays(10), today.minusDays(7)).size());
+        assertEquals(four.getId(),
+                service.filtered(null, null, null, today.minusDays(7), today.minusDays(7))
+                        .get(0).getId());
+        assertTrue(service.filtered(null, null, null, today.plusDays(1), null).isEmpty(),
+                "a range that starts tomorrow keeps nothing");
+
+        // Expected: no condition at all keeps every row
+        assertEquals(5, service.filtered(null, null, null, null, null).size());
+    }
+
+    @Test
+    @DisplayName("Restoring a review that is already visible is refused")
+    void restoreReview_refusesAReviewThatIsNotHidden() {
+        // Input
+        Review review = review(4, "Fine.");
+        ReviewService service = context.reviewService();
+
+        // Action
+        ServiceResult result = service.restore(review.getId(), ADMIN);
+
+        // Expected: BR-20, the refusal says what the record's state is
+        assertFalse(result.isSuccess());
+        assertTrue(result.getMessage().contains("is not hidden"), result.getMessage());
+        assertFalse(reviews.findById(review.getId()).orElseThrow().isHidden());
+
+        // Expected: and an id that is not there is refused before any of that
+        assertTrue(service.restore("R999", ADMIN).getMessage().contains("There is no review"));
+    }
+
     // --- reports (3.9, BR-13, BR-29) -----------------------------------------------------------
 
     @Test
@@ -471,6 +811,84 @@ class ServiceLayerTest {
         assertTrue(hasNotification(BUYER, "Report dismissed"));
     }
 
+    @Test
+    @DisplayName("Taking a reported listing down actions every open report on it and tells each reporter")
+    void takeDownReported_closesEveryOpenReportOnTheListing() {
+        // Input: two buyers complain about the same listing
+        Listing listing = liveListing("Suspicious Charger");
+        users.insert(new User("bob", "Bob Wong", "password1", UserRole.BUYER));
+        ReportService service = context.reportService();
+        assertTrue(service.report(BUYER, listing.getId(), "Looks stolen.").isSuccess());
+        assertTrue(service.report("bob", listing.getId(), "The serial number is scratched off.")
+                .isSuccess());
+        String reportId = service.openReports().get(0).getId();
+
+        // Action: deciding one of them
+        ServiceResult result = service.takeDownReported(reportId, "Listing breaks the rules.", ADMIN);
+
+        // Expected: BR-29, one decision settles the listing and both reports
+        assertTrue(result.isSuccess(), result.getMessage());
+        assertEquals(ListingStatus.REMOVED, listings.findById(listing.getId()).orElseThrow().getStatus());
+        for (ListingReport report : service.forListing(listing.getId())) {
+            assertEquals(ListingReportStatus.ACTIONED, report.getStatus(), report.getId());
+            assertEquals(ADMIN, report.getHandledBy());
+            assertNotNull(report.getHandledAt());
+        }
+        assertEquals(0, service.countOpen(), "the queue is empty again");
+
+        // Expected: BR-29 tells every reporter, not just the one whose report was opened
+        assertTrue(hasNotification(BUYER, "Listing removed"));
+        assertTrue(hasNotification("bob", "Listing removed"), "the second reporter is told too");
+    }
+
+    @Test
+    @DisplayName("A reported listing that is not live can only be dismissed (A6)")
+    void takeDownReported_refusesAListingOutsideTheTakedownSet() {
+        // Input: a submission still waiting for review, reported by a buyer
+        Listing listing = pendingListing("Statistics Textbook");
+        ReportService service = context.reportService();
+        assertTrue(service.report(BUYER, listing.getId(), "Duplicated submission.").isSuccess());
+        String reportId = service.openReports().get(0).getId();
+
+        // Action
+        ServiceResult result = service.takeDownReported(reportId, "Duplicate.", ADMIN);
+
+        // Expected: A6, the takedown is refused and the report is still waiting
+        assertFalse(result.isSuccess());
+        assertTrue(result.getMessage().contains("cannot be taken down"), result.getMessage());
+        assertEquals(ListingStatus.PENDING_REVIEW,
+                listings.findById(listing.getId()).orElseThrow().getStatus());
+        assertEquals(ListingReportStatus.OPEN,
+                reports.findById(reportId).orElseThrow().getStatus());
+
+        // Expected: the decision that is available still goes through
+        assertTrue(service.dismiss(reportId, ADMIN).isSuccess());
+        assertEquals(ListingReportStatus.DISMISSED,
+                reports.findById(reportId).orElseThrow().getStatus());
+    }
+
+    @Test
+    @DisplayName("A report that was already decided cannot be decided again (A5)")
+    void aDecidedReportCannotBeDecidedAgain() {
+        // Input: a report dismissed once
+        Listing listing = liveListing("Suspicious Charger");
+        ReportService service = context.reportService();
+        assertTrue(service.report(BUYER, listing.getId(), "Looks stolen.").isSuccess());
+        String reportId = service.openReports().get(0).getId();
+        assertTrue(service.dismiss(reportId, ADMIN).isSuccess());
+
+        // Action: both decisions asked for again
+        ServiceResult dismissedAgain = service.dismiss(reportId, ADMIN);
+        ServiceResult takenDown = service.takeDownReported(reportId, "Too late.", ADMIN);
+
+        // Expected: the refusal names the state the report is in, and the listing is untouched
+        assertFalse(dismissedAgain.isSuccess());
+        assertTrue(dismissedAgain.getMessage().contains("Dismissed"), dismissedAgain.getMessage());
+        assertFalse(takenDown.isSuccess());
+        assertTrue(takenDown.getMessage().contains("Dismissed"), takenDown.getMessage());
+        assertEquals(ListingStatus.LIVE, listings.findById(listing.getId()).orElseThrow().getStatus());
+    }
+
     // --- listing entry on behalf of a seller (BR-22) --------------------------------------------
 
     @Test
@@ -498,6 +916,49 @@ class ServiceLayerTest {
         assertEquals(ADMIN, stored.getCreatedBy());
         assertEquals(ADMIN, stored.getReviewedBy());
         assertTrue(hasNotification(SELLER, "Listing added for you"));
+    }
+
+    @Test
+    @DisplayName("An administrator, a deactivated seller and an unknown name are all refused (A9)")
+    void createOnBehalf_refusesEveryTargetThatCannotOwnTheListing() {
+        // Input: the only seller in the fixture loses the right to sign in
+        ListingService service = context.listingService();
+        User retired = users.findByUsername(SELLER).orElseThrow();
+        retired.setActive(false);
+        users.update(retired);
+
+        // Action
+        ServiceResult admin = service.createOnBehalf(ADMIN, draft("Spare Monitor"), ADMIN);
+        ServiceResult inactive = service.createOnBehalf(SELLER, draft("Spare Monitor"), ADMIN);
+        ServiceResult unknown = service.createOnBehalf("ghost", draft("Spare Monitor"), ADMIN);
+
+        // Expected: BR-22, each refusal says why that account cannot own an entry
+        assertFalse(admin.isSuccess());
+        assertTrue(admin.getMessage().contains("not a seller"), admin.getMessage());
+        assertFalse(inactive.isSuccess());
+        assertTrue(inactive.getMessage().contains("deactivated"), inactive.getMessage());
+        assertFalse(unknown.isSuccess());
+        assertTrue(unknown.getMessage().contains("There is no account with the username ghost"),
+                unknown.getMessage());
+
+        // Expected: nothing reached the table from any of the three
+        assertTrue(service.allListings().isEmpty());
+    }
+
+    @Test
+    @DisplayName("A price that is not an amount is refused as a field message, not thrown (BR-14)")
+    void createOnBehalf_refusesAPriceThatIsNotAnAmount() {
+        // Input: the field holds what typing "NaN" leaves behind, and that parses as a double
+        Listing draft = draft("Spare Monitor");
+        draft.setPrice(Double.NaN);
+
+        // Action
+        ServiceResult result = context.listingService().createOnBehalf(SELLER, draft, ADMIN);
+
+        // Expected: the refusal is the same field message the form shows, and no row was written
+        assertFalse(result.isSuccess());
+        assertEquals("The price must be a number.", result.getMessage());
+        assertTrue(context.listingService().allListings().isEmpty());
     }
 
     // --- accounts (3.3, BR-2, BR-18) ------------------------------------------------------------
@@ -568,6 +1029,30 @@ class ServiceLayerTest {
         assertEquals(2, context.notificationService().countUnread(BUYER));
         assertTrue(context.notificationService().forUser("nobody").isEmpty(),
                 "a blank recipient is a no-op, not a row for a nameless account");
+    }
+
+    @Test
+    @DisplayName("The category filter keeps exactly one board, and the admin board keeps four categories")
+    void notifications_keepOneCategoryPerFilter() {
+        // Input: one notice in each category the admin board reads, plus one it does not
+        for (NotificationCategory category : NotificationCategory.adminCategories()) {
+            context.notificationService().send(ADMIN, "Board " + category.getLabel(),
+                    "Written by the test.", category);
+        }
+        context.notificationService().send(ADMIN, "Off the board", "Written by the test.",
+                NotificationCategory.LISTING);
+
+        // Expected: UC-C2 step 3, each choice of the filter shows its own category only
+        assertEquals(5, context.notificationService().forUser(ADMIN).size());
+        for (NotificationCategory category : NotificationCategory.adminCategories()) {
+            List<Notification> filtered = context.notificationService().forUser(ADMIN, category);
+            assertEquals(1, filtered.size(), category.getLabel());
+            assertEquals(category, filtered.get(0).getCategory());
+        }
+
+        // Expected: a category the board does not read is still storable and still filterable
+        assertEquals(1,
+                context.notificationService().forUser(ADMIN, NotificationCategory.LISTING).size());
     }
 
     @Test
@@ -696,6 +1181,14 @@ class ServiceLayerTest {
         return listing;
     }
 
+    /** A stored listing in a settled state, which no service method would produce on its own. */
+    private Listing listingWithStatus(ListingStatus status, String title) {
+        Listing listing = draft(title);
+        listing.setStatus(status);
+        listings.insert(listing);
+        return listing;
+    }
+
     private Offer openOffer(Listing listing) {
         Offer offer = new Offer();
         offer.setListingId(listing.getId());
@@ -751,6 +1244,21 @@ class ServiceLayerTest {
         reviews.insert(review);
         context.reviewService().recalculateSellerRating(seller.getId());
         return review;
+    }
+
+    /** The same review, written on the day the rating filter is asked about. */
+    private Review datedReview(int rating, String comment, LocalDate writtenOn) {
+        Review review = review(rating, comment);
+        review.setCreatedAt(writtenOn.atTime(12, 0));
+        reviews.update(review);
+        return review;
+    }
+
+    private Notification notification(String username, String title) {
+        return context.notificationService().forUser(username).stream()
+                .filter(n -> title.equals(n.getTitle()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no '" + title + "' notice for " + username));
     }
 
     private boolean hasNotification(String username, String title) {

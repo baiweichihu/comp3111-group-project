@@ -25,7 +25,7 @@ import java.util.Objects;
  *
  * <p>Typical use:
  * <pre>{@code
- * Database database = Database.open("app/data/marketplace.db");
+ * Database database = Database.open("data/marketplace.db");
  * new SchemaInitializer(database).migrate();
  * database.inTransaction(connection -> { ... writes on one or more tables ... });
  * database.close();
