@@ -22,6 +22,7 @@ import java.util.Objects;
  * <p>Version 1 holds every table of 9.3 as well as {@code id_sequence} (9.2.5). Version 2 adds
  * {@code deal_status_history} (9.12): a deal row can only say what its status is now, while the
  * record of 3.5 has to show the states the trade passed through and when each of them began.
+ * Version 3 adds buyer-seller chat and the precise borrow window.
  *
  * <p>Column types are chosen for SQLite rather than for a general SQL database; the reasons are
  * written up in {@code data-layer-schema-design.md} outside the repository. In short: text keys keep
@@ -32,7 +33,7 @@ import java.util.Objects;
 public final class SchemaInitializer {
 
     /** The schema version this build expects; raising it means adding a step to {@link #applyVersion}. */
-    public static final int SCHEMA_VERSION = 2;
+    public static final int SCHEMA_VERSION = 3;
 
     private final Database database;
 
@@ -88,6 +89,7 @@ public final class SchemaInitializer {
         switch (version) {
             case 1 -> createVersionOne(connection);
             case 2 -> createVersionTwo(connection);
+            case 3 -> createVersionThree(connection);
             default -> throw new DataAccessException(
                     "No migration step is defined for schema version " + version + ".");
         }
@@ -114,6 +116,68 @@ public final class SchemaInitializer {
      * left to the step that created it, because a file already at version 1 has those rows. */
     private void createVersionTwo(Connection connection) throws SQLException {
         createDealStatusHistory(connection);
+    }
+
+    /* Version 3. Chat is part of the buyer listing screen (Task 1.5): one thread per buyer per
+     * listing, and every message kept so the thread can be searched later. The borrow window is
+     * stored to the second because the shortest borrow the brief allows is 5 seconds, which a
+     * calendar date cannot express. Columns are added only when missing so a retried step, whose
+     * version was not yet written, does not fail on a column it already created. */
+    private void createVersionThree(Connection connection) throws SQLException {
+        addColumnIfMissing(connection, "offers", "borrow_start_at", "TEXT");
+        addColumnIfMissing(connection, "offers", "borrow_end_at", "TEXT");
+        addColumnIfMissing(connection, "deals", "return_due_at", "TEXT");
+        createChat(connection);
+    }
+
+    private void createChat(Connection connection) throws SQLException {
+        execute(connection, """
+                CREATE TABLE IF NOT EXISTS chat_threads (
+                    id              TEXT PRIMARY KEY,
+                    listing_id      TEXT NOT NULL,
+                    listing_title   TEXT,
+                    buyer_id        TEXT,
+                    buyer_username  TEXT NOT NULL,
+                    seller_id       TEXT,
+                    seller_username TEXT NOT NULL,
+                    created_at      TEXT NOT NULL
+                )
+                """);
+        execute(connection, """
+                CREATE TABLE IF NOT EXISTS chat_messages (
+                    id              TEXT PRIMARY KEY,
+                    thread_id       TEXT NOT NULL,
+                    sender_username TEXT NOT NULL,
+                    body            TEXT NOT NULL,
+                    sent_at         TEXT NOT NULL,
+                    kind            TEXT NOT NULL CHECK (kind IN ('TEXT', 'OFFER'))
+                )
+                """);
+        execute(connection,
+                "CREATE UNIQUE INDEX IF NOT EXISTS chat_one_thread"
+                        + " ON chat_threads(listing_id, buyer_id)");
+        execute(connection,
+                "CREATE INDEX IF NOT EXISTS chat_messages_thread"
+                        + " ON chat_messages(thread_id, sent_at)");
+    }
+
+    private void addColumnIfMissing(Connection connection, String table, String column,
+                                    String definition) throws SQLException {
+        if (!hasColumn(connection, table, column)) {
+            execute(connection, "ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition);
+        }
+    }
+
+    private boolean hasColumn(Connection connection, String table, String column) throws SQLException {
+        try (Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery("PRAGMA table_info(" + table + ")")) {
+            while (rows.next()) {
+                if (column.equalsIgnoreCase(rows.getString("name"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /* 9.2.5 One row per identifier sequence. */

@@ -2,6 +2,7 @@ package com.hkust.marketplace;
 
 import com.hkust.marketplace.db.Database;
 import com.hkust.marketplace.repository.AuditRepository;
+import com.hkust.marketplace.repository.ChatRepository;
 import com.hkust.marketplace.repository.DealRepository;
 import com.hkust.marketplace.repository.DealStatusHistoryRepository;
 import com.hkust.marketplace.repository.ListingRepository;
@@ -11,6 +12,7 @@ import com.hkust.marketplace.repository.ReportRepository;
 import com.hkust.marketplace.repository.ReviewRepository;
 import com.hkust.marketplace.repository.UserRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcAuditRepository;
+import com.hkust.marketplace.repository.jdbc.JdbcChatRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcDealRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcDealStatusHistoryRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcListingRepository;
@@ -28,11 +30,13 @@ import com.hkust.marketplace.controllers.seller.SellerDashboardController;
 import com.hkust.marketplace.controllers.seller.SellerLoginController;
 import com.hkust.marketplace.controllers.seller.SellerRegisterController;
 import com.hkust.marketplace.services.AuthService;
+import com.hkust.marketplace.services.ChatService;
 import com.hkust.marketplace.services.DealService;
 import com.hkust.marketplace.services.ListingService;
 import com.hkust.marketplace.services.NotificationService;
 import com.hkust.marketplace.services.ReportService;
 import com.hkust.marketplace.services.ReviewService;
+import com.hkust.marketplace.services.TradeService;
 import com.hkust.marketplace.services.UserService;
 
 import java.lang.reflect.Constructor;
@@ -77,6 +81,7 @@ public final class AppContext {
     private final NotificationRepository notificationRepository;
     private final ReportRepository reportRepository;
     private final AuditRepository auditRepository;
+    private final ChatRepository chatRepository;
 
     private final AuthService authService;
     private final NotificationService notificationService;
@@ -85,6 +90,8 @@ public final class AppContext {
     private final ReviewService reviewService;
     private final ReportService reportService;
     private final DealService dealService;
+    private final TradeService tradeService;
+    private final ChatService chatService;
 
     private AppContext(Database database) {
         this.database = database;
@@ -98,6 +105,7 @@ public final class AppContext {
         this.notificationRepository = new JdbcNotificationRepository(database);
         this.reportRepository = new JdbcReportRepository(database);
         this.auditRepository = new JdbcAuditRepository(database);
+        this.chatRepository = new JdbcChatRepository(database);
 
         this.authService = new AuthService(userRepository);
         this.notificationService = new NotificationService(notificationRepository);
@@ -110,6 +118,11 @@ public final class AppContext {
         this.reportService = new ReportService(reportRepository, listingRepository, userRepository,
                 listingService, notificationService);
         this.dealService = new DealService(database, dealRepository, dealStatusHistoryRepository);
+        this.tradeService = new TradeService(database, userRepository, listingRepository, offerRepository,
+                dealRepository, dealStatusHistoryRepository, reviewRepository, reviewService,
+                notificationService);
+        this.chatService = new ChatService(userRepository, listingRepository, chatRepository,
+                notificationService);
     }
 
     /**
@@ -168,7 +181,8 @@ public final class AppContext {
             return new SellerRegisterController(userService);
         }
         if (type == BuyerDashboardController.class) {
-            return new BuyerDashboardController(listingService, notificationService, dealService);
+            return new BuyerDashboardController(listingService, notificationService, dealService,
+                    tradeService, chatService, userService, reviewService, reportService);
         }
         if (type == SellerDashboardController.class) {
             return new SellerDashboardController(listingService, reviewService, notificationService);
@@ -234,5 +248,15 @@ public final class AppContext {
     /** Reading the trading record. */
     public DealService dealService() {
         return dealService;
+    }
+
+    /** Buyer offers, claims, returns and reviews. */
+    public TradeService tradeService() {
+        return tradeService;
+    }
+
+    /** Buyer-seller chat on a listing. */
+    public ChatService chatService() {
+        return chatService;
     }
 }

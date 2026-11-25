@@ -42,16 +42,18 @@ public final class IdSequence {
 
     /* The sequences of the programme, with the prefix and the first number of each. A name that is
      * not in this map is a programming error, not a data error, hence the exception below. */
-    private static final Map<String, Format> FORMATS = Map.of(
-            "user", new Format("U", 1),
-            "listing", new Format("L", 101),
-            "deal", new Format("D", 501),
-            "offer", new Format("O", 1),
-            "review", new Format("R", 1),
-            "notification", new Format("N", 1),
-            "report", new Format("RP", 1),
-            "audit", new Format("AU", 1),
-            "history", new Format("DH", 1));
+    private static final Map<String, Format> FORMATS = Map.ofEntries(
+            Map.entry("user", new Format("U", 1)),
+            Map.entry("listing", new Format("L", 101)),
+            Map.entry("deal", new Format("D", 501)),
+            Map.entry("offer", new Format("O", 1)),
+            Map.entry("review", new Format("R", 1)),
+            Map.entry("notification", new Format("N", 1)),
+            Map.entry("report", new Format("RP", 1)),
+            Map.entry("audit", new Format("AU", 1)),
+            Map.entry("history", new Format("DH", 1)),
+            Map.entry("chat", new Format("CT", 1)),
+            Map.entry("message", new Format("CM", 1)));
 
     private final Database database;
 
@@ -66,7 +68,8 @@ public final class IdSequence {
      * Allocates the next identifier of one sequence.
      *
      * @param name one of {@code user}, {@code listing}, {@code deal}, {@code offer}, {@code review},
-     *             {@code notification}, {@code report}, {@code audit}, {@code history}
+     *             {@code notification}, {@code report}, {@code audit}, {@code history}, {@code chat},
+     *             {@code message}
      * @return the identifier, prefix included, such as {@code L106}
      * @throws IllegalArgumentException if {@code name} is not a known sequence
      * @throws DataAccessException      if the number cannot be allocated; a failed allocation inside

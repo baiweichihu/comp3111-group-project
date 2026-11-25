@@ -26,6 +26,8 @@ public class Deal {
     private Double offerPrice;
     private LocalDate borrowStart;
     private LocalDate borrowEnd;
+    /** Instant the borrowed item is due back. Null for a sale or a giveaway. */
+    private LocalDateTime returnDueAt;
     private LocalDateTime createdAt;
     private LocalDateTime completedAt;
     private boolean rated;
@@ -72,6 +74,9 @@ public class Deal {
 
     public LocalDate getBorrowEnd() { return borrowEnd; }
     public void setBorrowEnd(LocalDate borrowEnd) { this.borrowEnd = borrowEnd; }
+
+    public LocalDateTime getReturnDueAt() { return returnDueAt; }
+    public void setReturnDueAt(LocalDateTime returnDueAt) { this.returnDueAt = returnDueAt; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

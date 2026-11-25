@@ -26,15 +26,15 @@ public final class JdbcDealRepository extends JdbcRepository implements DealRepo
 
     private static final String COLUMNS = "id, listing_id, listing_title, buyer_id, buyer_username, "
             + "seller_id, seller_username, deal_type, status, offer_price, borrow_start, borrow_end, "
-            + "created_at, completed_at, rated";
+            + "created_at, completed_at, rated, return_due_at";
 
     private static final String INSERT = "INSERT INTO deals (" + COLUMNS + ") VALUES (?, ?, ?, ?, ?, "
-            + "?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            + "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
     private static final String UPDATE = "UPDATE deals SET listing_id = ?, listing_title = ?, "
             + "buyer_id = ?, buyer_username = ?, seller_id = ?, seller_username = ?, deal_type = ?, "
             + "status = ?, offer_price = ?, borrow_start = ?, borrow_end = ?, created_at = ?, "
-            + "completed_at = ?, rated = ? WHERE id = ?";
+            + "completed_at = ?, rated = ?, return_due_at = ? WHERE id = ?";
 
     /**
      * @param database the open database
@@ -148,7 +148,7 @@ public final class JdbcDealRepository extends JdbcRepository implements DealRepo
                     deal.getBuyerUsername(), deal.getSellerId(), deal.getSellerUsername(),
                     name(deal.getDealType()), name(deal.getStatus()), deal.getOfferPrice(),
                     iso(deal.getBorrowStart()), iso(deal.getBorrowEnd()), iso(deal.getCreatedAt()),
-                    iso(deal.getCompletedAt()), flagValue(deal.isRated()));
+                    iso(deal.getCompletedAt()), flagValue(deal.isRated()), iso(deal.getReturnDueAt()));
         });
     }
 
@@ -162,7 +162,8 @@ public final class JdbcDealRepository extends JdbcRepository implements DealRepo
                 deal.getBuyerUsername(), deal.getSellerId(), deal.getSellerUsername(),
                 name(deal.getDealType()), name(deal.getStatus()), deal.getOfferPrice(),
                 iso(deal.getBorrowStart()), iso(deal.getBorrowEnd()), iso(deal.getCreatedAt()),
-                iso(deal.getCompletedAt()), flagValue(deal.isRated()), deal.getId());
+                iso(deal.getCompletedAt()), flagValue(deal.isRated()), iso(deal.getReturnDueAt()),
+                deal.getId());
         if (touched == 0) {
             throw new DataAccessException("No deal with id " + deal.getId() + " to write back.");
         }
@@ -185,6 +186,7 @@ public final class JdbcDealRepository extends JdbcRepository implements DealRepo
         deal.setCreatedAt(dateTime(rows, "created_at"));
         deal.setCompletedAt(dateTime(rows, "completed_at"));
         deal.setRated(flag(rows, "rated"));
+        deal.setReturnDueAt(dateTime(rows, "return_due_at"));
         return deal;
     }
 }
