@@ -15,6 +15,7 @@ import com.hkust.marketplace.models.UserRole;
 import com.hkust.marketplace.repository.jdbc.JdbcDealRepository;
 import com.hkust.marketplace.repository.jdbc.JdbcUserRepository;
 import com.hkust.marketplace.services.ServiceResult;
+import com.hkust.marketplace.utils.SessionManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -45,7 +46,8 @@ class BuyerTradeTest {
         database = TestDatabase.open();
         context = AppContext.wire(database);
         JdbcUserRepository users = new JdbcUserRepository(database);
-        users.insert(new User("admin", "Administrator", "admin123", UserRole.ADMIN));
+        users.insert(new User("admin", "Administrator", "Admin123", UserRole.ADMIN));
+        SessionManager.login(users.findByUsername("admin").orElseThrow());
         seller = new User("charlie", "Charlie Lee", "password1", UserRole.SELLER);
         users.insert(seller);
         buyer = new User("alice", "Alice Chan", "password1", UserRole.BUYER);
@@ -56,6 +58,7 @@ class BuyerTradeTest {
 
     @AfterEach
     void closeDatabase() {
+        SessionManager.logout();
         context.stop();
     }
 
