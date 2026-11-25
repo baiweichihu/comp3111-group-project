@@ -1,0 +1,124 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[a4paper,left=2.2cm,right=2.2cm,top=1.9cm,bottom=1.7cm,headheight=17pt,headsep=8pt,footskip=0.8cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Pagella}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{Latin Modern Mono}[Scale=0.88]
+\usepackage{xcolor}
+\definecolor{hkblue}{HTML}{003974}
+\definecolor{hkgold}{HTML}{A68137}
+\definecolor{hkdeepgold}{HTML}{7A5C22}
+\definecolor{graytxt}{HTML}{565656}
+\definecolor{lightrule}{HTML}{D9D6D1}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{colorlinks=true,linkcolor=hkblue,urlcolor=hkblue,
+  pdftitle={COMP 3111 Group 49 - Minutes of the 3rd Project Scrum Meeting},
+  pdfauthor={LI Linfeng, ZHANG Jingren, TSUI Wai Kin},
+  pdfsubject={COMP 3111 Activity 2 - Meeting Minutes}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{5pt}
+\setlist[enumerate,1]{label=\thesection.\arabic*.,leftmargin=1.55em,itemsep=2pt,topsep=3pt,parsep=0pt}
+\setlist[enumerate,2]{label=(\roman*),leftmargin=1.5em,itemsep=1.5pt,topsep=2pt,parsep=0pt}
+
+\titleformat{\section}
+  {\normalfont\sffamily\large\bfseries\color{hkblue}}{\thesection.}{0.5em}{}
+  [{\vspace{-0.42em}\color{hkgold}\rule{\textwidth}{0.7pt}}]
+\titlespacing*{\section}{0pt}{10pt}{6.5pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{lightrule}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\sffamily\footnotesize\color{graytxt}Group 49}
+\fancyhead[R]{\sffamily\footnotesize\color{graytxt}\thepage/\pageref{lastpage}}
+
+\newcommand{\info}[2]{\noindent
+  \begin{tabularx}{\textwidth}{@{}>{\sffamily\bfseries}p{1.85cm}X@{}}
+    #1 & #2
+  \end{tabularx}\par\vspace{0.5pt}}
+
+\newcommand{\thead}[1]{{\sffamily\bfseries\footnotesize\color{hkblue}#1}}
+
+\begin{document}
+
+\thispagestyle{empty}
+
+\begin{flushleft}
+{\sffamily\footnotesize\color{graytxt}Group 49\quad\textperiodcentered\quad HKUST Marketplace}\par
+\vspace{7pt}
+{\sffamily\normalsize COMP 3111: Introduction to Software Engineering\par}
+\vspace{1pt}
+{\sffamily\Large\bfseries\color{hkblue} Minutes of the 3rd Project Scrum Meeting\par}
+\vspace{1pt}
+{\sffamily\large\color{hkdeepgold} HKUST Marketplace\par}
+\vspace{4pt}
+{\color{hkgold}\rule{\textwidth}{1pt}}
+\end{flushleft}
+
+\vspace{4pt}
+
+\info{Date:}{November 25, 2026}
+\info{Time:}{6:00 p.m.}
+\info{Place:}{LG1 Canteen II}
+\info{Attending:}{LI Linfeng, ZHANG Jingren, TSUI Wai Kin}
+\info{Absent:}{None}
+\info{Recorder:}{LI Linfeng}
+
+\section{Report on progress during the past week}
+
+\noindent
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm} X >{\raggedleft\arraybackslash}p{1.9cm}@{}}
+\toprule
+\thead{Name} & \thead{Tasks worked on in the past week} & \thead{Total hours}\\
+\midrule
+\rule{0pt}{2.1ex}LI Linfeng & Finished the remaining Admin screens: the all-deals record, the report queue, the notification board, the seller ratings and the administrator's own profile; added the session check that every administrator write now passes before it runs; seeded the demo data with trades, ratings, reports and one sample photo per listing; moved the remaining screen judgements into the services and routed every dialog through \texttt{DialogService}; added the tests that cover the admin branches the earlier run left uncovered, and recorded 197 cases passing with 76.0\% branch coverage; wrote the JavaDoc of the admin screens, the written statement of the password rules, the Activity 2 evidence and the minutes of the first two meetings; fixed three defects, namely a profile save that accepted the current password as the new one, a dialog that could not scroll a long body, and a price that parsed as a number but was not an amount & \rule{0pt}{2.1ex}36\\
+\rule{0pt}{2.1ex}ZHANG Jingren & Implemented the buyer portal: browsing with the category, type, condition, price and keyword filters and the three sort orders, the listing detail screen, My Deals, the deal history, the notification board and the buyer's own profile; added \texttt{TradeService} for the offer, the borrow request, the claim, the withdrawal, the counter, the completion, the return and the rating, and \texttt{ChatService} for the thread kept per buyer and per listing; raised the schema to version 3 with the chat tables and a borrow window stored to the second; added the six buyer cases in \texttt{BuyerTradeTest}; took the buyer screenshots; fixed the defects the demonstration found, namely an unvalidated price, history date range and borrow times, and a photo that changed the size of the card that holds it & \\
+\rule{0pt}{2.1ex}TSUI Wai Kin & --- & \rule{0pt}{2.1ex}---\\
+\bottomrule
+\end{tabularx}
+
+\section{Discussion of impediments and resolution}
+
+\begin{enumerate}
+  \item LI Linfeng demonstrated the Admin portal on the SQLite data layer: the pending queue with approve and reject, the takedown with its reason, the deactivation of an account, the report queue and the hiding of a review. Every refusal was shown with the message the screen produces.
+  \item ZHANG Jingren demonstrated the Buyer portal along one flow: browse, listing detail, offer, My Deals, mark complete, rate the seller, and the deal history afterwards; the chat thread and the search inside it were shown on the same listing. The run exposed four defects, all fixed on the same day: the price, the history date range and the borrow start and end were accepted without validation, and a listing photo changed the size of the card that holds it.
+  \item The team went through how the Seller part should be built. It reuses what is already in place rather than adding a layer: the listing service for creating, editing, approving and taking down a listing, the trade service for accepting, declining and countering a request, the chat service for the thread the seller shares with the buyer, and the same notification service the other two portals call. No new table and no new rule is needed for the seller screens.
+  \item The Seller portal is not in \texttt{main} yet, so a deal that both sides complete cannot be run end to end: the buyer can offer and the seller cannot answer. Until it is merged, the seller screenshots and the seller rows of the backlog stay open. Resolution: the Seller part is written on the services above in the time that is left.
+  \item The submission is due on 26 November 2026 at 23:59, one day after this meeting. The four documentation items are merged into one PDF, and the screenshots are taken once, after the portals run, rather than task by task.
+\end{enumerate}
+
+\needspace{6\baselineskip}
+
+\section{Goals for the coming week}
+
+This was the last meeting. The goals below are what has to be finished before the submission, and each member reports in the group chat.
+
+\noindent
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm} X@{}}
+\toprule
+\thead{Name} & \thead{Tasks that will be worked on in the coming week}\\
+\midrule
+LI Linfeng & Bring the documentation part together: the meeting minutes, the Gantt chart, the Sprint 2 backlog with its burn-down chart and the representative commit log, in one PDF; then run the final checks on the build that is zipped\\
+ZHANG Jingren & Finish the buyer part: re-take the buyer screenshots once the fixes are merged, and check every buyer flow of the brief once more\\
+TSUI Wai Kin & Implement as much of the Seller portal as the remaining time allows and merge it, so the seller screens can be shown with the other two portals\\
+\bottomrule
+\end{tabularx}
+
+\section{Meeting adjournment and next meeting}
+
+The meeting was adjourned at LG1 Canteen II. This was the last meeting of the team: no further meeting is scheduled, and the remaining work is coordinated in the group chat until the submission on 26 November 2026, 23:59.
+
+\label{lastpage}
+
+\end{document}
