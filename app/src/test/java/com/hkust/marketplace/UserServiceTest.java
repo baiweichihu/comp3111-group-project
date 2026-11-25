@@ -147,6 +147,18 @@ class UserServiceTest {
                 "the password it replaced stops working");
     }
 
+    @Test
+    @DisplayName("A buyer updates their own profile without an administrator session")
+    void updateOwnProfile_letsTheSignedInBuyerEditTheirOwnAccount() {
+        SessionManager.login(users.findByUsername(BUYER).orElseThrow());
+
+        ServiceResult result = context.userService()
+                .updateOwnProfile(BUYER, null, "Alice Wong", null, null);
+
+        assertTrue(result.isSuccess(), result.getMessage());
+        assertEquals("Alice Wong", users.findByUsername(BUYER).orElseThrow().getFullName());
+    }
+
     /* 3.4.3 / 3.4.8 The name is corrected through the same rule as any other edit; nothing else
      * moves, and the account is told (BR-3, BR-26). */
     @Test

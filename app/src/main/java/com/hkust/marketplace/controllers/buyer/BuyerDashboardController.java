@@ -37,12 +37,14 @@ import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.DateCell;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -54,6 +56,7 @@ import javafx.scene.layout.VBox;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -148,13 +151,15 @@ public class BuyerDashboardController {
         condition.getItems().addAll(ReferenceData.CONDITIONS);
         condition.getSelectionModel().selectFirst();
         TextField minPrice = new TextField();
-        minPrice.setPromptText("Min price");
+        minPrice.setPromptText("Min");
         minPrice.setPrefWidth(90);
         TextField maxPrice = new TextField();
-        maxPrice.setPromptText("Max price");
+        maxPrice.setPromptText("Max");
         maxPrice.setPrefWidth(90);
+        acceptAmount(minPrice);
+        acceptAmount(maxPrice);
         TextField search = new TextField();
-        search.setPromptText("Search title or keyword");
+        search.setPromptText("Title or keyword");
         search.setPrefWidth(200);
         ComboBox<String> sort = new ComboBox<>(FXCollections.observableArrayList(
                 "Newest", "Price: low to high", "Price: high to low"));
@@ -175,7 +180,8 @@ public class BuyerDashboardController {
         root.getChildren().addAll(new HBox(10,
                 new Label("Category"), category, new Label("Type"), type,
                 new Label("Condition"), condition),
-                new HBox(10, new Label("Price"), minPrice, maxPrice, search, new Label("Sort"), sort, apply),
+                new HBox(10, new Label("Price"), minPrice, maxPrice,
+                        new Label("Search"), search, new Label("Sort"), sort, apply),
                 error, grid);
         show(root);
         refresh.run();
@@ -185,11 +191,15 @@ public class BuyerDashboardController {
                             String minText, String maxText, String keyword, String sort) {
         grid.getChildren().clear();
         error.setText("");
-        Double min = parsePrice(minText);
-        Double max = parsePrice(maxText);
+        Double min = parseAmount(minText);
+        Double max = parseAmount(maxText);
         if ((minText != null && !minText.isBlank() && min == null)
                 || (maxText != null && !maxText.isBlank() && max == null)) {
-            error.setText("Price filters must be numbers.");
+            error.setText("Price must be a number greater than or equal to 0.");
+            return;
+        }
+        if (min != null && max != null && min > max) {
+            error.setText("Min price must be less than or equal to max price.");
             return;
         }
         List<Listing> rows = new ArrayList<>();
@@ -204,11 +214,13 @@ public class BuyerDashboardController {
             if (!"All conditions".equals(condition) && !condition.equals(listing.getCondition())) {
                 continue;
             }
-            if (min != null && (listing.getPrice() == null || listing.getPrice() < min)) {
-                continue;
-            }
-            if (max != null && (listing.getPrice() == null || listing.getPrice() > max)) {
-                continue;
+            if (listing.getType() == ListingType.SELL && listing.getPrice() != null) {
+                if (min != null && listing.getPrice() < min) {
+                    continue;
+                }
+                if (max != null && listing.getPrice() > max) {
+                    continue;
+                }
             }
             if (!needle.isEmpty() && !contains(listing.getTitle(), needle)
                     && !contains(listing.getDescription(), needle)) {
@@ -237,7 +249,7 @@ public class BuyerDashboardController {
         card.getStyleClass().add("card");
         card.setPrefWidth(260);
         card.setPadding(new Insets(12));
-        card.getChildren().add(thumbnail(listing, 230, 120));
+        card.getChildren().add(thumbnail(listing));
         Label title = new Label(listing.getTitle());
         title.setStyle("-fx-font-weight: bold; -fx-font-size: 15px;");
         title.setWrapText(true);
@@ -277,14 +289,14 @@ public class BuyerDashboardController {
 
         HBox photos = new HBox(8);
         if (listing.getPhotoPaths() == null || listing.getPhotoPaths().isEmpty()) {
-            photos.getChildren().add(thumbnail(listing, 160, 120));
+            photos.getChildren().add(thumbnail(listing));
         } else {
             int shown = 0;
             for (String path : listing.getPhotoPaths()) {
                 if (shown == 6) {
                     break;
                 }
-                photos.getChildren().add(photo(path, 160, 120));
+                photos.getChildren().add(photo(path));
                 shown++;
             }
         }
@@ -362,8 +374,12 @@ public class BuyerDashboardController {
         dialog.setTitle("Make an offer");
         dialog.setHeaderText(listing.getTitle());
         dialog.setContentText("Your price (HK$):");
+        acceptAmount(dialog.getEditor());
         dialog.showAndWait().ifPresent(text -> {
-            Double price = parsePrice(text);
+            Double price = parseAmount(text);
+            if (price != null && price == 0) {
+                price = null;
+            }
             if (price == null) {
                 alert(Alert.AlertType.WARNING, "Enter a price greater than zero.");
                 return;
@@ -385,9 +401,12 @@ public class BuyerDashboardController {
         TextField startTime = new TextField(LocalTime.now().format(CLOCK));
         DatePicker endDate = new DatePicker(LocalDate.now());
         TextField endTime = new TextField(LocalTime.now().plusSeconds(5).format(CLOCK));
+        keepDateOrder(startDate, endDate, "Start", "End");
+        acceptClock(startTime);
+        acceptClock(endTime);
         VBox form = new VBox(8,
-                new Label("Start date"), startDate, new Label("Start time (HH:mm:ss)"), startTime,
-                new Label("End date"), endDate, new Label("End time (HH:mm:ss)"), endTime,
+                new Label("Start date"), startDate, new Label("Start time (HH:MM:SS)"), startTime,
+                new Label("End date"), endDate, new Label("End time (HH:MM:SS)"), endTime,
                 muted("The shortest borrow is 5 seconds."));
         Alert dialog = new Alert(Alert.AlertType.CONFIRMATION);
         dialog.setTitle("Borrow request");
@@ -397,10 +416,26 @@ public class BuyerDashboardController {
             if (button != javafx.scene.control.ButtonType.OK) {
                 return;
             }
+            if (startDate.getValue() == null || endDate.getValue() == null) {
+                alert(Alert.AlertType.WARNING, "Choose a start date and an end date.");
+                return;
+            }
+            if (!isExactClock(startTime.getText()) || !isExactClock(endTime.getText())) {
+                alert(Alert.AlertType.WARNING, "Enter the start and end time as HH:MM:SS.");
+                return;
+            }
             LocalDateTime start = combine(startDate.getValue(), startTime.getText());
             LocalDateTime end = combine(endDate.getValue(), endTime.getText());
             if (start == null || end == null) {
-                alert(Alert.AlertType.WARNING, "Enter the start and end as a date and HH:mm:ss.");
+                alert(Alert.AlertType.WARNING, "Enter the start and end time as HH:MM:SS.");
+                return;
+            }
+            if (!end.isAfter(start)) {
+                alert(Alert.AlertType.WARNING, "The end must be after the start.");
+                return;
+            }
+            if (Duration.between(start, end).compareTo(TradeService.MINIMUM_BORROW) < 0) {
+                alert(Alert.AlertType.WARNING, "The borrow must last at least 5 seconds.");
                 return;
             }
             User me = SessionManager.getCurrentUser();
@@ -572,6 +607,7 @@ public class BuyerDashboardController {
         from.setPromptText("From");
         DatePicker to = new DatePicker();
         to.setPromptText("To");
+        keepDateOrder(from, to, "From", "To");
         ComboBox<String> category = new ComboBox<>(FXCollections.observableArrayList("All categories"));
         category.getItems().addAll(ReferenceData.CATEGORIES);
         category.getSelectionModel().selectFirst();
@@ -594,6 +630,10 @@ public class BuyerDashboardController {
         User me = SessionManager.getCurrentUser();
         if (me == null) {
             rows.getChildren().add(muted("Sign in to see your history."));
+            return;
+        }
+        if (from != null && to != null && from.isAfter(to)) {
+            rows.getChildren().add(muted("From must be on or before To."));
             return;
         }
         String needle = keyword == null ? "" : keyword.trim().toLowerCase();
@@ -809,31 +849,36 @@ public class BuyerDashboardController {
         return label;
     }
 
-    private Node thumbnail(Listing listing, double width, double height) {
+    private Node thumbnail(Listing listing) {
         if (listing.getPhotoPaths() != null && !listing.getPhotoPaths().isEmpty()) {
-            return photo(listing.getPhotoPaths().get(0), width, height);
+            return photo(listing.getPhotoPaths().get(0));
         }
-        return emptyPhoto(width, height);
+        return emptyPhoto();
     }
 
-    private Node photo(String relative, double width, double height) {
+    /** Same frame as the admin thumbnail: one width, the picture keeps its own ratio. */
+    private Node photo(String relative) {
         try {
             Path path = PhotoStore.resolve(relative);
             if (path != null && Files.exists(path)) {
-                ImageView view = new ImageView(new Image(path.toUri().toString(), width, height, true, true, true));
-                view.setFitWidth(width);
-                view.setFitHeight(height);
-                return view;
+                Image image = new Image(path.toUri().toString());
+                if (!image.isError()) {
+                    ImageView view = new ImageView(image);
+                    view.setFitWidth(120);
+                    view.setPreserveRatio(true);
+                    view.setSmooth(true);
+                    return view;
+                }
             }
         } catch (RuntimeException ignored) {
             // A missing or unreadable file is shown as an empty frame.
         }
-        return emptyPhoto(width, height);
+        return emptyPhoto();
     }
 
-    private static Label emptyPhoto(double width, double height) {
+    private static Label emptyPhoto() {
         Label label = new Label("No photo");
-        label.setMinSize(width, height);
+        label.setMinSize(120, 90);
         label.setAlignment(Pos.CENTER);
         label.setStyle("-fx-background-color: #e8eaf0; -fx-text-fill: #9aa0b0;");
         return label;
@@ -859,13 +904,79 @@ public class BuyerDashboardController {
         return value != null && value.toLowerCase().contains(needle);
     }
 
-    private static Double parsePrice(String text) {
-        if (text == null || text.isBlank()) {
+    /** A price being typed stops at five digits before the decimal point. */
+    private static void acceptAmount(TextField field) {
+        field.setTextFormatter(new TextFormatter<>(change -> {
+            String next = change.getControlNewText();
+            if (next.isEmpty() || !next.matches("\\d*(\\.\\d*)?")) {
+                return change;
+            }
+            String whole = next.split("\\.", -1)[0];
+            return whole.length() <= 5 ? change : null;
+        }));
+    }
+
+    /** A clock box accepts only a prefix of HH:MM:SS, so letters and impossible times cannot be typed. */
+    private static void acceptClock(TextField field) {
+        field.setTextFormatter(new TextFormatter<>(change ->
+                isClockPrefix(change.getControlNewText()) ? change : null));
+    }
+
+    private static boolean isClockPrefix(String text) {
+        return text.isEmpty()
+                || text.matches("[0-2]")
+                || text.matches("(?:[01]\\d|2[0-3])")
+                || text.matches("(?:[01]\\d|2[0-3]):")
+                || text.matches("(?:[01]\\d|2[0-3]):[0-5]")
+                || text.matches("(?:[01]\\d|2[0-3]):[0-5]\\d")
+                || text.matches("(?:[01]\\d|2[0-3]):[0-5]\\d:")
+                || text.matches("(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]")
+                || text.matches("(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d");
+    }
+
+    private static boolean isExactClock(String text) {
+        return text != null && text.matches("(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d");
+    }
+
+    private static void keepDateOrder(DatePicker start, DatePicker end, String startName, String endName) {
+        start.setDayCellFactory(picker -> new DateCell() {
+            @Override
+            public void updateItem(LocalDate date, boolean empty) {
+                super.updateItem(date, empty);
+                setDisable(!empty && end.getValue() != null && date.isAfter(end.getValue()));
+            }
+        });
+        end.setDayCellFactory(picker -> new DateCell() {
+            @Override
+            public void updateItem(LocalDate date, boolean empty) {
+                super.updateItem(date, empty);
+                setDisable(!empty && start.getValue() != null && date.isBefore(start.getValue()));
+            }
+        });
+        start.valueProperty().addListener((obs, previous, value) -> {
+            if (value != null && end.getValue() != null && value.isAfter(end.getValue())) {
+                start.setValue(previous);
+                alert(Alert.AlertType.WARNING, startName + " must be on or before " + endName + ".");
+            }
+        });
+        end.valueProperty().addListener((obs, previous, value) -> {
+            if (value != null && start.getValue() != null && value.isBefore(start.getValue())) {
+                end.setValue(previous);
+                alert(Alert.AlertType.WARNING, endName + " must be on or after " + startName + ".");
+            }
+        });
+    }
+
+    private static Double parseAmount(String text) {
+        if (text == null || text.isBlank() || !text.trim().matches("\\d+(\\.\\d+)?")) {
             return null;
         }
         try {
             double value = Double.parseDouble(text.trim());
-            return value > 0 ? value : null;
+            if (Double.isNaN(value) || Double.isInfinite(value) || value < 0) {
+                return null;
+            }
+            return value;
         } catch (NumberFormatException ex) {
             return null;
         }
@@ -875,16 +986,14 @@ public class BuyerDashboardController {
         if (date == null || timeText == null || timeText.isBlank()) {
             return null;
         }
+        if (!isExactClock(timeText.trim())) {
+            return null;
+        }
         try {
             LocalTime time = LocalTime.parse(timeText.trim(), CLOCK);
             return LocalDateTime.of(date, time);
         } catch (DateTimeParseException ex) {
-            try {
-                LocalTime time = LocalTime.parse(timeText.trim(), DateTimeFormatter.ofPattern("HH:mm"));
-                return LocalDateTime.of(date, time);
-            } catch (DateTimeParseException again) {
-                return null;
-            }
+            return null;
         }
     }
 
