@@ -33,6 +33,10 @@ public class Offer {
     private ListingType kind;
     private Double price;
     private LocalDate beganBorrowDate;
+    /** Precise start of a borrow request. A calendar date cannot express the 5-second minimum. */
+    private LocalDateTime borrowStartAt;
+    /** Precise end of a borrow request. */
+    private LocalDateTime borrowEndAt;
     private LocalDateTime createdAt;
     private OfferStatus status;
 
@@ -71,6 +75,12 @@ public class Offer {
 
     public LocalDate getBeganBorrowDate() { return beganBorrowDate; }
     public void setBeganBorrowDate(LocalDate beganBorrowDate) { this.beganBorrowDate = beganBorrowDate; }
+
+    public LocalDateTime getBorrowStartAt() { return borrowStartAt; }
+    public void setBorrowStartAt(LocalDateTime borrowStartAt) { this.borrowStartAt = borrowStartAt; }
+
+    public LocalDateTime getBorrowEndAt() { return borrowEndAt; }
+    public void setBorrowEndAt(LocalDateTime borrowEndAt) { this.borrowEndAt = borrowEndAt; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

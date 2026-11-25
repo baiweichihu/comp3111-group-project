@@ -72,4 +72,17 @@ public interface ListingRepository {
 
     /** Adds one to the view counter of a listing (1.2.9). */
     void incrementViewCount(String id);
+
+    /**
+     * Changes a listing's status only while it still holds the expected one.
+     *
+     * <p>Two buyers can try to claim the same giveaway at once. The update itself is the check:
+     * the second writer matches no row, so only the first claim is kept.
+     *
+     * @param listingId the listing
+     * @param expected  the status the row must still have
+     * @param next      the status to store
+     * @return true when this call changed the row
+     */
+    boolean changeStatusIf(String listingId, ListingStatus expected, ListingStatus next);
 }

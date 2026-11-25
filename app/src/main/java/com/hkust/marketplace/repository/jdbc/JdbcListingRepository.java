@@ -176,6 +176,15 @@ public final class JdbcListingRepository extends JdbcRepository implements Listi
         update("UPDATE listings SET view_count = view_count + 1 WHERE id = ?", id);
     }
 
+    @Override
+    public boolean changeStatusIf(String listingId, ListingStatus expected, ListingStatus next) {
+        if (listingId == null || expected == null || next == null) {
+            return false;
+        }
+        return update("UPDATE listings SET status = ? WHERE id = ? AND status = ?",
+                name(next), listingId, name(expected)) == 1;
+    }
+
     /* Replacing the photos wholesale rather than working out what moved: there are at most six of
      * them (2.1.1), and the reordering an edit can produce is not worth a diff to compute. */
     private void writePhotos(Listing listing) {

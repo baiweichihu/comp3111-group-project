@@ -23,14 +23,16 @@ import java.util.Optional;
 public final class JdbcOfferRepository extends JdbcRepository implements OfferRepository {
 
     private static final String COLUMNS = "id, listing_id, listing_title, buyer_id, buyer_username, "
-            + "seller_id, seller_username, kind, price, began_borrow_date, created_at, status";
+            + "seller_id, seller_username, kind, price, began_borrow_date, borrow_start_at, "
+            + "borrow_end_at, created_at, status";
 
     private static final String INSERT = "INSERT INTO offers (" + COLUMNS + ") VALUES (?, ?, ?, ?, "
-            + "?, ?, ?, ?, ?, ?, ?, ?)";
+            + "?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
     private static final String UPDATE = "UPDATE offers SET listing_id = ?, listing_title = ?, "
             + "buyer_id = ?, buyer_username = ?, seller_id = ?, seller_username = ?, kind = ?, "
-            + "price = ?, began_borrow_date = ?, created_at = ?, status = ? WHERE id = ?";
+            + "price = ?, began_borrow_date = ?, borrow_start_at = ?, borrow_end_at = ?, "
+            + "created_at = ?, status = ? WHERE id = ?";
 
     /**
      * @param database the open database
@@ -88,6 +90,7 @@ public final class JdbcOfferRepository extends JdbcRepository implements OfferRe
                     offer.getId(), offer.getListingId(), offer.getListingTitle(), offer.getBuyerId(),
                     offer.getBuyerUsername(), offer.getSellerId(), offer.getSellerUsername(),
                     name(offer.getKind()), offer.getPrice(), iso(offer.getBeganBorrowDate()),
+                    iso(offer.getBorrowStartAt()), iso(offer.getBorrowEndAt()),
                     iso(offer.getCreatedAt()), name(offer.getStatus()));
         });
     }
@@ -101,6 +104,7 @@ public final class JdbcOfferRepository extends JdbcRepository implements OfferRe
                 offer.getListingId(), offer.getListingTitle(), offer.getBuyerId(),
                 offer.getBuyerUsername(), offer.getSellerId(), offer.getSellerUsername(),
                 name(offer.getKind()), offer.getPrice(), iso(offer.getBeganBorrowDate()),
+                iso(offer.getBorrowStartAt()), iso(offer.getBorrowEndAt()),
                 iso(offer.getCreatedAt()), name(offer.getStatus()), offer.getId());
         if (touched == 0) {
             throw new DataAccessException("No offer with id " + offer.getId() + " to write back.");
@@ -127,6 +131,8 @@ public final class JdbcOfferRepository extends JdbcRepository implements OfferRe
         offer.setKind(enumValue(ListingType.class, rows, "kind"));
         offer.setPrice(number(rows, "price"));
         offer.setBeganBorrowDate(date(rows, "began_borrow_date"));
+        offer.setBorrowStartAt(dateTime(rows, "borrow_start_at"));
+        offer.setBorrowEndAt(dateTime(rows, "borrow_end_at"));
         offer.setCreatedAt(dateTime(rows, "created_at"));
         offer.setStatus(enumValue(OfferStatus.class, rows, "status"));
         return offer;
