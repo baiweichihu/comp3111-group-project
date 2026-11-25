@@ -249,7 +249,7 @@ public class BuyerDashboardController {
         card.getStyleClass().add("card");
         card.setPrefWidth(260);
         card.setPadding(new Insets(12));
-        card.getChildren().add(thumbnail(listing));
+        card.getChildren().add(thumbnail(listing, 230, 120));
         Label title = new Label(listing.getTitle());
         title.setStyle("-fx-font-weight: bold; -fx-font-size: 15px;");
         title.setWrapText(true);
@@ -289,14 +289,14 @@ public class BuyerDashboardController {
 
         HBox photos = new HBox(8);
         if (listing.getPhotoPaths() == null || listing.getPhotoPaths().isEmpty()) {
-            photos.getChildren().add(thumbnail(listing));
+            photos.getChildren().add(thumbnail(listing, 160, 120));
         } else {
             int shown = 0;
             for (String path : listing.getPhotoPaths()) {
                 if (shown == 6) {
                     break;
                 }
-                photos.getChildren().add(photo(path));
+                photos.getChildren().add(photo(path, 160, 120));
                 shown++;
             }
         }
@@ -849,36 +849,44 @@ public class BuyerDashboardController {
         return label;
     }
 
-    private Node thumbnail(Listing listing) {
+    private Node thumbnail(Listing listing, double width, double height) {
         if (listing.getPhotoPaths() != null && !listing.getPhotoPaths().isEmpty()) {
-            return photo(listing.getPhotoPaths().get(0));
+            return photo(listing.getPhotoPaths().get(0), width, height);
         }
-        return emptyPhoto();
+        return emptyPhoto(width, height);
     }
 
-    /** Same frame as the admin thumbnail: one width, the picture keeps its own ratio. */
-    private Node photo(String relative) {
+    /** Every photo sits in the same frame. The picture keeps its ratio inside that frame. */
+    private Node photo(String relative, double width, double height) {
+        StackPane frame = new StackPane();
+        frame.setMinSize(width, height);
+        frame.setPrefSize(width, height);
+        frame.setMaxSize(width, height);
+        frame.setStyle("-fx-background-color: #e8eaf0;");
         try {
             Path path = PhotoStore.resolve(relative);
             if (path != null && Files.exists(path)) {
                 Image image = new Image(path.toUri().toString());
                 if (!image.isError()) {
                     ImageView view = new ImageView(image);
-                    view.setFitWidth(120);
+                    view.setFitWidth(width);
+                    view.setFitHeight(height);
                     view.setPreserveRatio(true);
                     view.setSmooth(true);
-                    return view;
+                    frame.getChildren().add(view);
+                    return frame;
                 }
             }
         } catch (RuntimeException ignored) {
             // A missing or unreadable file is shown as an empty frame.
         }
-        return emptyPhoto();
+        frame.getChildren().add(emptyPhoto(width, height));
+        return frame;
     }
 
-    private static Label emptyPhoto() {
+    private static Label emptyPhoto(double width, double height) {
         Label label = new Label("No photo");
-        label.setMinSize(120, 90);
+        label.setMinSize(width, height);
         label.setAlignment(Pos.CENTER);
         label.setStyle("-fx-background-color: #e8eaf0; -fx-text-fill: #9aa0b0;");
         return label;
