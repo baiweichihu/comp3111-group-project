@@ -129,13 +129,13 @@ All four artefacts must stay consistent with each other: activity names in the G
 
 ### Meetings
 
-Three weekly meetings, one per working week. Markdown drafts of the minutes are kept locally in `minutes/` and are git-ignored; what enters the submission is the exported PDF, laid out after the course template.
+Three meetings during the sprint. Markdown drafts of the minutes are kept locally in `minutes/` and are git-ignored; what enters the submission is the exported PDF, laid out after the course template.
 
 | Meeting | Date | Focus | Output |
 |---|---|---|---|
 | 1 | Wed 28 Oct | Requirements walk-through, sprint and backlog fixed, test and git setup agreed | Backlog with owners and estimates, division of work |
-| 2 | Wed 4 Nov | Progress, blockers, burn-down update, UI and data-model alignment | Updated backlog status, first commit-log screenshots |
-| 3 | Wed 11 Nov | End-to-end run, tests and coverage, documentation assembly | Working demo, test and coverage reports, submission plan |
+| 2 | Sun 8 Nov | Progress, blockers, burn-down update, UI and data-model alignment | Updated backlog status, first commit-log screenshots |
+| 3 | Wed 25 Nov | Demonstration of the admin and buyer portals, the defects found, the design of the seller part and the submission plan | Fixed buyer defects, seller design, plan for the last day |
 
 ### Status
 
@@ -157,8 +157,8 @@ activity2/
 │   ├── meeting-01/                ← 2026-10-28, the sprint kick-off
 │   │   ├── 2026-10-28-meeting-01.tex
 │   │   └── 2026-10-28-meeting-01.pdf
-│   ├── meeting-02/                ← week 2 (placeholder until the minutes exist)
-│   └── meeting-03/                ← week 3 (placeholder until the minutes exist)
+│   ├── meeting-02/                ← 2026-11-08, the mid-sprint review
+│   └── meeting-03/                ← 2026-11-25, the last meeting before the submission
 ├── plan/                          ← plain-text input for the two charts
 │   └── backlog.csv
 ├── evidence/                      ← screenshots, exported CSV, test report, coverage, JavaDoc
@@ -294,13 +294,13 @@ evidence/
 
 ### 会议
 
-每周一次，共三次。纪要草稿以 markdown 保存在 `minutes/`，并已加入 `.gitignore`；最终提交的是按课程模板导出的 PDF。
+共三次。纪要草稿以 markdown 保存在 `minutes/`，并已加入 `.gitignore`；最终提交的是按课程模板导出的 PDF。
 
 | 会议 | 日期 | 主题 | 产出 |
 |---|---|---|---|
 | 1 | 10 月 28 日（周三） | 过需求、定 Sprint 与 backlog、定测试与 Git 基建 | 带负责人与估算的 backlog、分工表 |
-| 2 | 11 月 4 日（周三） | 进度与阻塞、更新燃尽图、统一界面与数据模型 | 更新后的 backlog 状态、第一批 commit log 截图 |
-| 3 | 11 月 11 日（周三） | 端到端跑通、测试与覆盖率、文档整合 | 可演示的完整流程、测试与覆盖率报告、提交计划 |
+| 2 | 11 月 8 日（周日） | 进度与阻塞、更新燃尽图、统一界面与数据模型 | 更新后的 backlog 状态、第一批 commit log 截图 |
+| 3 | 11 月 25 日（周三） | admin 与 buyer 两个门户的演示、演示中发现的缺陷、seller 部分的实现方案与提交计划 | 修好的 buyer 缺陷、seller 实现方案、最后一天的安排 |
 
 ### 状态
 
@@ -322,8 +322,8 @@ activity2/
 │   ├── meeting-01/                ← 2026-10-28，Sprint 启动会
 │   │   ├── 2026-10-28-meeting-01.tex
 │   │   └── 2026-10-28-meeting-01.pdf
-│   ├── meeting-02/                ← 第二周（纪要未出，先占位）
-│   └── meeting-03/                ← 第三周（纪要未出，先占位）
+│   ├── meeting-02/                ← 2026-11-08，中期检查会
+│   └── meeting-03/                ← 2026-11-25，提交前的最后一次会议
 ├── plan/                          ← 两张图的纯文本输入
 │   └── backlog.csv
 ├── evidence/                      ← 截图、导出的 CSV、单测报告、覆盖率、JavaDoc
