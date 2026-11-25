@@ -139,9 +139,9 @@ Three meetings during the sprint. Markdown drafts of the minutes are kept locall
 
 ### Status
 
-Documentation part: in progress — the minutes, the backlog with its burn-down chart and the Gantt chart are assembled into the single PDF before submission. Their inputs are in `minutes/` and `plan/`.
+Documentation part: the three sets of minutes are in `minutes/`, laid out after the course template and compiled with `xelatex`. Before the submission they are merged with the backlog, its burn-down chart, the Gantt chart and the commit log into the single PDF; the two charts are still to be drawn from `plan/backlog.csv`.
 
-Source code part: implemented on top of SQLite, behind repositories and services, as the reply of 4 November requires. The admin portal is complete; the buyer and seller portals read the same services, and their remaining screens are still with their owners. `.\mvnw.cmd -o clean test` runs 15 test classes and 197 cases, all passing, and branch coverage over the packages that need no toolkit is 76.0%. The screenshots, the exported file and the three reports are in [`evidence/`](evidence/), described in section 2.
+Source code part: implemented on top of SQLite, behind repositories and services, as the reply of 4 November requires. The admin and buyer portals are complete; the seller portal is the remaining part. `.\mvnw.cmd -o test` runs 16 test classes and 204 cases, all passing. The branch coverage in [`evidence/`](evidence/) is the snapshot of 23 November — 76.0% over the packages that need no toolkit — and is regenerated before submission. The screenshots, the exported file and the three reports are in [`evidence/`](evidence/), described in section 2.
 
 ## Planned layout
 
@@ -304,9 +304,9 @@ evidence/
 
 ### 状态
 
-文档部分：进行中 —— 会议纪要、带燃尽图的 backlog 与甘特图在提交前整合为那一份 PDF，各自的输入分别在 `minutes/` 与 `plan/`。
+文档部分：三份会议纪要已齐，均在 `minutes/`，按课程模板排版、用 `xelatex` 编译。提交前与 backlog、燃尽图、甘特图和 commit log 合并为那一份 PDF；两张图仍要从 `plan/backlog.csv` 画出来。
 
-源码部分：已在 SQLite 之上、经 repository 与 service 分层实现，即 11 月 4 日答复的要求。管理员门户已完成；买家与卖家门户读同一批 service，其余页面仍由各自负责人在做。`.\mvnw.cmd -o clean test` 跑 15 个测试类、197 个用例，全绿；不需要 JavaFX toolkit 的那些包，分支覆盖为 76.0%。截图、导出的文件与三份报告都在 [`evidence/`](evidence/)，构成见第二节。
+源码部分：已在 SQLite 之上、经 repository 与 service 分层实现，即 11 月 4 日答复的要求。管理员与买家门户均已完成，卖家门户是剩余部分。`.\mvnw.cmd -o test` 跑 16 个测试类、204 个用例，全绿。`evidence/` 里的分支覆盖是 11 月 23 日的快照 —— 不需要 JavaFX toolkit 的那些包为 76.0% —— 提交前重生成。截图、导出的文件与三份报告都在 [`evidence/`](evidence/)，构成见第二节。
 
 ## 计划结构
 
