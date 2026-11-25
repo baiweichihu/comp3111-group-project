@@ -18,6 +18,7 @@ import com.hkust.marketplace.repository.OfferRepository;
 import com.hkust.marketplace.repository.UserRepository;
 import com.hkust.marketplace.utils.AdminGuard;
 import com.hkust.marketplace.utils.PasswordHasher;
+import com.hkust.marketplace.utils.SessionManager;
 import com.hkust.marketplace.validation.PasswordPolicy;
 import com.hkust.marketplace.validation.UserValidator;
 
@@ -284,7 +285,37 @@ public final class UserService {
                 return ServiceResult.refused("There is nothing to update.");
             }
         }
-        return editAccount(username, username, newFullName, newRawPassword, confirmPassword);
+        /* Editing someone else's account stays on editAccount, which only an administrator may
+         * call. This path is the signed-in user writing their own row, buyer or administrator. */
+        User signedIn = SessionManager.getCurrentUser();
+        if (signedIn == null || !account.getUsername().equals(signedIn.getUsername())) {
+            return ServiceResult.refused("Sign in to update your own profile.");
+        }
+        if (!SessionManager.refresh(users::findByUsername)) {
+            return ServiceResult.refused(AdminGuard.SESSION_ENDED);
+        }
+        Optional<String> nameFailure = UserValidator.validateFullName(newFullName);
+        if (nameFailure.isPresent()) {
+            return ServiceResult.refused(nameFailure.get());
+        }
+        if (passwordTyped) {
+            Optional<String> passwordFailure = PasswordPolicy.validate(newRawPassword);
+            if (passwordFailure.isPresent()) {
+                return ServiceResult.refused(passwordFailure.get());
+            }
+            if (!Objects.equals(newRawPassword, confirmPassword)) {
+                return ServiceResult.refused("Passwords do not match.");
+            }
+        }
+        account.setFullName(typedName);
+        if (passwordTyped) {
+            account.setRawPassword(newRawPassword);
+        }
+        users.update(account);
+        notifications.send(account.getUsername(), "Account updated",
+                account.getUsername() + " updated your account details.",
+                NotificationCategory.ACCOUNT, "account", account.getId());
+        return ServiceResult.ok();
     }
 
     // --- state ---------------------------------------------------------------------------------
