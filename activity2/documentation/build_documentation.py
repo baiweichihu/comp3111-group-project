@@ -36,6 +36,7 @@ BUILD = os.path.join(HERE, "_build")
 BACKLOG = os.path.join(ACT2, "plan", "backlog.csv")
 MINUTES = os.path.join(ACT2, "minutes")
 OUTPUT = os.path.join(ACT2, "Activity2_Documentation.pdf")
+COMMIT_LOG = os.path.join(ACT2, "evidence", "screenshots", "commits", "feat-buyer-portal-merged.png")
 JOB = "Activity2_Documentation"
 
 SPRINT_START = date(2026, 10, 28)
@@ -98,7 +99,7 @@ def render_gantt(rows, path):
     bar_height = [ends(row) for row in bars]
     order = sorted(range(len(bars)), key=lambda i: (bars[i]["start_date"], bars[i]["task_id"]))
 
-    figure, axes = plt.subplots(figsize=(10.0, 7.0))
+    figure, axes = plt.subplots(figsize=(10.0, max(7.0, 0.30 * len(bars) + 1.8)))
     span = (SUBMIT - SPRINT_START).days + 1
 
     for position, index in enumerate(order):
@@ -188,7 +189,7 @@ def render_burndown(rows, path):
     if len(estimated) < len(tasks(rows)):
         axes.annotate(
             f"{len(estimated)} of {len(tasks(rows))} rows carry an estimate; "
-            "the rest are those of the buyer and seller portals",
+            "the rest are those of the seller portal",
             xy=(0, -0.30), xycoords="axes fraction", fontsize=7.2, color=GREY)
 
     figure.tight_layout()
@@ -335,6 +336,7 @@ def main():
     burndown = os.path.join(BUILD, "burndown.pdf")
     render_gantt(rows, gantt)
     render_burndown(rows, burndown)
+    shutil.copyfile(COMMIT_LOG, os.path.join(BUILD, "commit-log.png"))
 
     pages = minutes_pages()
 
@@ -373,7 +375,11 @@ def main():
 
 \section{Representative Git commit log}
 
-\pending{The screenshots of the commit log are added before submission.}
+\begin{center}
+\includegraphics[width=\textwidth]{commit-log.png}\par
+\vspace{4pt}
+{\sffamily\small ZHANG Jingren}
+\end{center}
 """)
     body.append("\n\\end{document}\n")
 
