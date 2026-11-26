@@ -58,6 +58,7 @@ public class SellerDashboardController {
     @FXML private Button btnListings, btnCreate, btnRequests, btnStats, btnReviews, btnNotifications, btnProfile;
 
     private Button currentActiveBtn;
+    private Label unreadNotificationBadge;
     private String myListingsSort = "Newest";
 
     /** Used by a loader without a controller factory; the screen then says it is not connected. */
@@ -101,6 +102,16 @@ public class SellerDashboardController {
     public void initialize() {
         User user = SessionManager.getCurrentUser();
         if (user != null) welcomeLabel.setText("Hello, " + user.getFullName());
+        unreadNotificationBadge = new Label();
+        unreadNotificationBadge.setStyle("-fx-background-color: #e53935; -fx-text-fill: white;"
+                + "-fx-font-size: 10px; -fx-font-weight: bold; -fx-background-radius: 999;"
+                + "-fx-padding: 2 6 2 6; -fx-min-width: 20; -fx-alignment: center;");
+        unreadNotificationBadge.setVisible(false);
+        unreadNotificationBadge.setManaged(false);
+        btnNotifications.setGraphic(unreadNotificationBadge);
+        btnNotifications.setContentDisplay(ContentDisplay.RIGHT);
+        btnNotifications.setGraphicTextGap(8);
+        refreshNotificationBadge();
         currentActiveBtn = btnListings;
         if (listingService == null) {
             contentPane.getChildren().setAll(new Label(
@@ -115,6 +126,7 @@ public class SellerDashboardController {
         btn.getStyleClass().add("sidebar-btn-active");
         currentActiveBtn = btn;
         pageTitle.setText(title);
+        refreshNotificationBadge();
     }
 
     @FXML
@@ -920,30 +932,75 @@ public class SellerDashboardController {
     private void showNotifications() {
         setActive(btnNotifications, "Notifications");
         contentPane.getChildren().clear();
-        VBox root = new VBox(12);
+        ComboBox<String> categoryFilter =
+                new ComboBox<>(FXCollections.observableArrayList("All"));
+        for (NotificationCategory category : NotificationCategory.values()) {
+            categoryFilter.getItems().add(category.getLabel());
+        }
+        categoryFilter.getSelectionModel().selectFirst();
+
+        VBox notificationList = new VBox(8);
+        Runnable refresh = () -> fillNotifications(notificationList, categoryFilter.getValue());
+        categoryFilter.setOnAction(event -> refresh.run());
+        VBox root = new VBox(10, new HBox(10, new Label("Category"), categoryFilter), notificationList);
         root.setPadding(new Insets(4));
+        contentPane.getChildren().add(new ScrollPane(root));
+        refresh.run();
+
         User user = SessionManager.getCurrentUser();
-        List<Notification> notifs = notificationService
-                .forUser(user != null ? user.getUsername() : "");
-        if (notifs.isEmpty()) {
-            root.getChildren().add(new Label("No notifications."));
-        } else {
-            for (Notification n : notifs) {
-                VBox item = new VBox(4);
-                item.getStyleClass().add("notif-item");
-                Label t = new Label(n.getTitle());
-                t.setStyle("-fx-font-weight: bold;");
-                Label m = new Label(n.getMessage());
-                m.setWrapText(true);
-                m.setStyle("-fx-text-fill: #5a5a7a; -fx-font-size: 13px;");
-                Label meta = new Label(n.getCategoryLabel() + " · " +
-                        n.getTimestamp().format(DateTimeFormatter.ofPattern("dd MMM HH:mm")));
-                meta.setStyle("-fx-text-fill: #9aa0b0; -fx-font-size: 11px;");
-                item.getChildren().addAll(t, m, meta);
-                root.getChildren().add(item);
+        if (user != null && notificationService != null) {
+            notificationService.markAllRead(user.getUsername());
+            refreshNotificationBadge();
+        }
+    }
+
+    private void fillNotifications(VBox notificationList, String categoryLabel) {
+        notificationList.getChildren().clear();
+        User user = SessionManager.getCurrentUser();
+        if (user == null || notificationService == null) {
+            notificationList.getChildren().add(new Label("No notifications yet."));
+            return;
+        }
+        NotificationCategory category = null;
+        if (!"All".equals(categoryLabel)) {
+            for (NotificationCategory candidate : NotificationCategory.values()) {
+                if (candidate.getLabel().equals(categoryLabel)) {
+                    category = candidate;
+                    break;
+                }
             }
         }
-        contentPane.getChildren().add(new ScrollPane(root));
+        List<Notification> notifications = notificationService.forUser(user.getUsername(), category);
+        if (notifications.isEmpty()) {
+            notificationList.getChildren().add(new Label("No notifications in this category."));
+            return;
+        }
+        for (Notification notification : notifications) {
+            VBox item = new VBox(4);
+            item.getStyleClass().add("notif-item");
+            Label title = new Label(notification.getTitle());
+            title.setStyle("-fx-font-weight: bold;");
+            Label message = new Label(notification.getMessage());
+            message.setWrapText(true);
+            message.setStyle("-fx-text-fill: #5a5a7a; -fx-font-size: 13px;");
+            String timestamp = notification.getTimestamp() == null ? ""
+                    : notification.getTimestamp().format(DateTimeFormatter.ofPattern("dd MMM HH:mm"));
+            Label meta = new Label(notification.getCategoryLabel() + " · " + timestamp);
+            meta.setStyle("-fx-text-fill: #9aa0b0; -fx-font-size: 11px;");
+            item.getChildren().addAll(title, message, meta);
+            notificationList.getChildren().add(item);
+        }
+    }
+
+    private void refreshNotificationBadge() {
+        if (unreadNotificationBadge == null || notificationService == null) {
+            return;
+        }
+        User user = SessionManager.getCurrentUser();
+        int unreadCount = user == null ? 0 : notificationService.countUnread(user.getUsername());
+        unreadNotificationBadge.setText(unreadCount > 99 ? "99+" : Integer.toString(unreadCount));
+        unreadNotificationBadge.setVisible(unreadCount > 0);
+        unreadNotificationBadge.setManaged(unreadCount > 0);
     }
 
     @FXML
