@@ -91,12 +91,12 @@ This phase is a **single sprint**, running from 28 October 2026 to the submissio
 
 ### Backlog
 
-One backlog item per subtask of the project brief, **26 items for the brief's subtasks**, plus six rows for work that the brief does not list:
+One backlog item per subtask of the project brief, **27 items for the brief's subtasks**, plus six rows for work that the brief does not list:
 
 | Task | Subtasks | Items |
 |---|---|---|
 | Task 1 — Buyer Portal | 1.1 – 1.9 | 9 |
-| Task 2 — Seller Portal | 2.1 – 2.8 | 8 |
+| Task 2 — Seller Portal | 2.1 – 2.9 | 9 |
 | Task 3 — Admin Portal | 3.1 – 3.9 | 9 |
 | Not in the brief | `9.0` – `9.5` | 6 |
 
@@ -104,7 +104,7 @@ Each row carries: **ID** (`1.3`, `2.5`, …), task name, owner, estimate in hour
 
 The `9.x` rows count as backlog rows like any other, but are numbered outside the brief on purpose. `9.0` records the reply of 4 November, which required the in-memory store to be replaced by SQLite behind repositories and services: that requirement is not one of the brief's subtasks, so it takes no row of Task 1 to Task 3 and carries the number of the work item it belongs to in the task list instead. The other five are work the brief does not name but the submission needs — the access guard, the demo seed data, the sample photos with their notes, the controller slimming, and the evidence archive. `9.0` is described in [`docs/data-layer-implementation-record.md`](docs/data-layer-implementation-record.md).
 
-The **Sprint 2 backlog is those 32 rows** — 26 from the brief, 6 outside it — kept in [`plan/backlog.csv`](plan/backlog.csv) together with the owners, the estimates, the weekly remaining hours and the start and end dates. Both charts are drawn from that one file. All 26 brief subtasks have to be finished inside the sprint; the refactor was done on 4 and 5 November, at six hours.
+The **Sprint 2 backlog is those 33 rows** — 27 from the brief, 6 outside it — kept in [`plan/backlog.csv`](plan/backlog.csv) together with the owners, the estimates, the weekly remaining hours and the start and end dates. Both charts are drawn from that one file. All 26 brief subtasks have to be finished inside the sprint; the refactor was done on 4 and 5 November, at six hours.
 
 ### Burn-down chart
 
@@ -256,12 +256,12 @@ evidence/
 
 ### Backlog
 
-按项目 brief 的子任务拆，**brief 的子任务共 26 条**，另加六行 brief 未列的工作：
+按项目 brief 的子任务拆，**brief 的子任务共 27 条**，另加六行 brief 未列的工作：
 
 | 主任务 | 子任务 | 条数 |
 |---|---|---|
 | Task 1 —— 买家门户 | 1.1 – 1.9 | 9 |
-| Task 2 —— 卖家门户 | 2.1 – 2.8 | 8 |
+| Task 2 —— 卖家门户 | 2.1 – 2.9 | 9 |
 | Task 3 —— 管理员门户 | 3.1 – 3.9 | 9 |
 | brief 未列 | `9.0` – `9.5` | 6 |
 
@@ -269,7 +269,7 @@ evidence/
 
 `9.x` 这几行和其它行一样算 backlog 行，但有意编在 brief 编号之外。`9.0` 记的是 11 月 4 日的答复要求：把内存单例换成 SQLite，并加上 repository 与 service 分层。这一项不属于 brief 的子任务，因此不占用 Task 1 到 Task 3 的任何一行，改用它在任务台账中所属工作项的编号。其余五行是 brief 没有点名、但本次提交需要做的工作 —— 权限守卫、演示种子数据、样例照片与其说明、控制器瘦身、证据归档。`9.0` 的细节见 [`docs/data-layer-implementation-record.md`](docs/data-layer-implementation-record.md)。
 
-**Sprint 2 backlog 就是这 32 行** —— brief 的 26 条，加 brief 之外的 6 条 —— 连同负责人、估算、每周剩余工时与起止日期一起记在 [`plan/backlog.csv`](plan/backlog.csv)，两张图都从这一个文件生成。brief 的 26 条都必须在本次 Sprint 内完成；数据层重构已于 11 月 4 日至 5 日完成，用时 6 小时。
+**Sprint 2 backlog 就是这 33 行** —— brief 的 27 条，加 brief 之外的 6 条 —— 连同负责人、估算、每周剩余工时与起止日期一起记在 [`plan/backlog.csv`](plan/backlog.csv)，两张图都从这一个文件生成。brief 的 27 条都必须在本次 Sprint 内完成；数据层重构已于 11 月 4 日至 5 日完成，用时 6 小时。
 
 ### 燃尽图
 

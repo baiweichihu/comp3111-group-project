@@ -8,14 +8,15 @@ task_id,task,owner,estimate_hours,remaining_W1_2026-10-28_to_11-01,remaining_W2_
 1.7,Manage Own Profile,Jingren,2,2,0,0,0,2026-11-04,2026-11-04,1,Done
 1.8,Notification Board,Jingren,2,2,0,0,0,2026-11-05,2026-11-05,1,Done
 1.9,Deal History,Jingren,3,3,0,0,0,2026-11-05,2026-11-06,2,Done
-2.1,,,,,,,,,,,
-2.2,,,,,,,,,,,
-2.3,,,,,,,,,,,
-2.4,,,,,,,,,,,
-2.5,,,,,,,,,,,
-2.6,,,,,,,,,,,
-2.7,,,,,,,,,,,
-2.8,,,,,,,,,,,
+2.1,Seller Registration,Wai Kin,2,2,2,2,0,2026-11-26,2026-11-26,1,Done
+2.2,Seller Login,Wai Kin,2,2,2,2,0,2026-11-26,2026-11-26,1,Done
+2.3,Create Listings and Upload Photos,Wai Kin,6,6,6,6,0,2026-11-26,2026-11-26,1,Done
+2.4,Manage and Sort Own Listings,Wai Kin,4,4,4,4,0,2026-11-26,2026-11-26,1,Done
+2.5,Offer and Request Management with Chat,Wai Kin,7,7,7,7,0,2026-11-26,2026-11-26,1,Done
+2.6,Manage Own Profile,Wai Kin,3,3,3,3,0,2026-11-26,2026-11-26,1,Done
+2.7,Notification Board,Wai Kin,4,4,4,4,0,2026-11-26,2026-11-26,1,Done
+2.8,Live Seller Statistics,Wai Kin,2,2,2,2,0,2026-11-26,2026-11-26,1,Done
+2.9,Reviews and Feedback,Wai Kin,3,3,3,3,0,2026-11-26,2026-11-26,1,Done
 3.1,Admin Login,Linfeng,2,2,0,0,0,2026-11-02,2026-11-02,1,Done
 3.2,Listing Review and Approval,Linfeng,4,4,0,0,0,2026-11-03,2026-11-04,2,Done
 3.3,Manage Users,Linfeng,5,5,0,0,0,2026-11-04,2026-11-04,1,Done
