@@ -185,11 +185,16 @@ public class SellerDashboardController {
             return;
         }
 
-        List<Offer> requests = tradeService.openOffersForSeller(user.getId());
+        List<Offer> requests = new ArrayList<>();
+        for (Offer offer : tradeService.offersReceivedBySeller(user.getId())) {
+            if (offer.getStatus().isOpen() || offer.getStatus() == OfferStatus.ACCEPTED) {
+                requests.add(offer);
+            }
+        }
         VBox root = new VBox(12);
         root.setPadding(new Insets(4));
         if (requests.isEmpty()) {
-            root.getChildren().add(new Label("No open offers or requests."));
+            root.getChildren().add(new Label("No offers, requests, or accepted deals."));
         } else {
             for (Offer offer : requests) {
                 root.getChildren().add(requestCard(offer, user));
@@ -217,16 +222,18 @@ public class SellerDashboardController {
         chat.setOnAction(event -> openRequestChat(offer, seller));
         actions.getChildren().addAll(details, chat);
 
-        Button decline = new Button("Decline");
-        decline.getStyleClass().add("btn-outline");
-        decline.setOnAction(event -> answerRequest(offer, seller, false));
-        actions.getChildren().add(decline);
+        if (offer.getStatus().isOpen()) {
+            Button decline = new Button("Decline");
+            decline.getStyleClass().add("btn-outline");
+            decline.setOnAction(event -> answerRequest(offer, seller, false));
+            actions.getChildren().add(decline);
+        }
         if (offer.getStatus() == OfferStatus.PENDING) {
             Button accept = new Button("Accept");
             accept.getStyleClass().add("btn-primary");
             accept.setOnAction(event -> answerRequest(offer, seller, true));
             actions.getChildren().add(accept);
-        } else {
+        } else if (offer.getStatus() == OfferStatus.COUNTERED) {
             status.setText("Status: Countered · waiting for buyer");
         }
         if (offer.getStatus() == OfferStatus.PENDING && offer.getKind() != ListingType.GIVEAWAY) {
