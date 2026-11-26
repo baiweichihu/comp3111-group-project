@@ -22,7 +22,8 @@ import java.util.Objects;
  * <p>Version 1 holds every table of 9.3 as well as {@code id_sequence} (9.2.5). Version 2 adds
  * {@code deal_status_history} (9.12): a deal row can only say what its status is now, while the
  * record of 3.5 has to show the states the trade passed through and when each of them began.
- * Version 3 adds buyer-seller chat and the precise borrow window.
+ * Version 3 adds buyer-seller chat and the precise borrow window. Version 4 stores seller review
+ * flags and their reasons.
  *
  * <p>Column types are chosen for SQLite rather than for a general SQL database; the reasons are
  * written up in {@code data-layer-schema-design.md} outside the repository. In short: text keys keep
@@ -33,7 +34,7 @@ import java.util.Objects;
 public final class SchemaInitializer {
 
     /** The schema version this build expects; raising it means adding a step to {@link #applyVersion}. */
-    public static final int SCHEMA_VERSION = 3;
+    public static final int SCHEMA_VERSION = 4;
 
     private final Database database;
 
@@ -90,6 +91,7 @@ public final class SchemaInitializer {
             case 1 -> createVersionOne(connection);
             case 2 -> createVersionTwo(connection);
             case 3 -> createVersionThree(connection);
+            case 4 -> createVersionFour(connection);
             default -> throw new DataAccessException(
                     "No migration step is defined for schema version " + version + ".");
         }
@@ -128,6 +130,15 @@ public final class SchemaInitializer {
         addColumnIfMissing(connection, "offers", "borrow_end_at", "TEXT");
         addColumnIfMissing(connection, "deals", "return_due_at", "TEXT");
         createChat(connection);
+    }
+
+    /* Version 4: a seller may flag a review once with a reason; the flag is kept on the review
+     * because the moderation notification points directly to that record. Columns are added only
+     * when missing so a retried migration remains safe. */
+    private void createVersionFour(Connection connection) throws SQLException {
+        addColumnIfMissing(connection, "reviews", "flagged",
+                "INTEGER NOT NULL DEFAULT 0 CHECK (flagged IN (0, 1))");
+        addColumnIfMissing(connection, "reviews", "flag_reason", "TEXT");
     }
 
     private void createChat(Connection connection) throws SQLException {

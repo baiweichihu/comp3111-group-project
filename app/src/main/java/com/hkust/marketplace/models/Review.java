@@ -17,6 +17,8 @@ public class Review {
     private int rating; // 1-5
     private String comment;
     private String sellerReply;
+    private boolean flagged;
+    private String flagReason;
     private boolean hidden; // admin can hide
     /* 1.1.5 / BR-28 Why a review was hidden, by whom and when: hiding must be attributable, and the
      * reason is required. */
@@ -85,6 +87,12 @@ public class Review {
 
     public String getSellerReply() { return sellerReply; }
     public void setSellerReply(String sellerReply) { this.sellerReply = sellerReply; }
+
+    public boolean isFlagged() { return flagged; }
+    public void setFlagged(boolean flagged) { this.flagged = flagged; }
+
+    public String getFlagReason() { return flagReason; }
+    public void setFlagReason(String flagReason) { this.flagReason = flagReason; }
 
     public boolean isHidden() { return hidden; }
     public void setHidden(boolean hidden) { this.hidden = hidden; }

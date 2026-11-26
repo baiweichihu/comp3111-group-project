@@ -22,16 +22,16 @@ import java.util.Optional;
 public final class JdbcReviewRepository extends JdbcRepository implements ReviewRepository {
 
     private static final String COLUMNS = "id, deal_id, listing_title, seller_id, seller_username, "
-            + "buyer_id, buyer_username, rating, comment, seller_reply, hidden, hidden_reason, "
-            + "hidden_at, hidden_by, created_at";
+            + "buyer_id, buyer_username, rating, comment, seller_reply, flagged, flag_reason, hidden, "
+            + "hidden_reason, hidden_at, hidden_by, created_at";
 
     private static final String INSERT = "INSERT INTO reviews (" + COLUMNS + ") VALUES (?, ?, ?, ?, "
-            + "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            + "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
     private static final String UPDATE = "UPDATE reviews SET deal_id = ?, listing_title = ?, "
             + "seller_id = ?, seller_username = ?, buyer_id = ?, buyer_username = ?, rating = ?, "
-            + "comment = ?, seller_reply = ?, hidden = ?, hidden_reason = ?, hidden_at = ?, "
-            + "hidden_by = ?, created_at = ? WHERE id = ?";
+            + "comment = ?, seller_reply = ?, flagged = ?, flag_reason = ?, hidden = ?, "
+            + "hidden_reason = ?, hidden_at = ?, hidden_by = ?, created_at = ? WHERE id = ?";
 
     /**
      * @param database the open database
@@ -128,7 +128,8 @@ public final class JdbcReviewRepository extends JdbcRepository implements Review
                     review.getId(), review.getDealId(), review.getListingTitle(),
                     review.getSellerId(), review.getSellerUsername(), review.getBuyerId(),
                     review.getBuyerUsername(), review.getRating(), review.getComment(),
-                    review.getSellerReply(), flagValue(review.isHidden()),
+                    review.getSellerReply(), flagValue(review.isFlagged()), review.getFlagReason(),
+                    flagValue(review.isHidden()),
                     review.getHiddenReason(), iso(review.getHiddenAt()), review.getHiddenBy(),
                     iso(review.getCreatedAt()));
         });
@@ -143,8 +144,9 @@ public final class JdbcReviewRepository extends JdbcRepository implements Review
                 review.getDealId(), review.getListingTitle(), review.getSellerId(),
                 review.getSellerUsername(), review.getBuyerId(), review.getBuyerUsername(),
                 review.getRating(), review.getComment(), review.getSellerReply(),
-                flagValue(review.isHidden()), review.getHiddenReason(), iso(review.getHiddenAt()),
-                review.getHiddenBy(), iso(review.getCreatedAt()), review.getId());
+                flagValue(review.isFlagged()), review.getFlagReason(), flagValue(review.isHidden()),
+                review.getHiddenReason(), iso(review.getHiddenAt()), review.getHiddenBy(),
+                iso(review.getCreatedAt()), review.getId());
         if (touched == 0) {
             throw new DataAccessException("No review with id " + review.getId() + " to write back.");
         }
@@ -162,6 +164,8 @@ public final class JdbcReviewRepository extends JdbcRepository implements Review
         review.setRating(rows.getInt("rating"));
         review.setComment(rows.getString("comment"));
         review.setSellerReply(rows.getString("seller_reply"));
+        review.setFlagged(flag(rows, "flagged"));
+        review.setFlagReason(rows.getString("flag_reason"));
         review.setHidden(flag(rows, "hidden"));
         review.setHiddenReason(rows.getString("hidden_reason"));
         review.setHiddenAt(dateTime(rows, "hidden_at"));

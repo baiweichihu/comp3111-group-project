@@ -9,6 +9,7 @@ import com.hkust.marketplace.models.ListingStatus;
 import com.hkust.marketplace.models.NotificationCategory;
 import com.hkust.marketplace.models.Offer;
 import com.hkust.marketplace.models.OfferStatus;
+import com.hkust.marketplace.models.ReferenceData;
 import com.hkust.marketplace.models.User;
 import com.hkust.marketplace.models.UserRole;
 import com.hkust.marketplace.repository.AuditRepository;
@@ -312,6 +313,127 @@ public final class UserService {
             account.setRawPassword(newRawPassword);
         }
         users.update(account);
+        notifications.send(account.getUsername(), "Account updated",
+                account.getUsername() + " updated your account details.",
+                NotificationCategory.ACCOUNT, "account", account.getId());
+        return ServiceResult.ok();
+    }
+
+    /**
+     * Saves the seller's own profile, including the seller-only biography and meet-up preference.
+     *
+     * <p>A password change requires the current password and a matching confirmation. The username
+     * and role remain unchanged, and an empty new-password field leaves the stored hash alone.
+     *
+     * @param username           the signed-in seller
+     * @param currentRawPassword the current password when changing it
+     * @param newFullName        the seller's display name
+     * @param newRawPassword     the new password, or null/empty to keep the current one
+     * @param confirmPassword    confirmation of the new password
+     * @param bio                the seller biography, empty or at most 500 characters
+     * @param preferredMeetup    a campus meet-up location, or empty
+     * @return success once the profile is stored, otherwise the first validation failure
+     */
+    public ServiceResult updateSellerProfile(String username, String currentRawPassword,
+                                             String newFullName, String newRawPassword,
+                                             String confirmPassword, String bio,
+                                             String preferredMeetup) {
+        return updateSellerProfileWithMeetups(username, currentRawPassword, newFullName,
+                newRawPassword, confirmPassword, bio,
+                preferredMeetup == null || preferredMeetup.isBlank()
+                        ? List.of() : List.of(preferredMeetup.trim()));
+    }
+
+    /**
+     * Saves the seller's own profile with zero or more preferred campus meet-up locations.
+     *
+     * @param username           the signed-in seller
+     * @param currentRawPassword the current password when changing it
+     * @param newFullName        the seller's display name
+     * @param newRawPassword     the new password, or null/empty to keep the current one
+     * @param confirmPassword    confirmation of the new password
+     * @param bio                the seller biography, empty or at most 500 characters
+     * @param preferredMeetups   the selected campus meet-up locations
+     * @return success once the profile is stored, otherwise the first validation failure
+     */
+    public ServiceResult updateSellerProfileWithMeetups(String username, String currentRawPassword,
+                                                        String newFullName, String newRawPassword,
+                                                        String confirmPassword, String bio,
+                                                        List<String> preferredMeetups) {
+        User signedIn = SessionManager.getCurrentUser();
+        if (signedIn == null || username == null
+                || !username.equalsIgnoreCase(signedIn.getUsername())) {
+            return ServiceResult.refused("Sign in to update your own profile.");
+        }
+        if (!SessionManager.refresh(users::findByUsername)) {
+            return ServiceResult.refused(AdminGuard.SESSION_ENDED);
+        }
+
+        Optional<User> found = find(username);
+        if (found.isEmpty()) {
+            return ServiceResult.refused(noSuchAccount(username));
+        }
+        User account = found.get();
+        if (account.getRole() != UserRole.SELLER) {
+            return ServiceResult.refused("Only a seller can update a seller profile.");
+        }
+
+        Optional<String> nameFailure = UserValidator.validateFullName(newFullName);
+        if (nameFailure.isPresent()) {
+            return ServiceResult.refused(nameFailure.get());
+        }
+        String typedBio = bio == null ? "" : bio.trim();
+        if (typedBio.length() > 500) {
+            return ServiceResult.refused("Bio must be at most 500 characters.");
+        }
+        if (preferredMeetups == null) {
+            return ServiceResult.refused("Choose valid preferred meet-up locations.");
+        }
+        List<String> typedMeetups = preferredMeetups.stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(location -> !location.isEmpty())
+                .distinct()
+                .toList();
+        if (typedMeetups.size() != preferredMeetups.size()
+                || !ReferenceData.HKUST_LOCATIONS.containsAll(typedMeetups)) {
+            return ServiceResult.refused("Choose valid preferred meet-up locations.");
+        }
+
+        boolean passwordTyped = newRawPassword != null && !newRawPassword.isEmpty();
+        if (passwordTyped) {
+            if (currentRawPassword == null || currentRawPassword.isEmpty()) {
+                return ServiceResult.refused("Enter your current password to set a new one.");
+            }
+            if (!PasswordHasher.verify(currentRawPassword, account.getPasswordHash())) {
+                return ServiceResult.refused("The current password is not correct.");
+            }
+            Optional<String> passwordFailure = PasswordPolicy.validate(newRawPassword);
+            if (passwordFailure.isPresent()) {
+                return ServiceResult.refused(passwordFailure.get());
+            }
+            if (!Objects.equals(newRawPassword, confirmPassword)) {
+                return ServiceResult.refused("Passwords do not match.");
+            }
+        }
+
+        String typedName = newFullName.trim();
+        if (typedName.equals(account.getFullName())
+                && typedBio.equals(account.getBio() == null ? "" : account.getBio())
+                && typedMeetups.equals(account.getPreferredMeetupLocations())
+                && (!passwordTyped
+                        || PasswordHasher.verify(newRawPassword, account.getPasswordHash()))) {
+            return ServiceResult.refused("There is nothing to update.");
+        }
+
+        account.setFullName(typedName);
+        account.setBio(typedBio.isEmpty() ? null : typedBio);
+        account.setPreferredMeetupLocations(typedMeetups);
+        if (passwordTyped) {
+            account.setRawPassword(newRawPassword);
+        }
+        users.update(account);
+        SessionManager.login(account);
         notifications.send(account.getUsername(), "Account updated",
                 account.getUsername() + " updated your account details.",
                 NotificationCategory.ACCOUNT, "account", account.getId());

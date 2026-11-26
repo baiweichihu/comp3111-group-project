@@ -33,7 +33,8 @@ public enum NotificationCategory {
     SYSTEM("System"),
     /** A submission arrived, was approved or was rejected (UC-S1 to UC-A1). */
     SUBMISSION("Submission"),
-    /** A listing was reported, or a decision was taken on a report (UC-B1 to UC-A3). */
+    /** A listing was reported, a seller flagged a rating, or a decision was taken on a report
+     * (UC-B1 to UC-A3). */
     MODERATION("Moderation"),
     /** A deal changed state outside the offer flow, such as being marked complete or returned. */
     DEAL("Deal");

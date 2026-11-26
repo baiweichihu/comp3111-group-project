@@ -1,6 +1,7 @@
 package com.hkust.marketplace;
 
 import com.hkust.marketplace.db.Database;
+import com.hkust.marketplace.models.ChatThread;
 import com.hkust.marketplace.models.Deal;
 import com.hkust.marketplace.models.DealStatus;
 import com.hkust.marketplace.models.DealStatusChange;
@@ -27,6 +28,7 @@ import com.hkust.marketplace.repository.jdbc.JdbcUserRepository;
 import com.hkust.marketplace.services.AuthService;
 import com.hkust.marketplace.services.DealService;
 import com.hkust.marketplace.services.ListingService;
+import com.hkust.marketplace.services.PhotoStore;
 import com.hkust.marketplace.services.ReportService;
 import com.hkust.marketplace.services.ReviewService;
 import com.hkust.marketplace.services.ServiceResult;
@@ -37,7 +39,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -71,6 +77,8 @@ class ServiceLayerTest {
 
     private Database database;
     private AppContext context;
+    @TempDir
+    private Path tempDirectory;
 
     private JdbcUserRepository users;
     private JdbcListingRepository listings;
@@ -247,6 +255,99 @@ class ServiceLayerTest {
                 .orElseThrow(() -> new AssertionError("the seller is not told about the rejection"));
         assertTrue(notice.contains("Photos do not show the item."), notice);
         assertTrue(notice.contains("Mini Fridge"), notice);
+    }
+
+    @Test
+    @DisplayName("A seller can edit a live listing without changing its status or history")
+    void saveSellerEdits_keepsTheLiveStatusAndListingHistory() {
+        Listing listing = liveListing("Desk Lamp");
+        listing.setViewCount(7);
+        listings.update(listing);
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+        Listing edited = listings.findById(listing.getId()).orElseThrow();
+        edited.setTitle("Adjustable Desk Lamp");
+
+        ServiceResult result = context.listingService()
+                .saveSellerEdits(edited, SELLER, false);
+
+        assertTrue(result.isSuccess(), result.getMessage());
+        Listing stored = listings.findById(listing.getId()).orElseThrow();
+        assertEquals("Adjustable Desk Lamp", stored.getTitle());
+        assertEquals(ListingStatus.LIVE, stored.getStatus());
+        assertEquals(7, stored.getViewCount());
+        assertEquals(ADMIN, stored.getReviewedBy());
+    }
+
+    @Test
+    @DisplayName("Editing with open offers requires confirmation and notifies the buyer")
+    void saveSellerEdits_requiresConfirmationForOpenOffers() {
+        Listing listing = liveListing("Desk Lamp");
+        openOffer(listing);
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+        Listing edited = listings.findById(listing.getId()).orElseThrow();
+        edited.setDescription("The shade is adjustable.");
+
+        ServiceResult refused = context.listingService()
+                .saveSellerEdits(edited, SELLER, false);
+
+        assertFalse(refused.isSuccess());
+        assertTrue(refused.getMessage().contains("Confirm"));
+        assertEquals("Used for one semester, no damage.",
+                listings.findById(listing.getId()).orElseThrow().getDescription());
+        assertFalse(hasNotification(BUYER, "Listing updated"));
+
+        ServiceResult accepted = context.listingService()
+                .saveSellerEdits(edited, SELLER, true);
+
+        assertTrue(accepted.isSuccess(), accepted.getMessage());
+        assertEquals("The shade is adjustable.",
+                listings.findById(listing.getId()).orElseThrow().getDescription());
+        assertTrue(hasNotification(BUYER, "Listing updated"));
+        assertTrue(notification(BUYER, "Listing updated").getMessage().contains("description"));
+    }
+
+    @Test
+    @DisplayName("Editing a rejected listing resubmits it and keeps the rejection reason")
+    void saveSellerEdits_resubmitsRejectedListings() {
+        Listing listing = pendingListing("Desk Lamp");
+        assertTrue(context.listingService()
+                .reject(listing.getId(), ADMIN, "Show the power cable.").isSuccess());
+        long priorSubmissions = context.notificationService()
+                .forUser(ADMIN, NotificationCategory.SUBMISSION).stream()
+                .filter(n -> "New listing submitted".equals(n.getTitle()))
+                .count();
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+        Listing edited = listings.findById(listing.getId()).orElseThrow();
+        edited.setDescription("Includes the power cable.");
+
+        ServiceResult result = context.listingService()
+                .saveSellerEdits(edited, SELLER, false);
+
+        assertTrue(result.isSuccess(), result.getMessage());
+        Listing stored = listings.findById(listing.getId()).orElseThrow();
+        assertEquals(ListingStatus.PENDING_REVIEW, stored.getStatus());
+        assertEquals("Show the power cable.", stored.getRejectionReason());
+        long newSubmissions = context.notificationService()
+                .forUser(ADMIN, NotificationCategory.SUBMISSION).stream()
+                .filter(n -> "New listing submitted".equals(n.getTitle()))
+                .count();
+        assertEquals(priorSubmissions + 1, newSubmissions);
+    }
+
+    @Test
+    @DisplayName("A seller cannot edit a reserved, sold, lent or given listing")
+    void saveSellerEdits_refusesTerminalTradingStatuses() {
+        Listing listing = listingWithStatus(ListingStatus.SOLD, "Desk Lamp");
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+        Listing edited = listings.findById(listing.getId()).orElseThrow();
+        edited.setTitle("Changed Title");
+
+        ServiceResult result = context.listingService()
+                .saveSellerEdits(edited, SELLER, false);
+
+        assertFalse(result.isSuccess());
+        assertTrue(result.getMessage().contains("Sold"));
+        assertEquals("Desk Lamp", listings.findById(listing.getId()).orElseThrow().getTitle());
     }
 
     // --- editing a listing (3.7, BR-21) ---------------------------------------------------------
@@ -514,6 +615,76 @@ class ServiceLayerTest {
     }
 
     @Test
+    @DisplayName("A submission stores its selected photos with the listing")
+    void submitForReview_storesSelectedPhotos() throws IOException {
+        Path selectedPhoto = tempDirectory.resolve("cover.png");
+        Files.write(selectedPhoto, new byte[]{1, 2, 3});
+        Listing listing = draft("Textbook with a photo");
+
+        ServiceResult result = context.listingService()
+                .submitForReview(listing, List.of(selectedPhoto.toFile()));
+
+        assertTrue(result.isSuccess(), result.getMessage());
+        Listing stored = listings.findById(listing.getId()).orElseThrow();
+        assertEquals(List.of(listing.getId() + "/0.png"), stored.getPhotoPaths());
+        assertTrue(Files.exists(PhotoStore.resolve(PhotoStore.root(), stored.getPhotoPaths().get(0))));
+        assertTrue(hasNotification(ADMIN, "New listing submitted"));
+    }
+
+    @Test
+    @DisplayName("A rejected photo leaves no listing or photo files behind")
+    void submitForReview_rejectsUnsupportedPhotosWithoutSaving() throws IOException {
+        Path selectedPhoto = tempDirectory.resolve("animation.gif");
+        Files.write(selectedPhoto, new byte[]{1, 2, 3});
+        Listing listing = draft("Listing with unsupported photo");
+
+        ServiceResult result = context.listingService()
+                .submitForReview(listing, List.of(selectedPhoto.toFile()));
+
+        assertFalse(result.isSuccess());
+        assertEquals("A photo must be a jpg, jpeg, png or webp file.", result.getMessage());
+        assertTrue(listings.findById(listing.getId()).isEmpty());
+        assertFalse(Files.exists(PhotoStore.root().resolve(listing.getId())));
+        assertFalse(hasNotification(ADMIN, "New listing submitted"));
+    }
+
+    @Test
+    @DisplayName("A submission refuses more than six selected photos")
+    void submitForReview_refusesMoreThanSixPhotos() throws IOException {
+        Path selectedPhoto = tempDirectory.resolve("cover.png");
+        Files.write(selectedPhoto, new byte[]{1});
+        Listing listing = draft("Listing with too many photos");
+
+        ServiceResult result = context.listingService().submitForReview(
+                listing, java.util.Collections.nCopies(PhotoStore.MAX_PHOTOS + 1, selectedPhoto.toFile()));
+
+        assertFalse(result.isSuccess());
+        assertEquals("A listing can have up to 6 photos.", result.getMessage());
+        assertNull(listing.getId());
+    }
+
+    @Test
+    @DisplayName("A seller can open the chat for a buyer's request but another seller cannot")
+    void openRequestChat_checksListingOwnership() {
+        Listing listing = pendingListing("Chat request listing");
+        User otherSeller = new User("dana", "Dana Lee", "password1", UserRole.SELLER);
+        users.insert(otherSeller);
+
+        ServiceResult opened = context.chatService().openForSeller(SELLER, listing.getId(), BUYER);
+
+        assertTrue(opened.isSuccess(), opened.getMessage());
+        ChatThread thread = context.chatService()
+                .threadForSeller(SELLER, listing.getId(), BUYER).orElseThrow();
+        assertEquals(listing.getId(), thread.getListingId());
+        assertEquals(buyer.getId(), thread.getBuyerId());
+        assertEquals(seller.getId(), thread.getSellerId());
+        assertFalse(context.chatService().openForSeller(
+                otherSeller.getUsername(), listing.getId(), BUYER).isSuccess());
+        assertTrue(context.chatService().threadForSeller(
+                otherSeller.getUsername(), listing.getId(), BUYER).isEmpty());
+    }
+
+    @Test
     @DisplayName("A seller withdraws an own listing, and no buyer is told about it")
     void withdrawBySeller_deletesAnOwnListing() {
         // Input
@@ -692,6 +863,82 @@ class ServiceLayerTest {
                 notification(SELLER, "Rating hidden").getCategory());
         assertEquals(NotificationCategory.RATING,
                 notification(BUYER, "Rating hidden").getCategory());
+    }
+
+    @Test
+    @DisplayName("A seller reply is saved once and notifies the buyer without changing the rating")
+    void replyToReview_savesReplyAndNotifiesBuyer() {
+        Review review = review(4, "Fine.");
+        double averageBefore = users.findByUsername(SELLER).orElseThrow().getAverageRating();
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+
+        ServiceResult result = context.reviewService().reply(SELLER, review.getId(),
+                "  Thank you for the feedback.  ");
+
+        assertTrue(result.isSuccess(), result.getMessage());
+        Review stored = reviews.findById(review.getId()).orElseThrow();
+        assertEquals("Thank you for the feedback.", stored.getSellerReply());
+        Notification notice = notification(BUYER, "Seller replied to your review");
+        assertEquals(NotificationCategory.RATING, notice.getCategory());
+        assertEquals("review", notice.getTargetType());
+        assertEquals(review.getId(), notice.getTargetId());
+        assertEquals(averageBefore, users.findByUsername(SELLER).orElseThrow().getAverageRating(), 0.001);
+        assertTrue(context.reviewService().reply(SELLER, review.getId(), "Another reply")
+                .getMessage().contains("already been saved"));
+    }
+
+    @Test
+    @DisplayName("A reply must contain 1 to 1000 characters")
+    void replyToReview_refusesInvalidLength() {
+        Review review = review(4, "Fine.");
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+
+        assertEquals("A reply is required.",
+                context.reviewService().reply(SELLER, review.getId(), "  ").getMessage());
+        assertTrue(context.reviewService()
+                .reply(SELLER, review.getId(), "x".repeat(1001)).getMessage().contains("1000"));
+        assertNull(reviews.findById(review.getId()).orElseThrow().getSellerReply());
+    }
+
+    @Test
+    @DisplayName("A seller flag is stored once with its reason and notifies administrators")
+    void flagReview_storesReasonAndNotifiesAdmins() {
+        Review review = review(2, "Unfair rating.");
+        double averageBefore = users.findByUsername(SELLER).orElseThrow().getAverageRating();
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+
+        ServiceResult result = context.reviewService().flag(SELLER, review.getId(),
+                "  This review is about another transaction.  ");
+
+        assertTrue(result.isSuccess(), result.getMessage());
+        Review stored = reviews.findById(review.getId()).orElseThrow();
+        assertTrue(stored.isFlagged());
+        assertEquals("This review is about another transaction.", stored.getFlagReason());
+        Notification notice = notification(ADMIN, "Review flagged");
+        assertEquals(NotificationCategory.MODERATION, notice.getCategory());
+        assertEquals("review", notice.getTargetType());
+        assertEquals(review.getId(), notice.getTargetId());
+        assertEquals(averageBefore, users.findByUsername(SELLER).orElseThrow().getAverageRating(), 0.001);
+        assertTrue(context.reviewService().flag(SELLER, review.getId(), "Another reason")
+                .getMessage().contains("already has an open flag"));
+    }
+
+    @Test
+    @DisplayName("A flag needs a reason and a hidden review cannot be flagged")
+    void flagReview_refusesMissingReasonAndHiddenReview() {
+        Review review = review(3, "Needs review.");
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+
+        assertEquals("A reason is required.",
+                context.reviewService().flag(SELLER, review.getId(), "  ").getMessage());
+        SessionManager.login(users.findByUsername(ADMIN).orElseThrow());
+        assertTrue(context.reviewService().hide(review.getId(), "Reviewed by admin.", ADMIN).isSuccess());
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+        assertEquals("A hidden review cannot be flagged.",
+                context.reviewService().flag(SELLER, review.getId(), "It is inappropriate.").getMessage());
+        Review stored = reviews.findById(review.getId()).orElseThrow();
+        assertFalse(stored.isFlagged());
+        assertNull(stored.getFlagReason());
     }
 
     @Test

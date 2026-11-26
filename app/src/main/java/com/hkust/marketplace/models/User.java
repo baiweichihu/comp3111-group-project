@@ -3,6 +3,8 @@ package com.hkust.marketplace.models;
 import com.hkust.marketplace.utils.PasswordHasher;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * One account, as the users table stores it.
@@ -109,6 +111,21 @@ public class User {
 
     public String getPreferredMeetup() { return preferredMeetup; }
     public void setPreferredMeetup(String preferredMeetup) { this.preferredMeetup = preferredMeetup; }
+
+    public List<String> getPreferredMeetupLocations() {
+        if (preferredMeetup == null || preferredMeetup.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(preferredMeetup.split("\\|"))
+                .map(String::trim)
+                .filter(location -> !location.isEmpty())
+                .toList();
+    }
+
+    public void setPreferredMeetupLocations(List<String> locations) {
+        preferredMeetup = locations == null || locations.isEmpty()
+                ? null : String.join("|", locations);
+    }
 
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
