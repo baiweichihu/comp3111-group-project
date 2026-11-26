@@ -188,6 +188,10 @@ public class SellerDashboardController {
 
     @FXML
     private void showRequests() {
+        showRequests(null);
+    }
+
+    private void showRequests(String listingId) {
         setActive(btnRequests, "Offers & Requests");
         contentPane.getChildren().clear();
 
@@ -199,20 +203,53 @@ public class SellerDashboardController {
 
         List<Offer> requests = new ArrayList<>();
         for (Offer offer : tradeService.offersReceivedBySeller(user.getId())) {
-            if (offer.getStatus().isOpen() || offer.getStatus() == OfferStatus.ACCEPTED) {
+            if ((offer.getStatus().isOpen() || offer.getStatus() == OfferStatus.ACCEPTED)
+                    && (listingId == null || listingId.equals(offer.getListingId()))) {
                 requests.add(offer);
             }
         }
         VBox root = new VBox(12);
         root.setPadding(new Insets(4));
         if (requests.isEmpty()) {
-            root.getChildren().add(new Label("No offers, requests, or accepted deals."));
+            root.getChildren().add(new Label(listingId == null
+                    ? "No offers, requests, or accepted deals."
+                    : "No offers or requests for this listing."));
         } else {
             for (Offer offer : requests) {
                 root.getChildren().add(requestCard(offer, user));
             }
         }
         contentPane.getChildren().add(new ScrollPane(root));
+    }
+
+    private void showListingDetails(String listingId) {
+        User user = SessionManager.getCurrentUser();
+        Optional<Listing> found = listingService == null ? Optional.empty() : listingService.find(listingId);
+        if (user == null || found.isEmpty() || !user.getId().equals(found.get().getSellerId())) {
+            new Alert(Alert.AlertType.WARNING, "This listing is no longer available.").showAndWait();
+            showMyListings();
+            return;
+        }
+
+        Listing listing = found.get();
+        setActive(btnListings, "My Listings");
+        VBox page = new VBox(12);
+        page.setPadding(new Insets(4));
+        Button back = new Button("Back to My Listings");
+        back.getStyleClass().addAll("btn-outline", "btn-sm");
+        back.setOnAction(event -> showMyListings());
+        Label title = new Label(listing.getTitle());
+        title.getStyleClass().add("section-title");
+        Label summary = new Label(listing.getCategory() + " · " + listing.getTypeDisplay()
+                + " · " + listing.getCondition() + " · " + listing.getStatusDisplay());
+        summary.setStyle("-fx-text-fill: #5a5a7a;");
+        Label description = new Label(listing.getDescription() == null
+                ? "" : listing.getDescription());
+        description.setWrapText(true);
+        Label price = new Label(listing.getPriceDisplay());
+        Label meetup = new Label("Meet-up location: " + listing.getMeetupLocation());
+        page.getChildren().addAll(back, title, summary, description, price, meetup);
+        contentPane.getChildren().setAll(new ScrollPane(page));
     }
 
     private HBox requestCard(Offer offer, User seller) {
@@ -1006,6 +1043,20 @@ public class SellerDashboardController {
             Label meta = new Label(notification.getCategoryLabel() + " · " + timestamp);
             meta.setStyle("-fx-text-fill: #9aa0b0; -fx-font-size: 11px;");
             item.getChildren().addAll(title, message, meta);
+            if ("listing".equals(notification.getTargetType())
+                    && notification.getTargetId() != null) {
+                boolean requestNotification = notification.getCategory() == NotificationCategory.OFFER
+                        || notification.getCategory() == NotificationCategory.CHAT;
+                Button open = new Button(requestNotification
+                        ? "Open offers & requests" : "Open listing");
+                open.getStyleClass().addAll("btn-outline", "btn-sm");
+                if (requestNotification) {
+                    open.setOnAction(event -> showRequests(notification.getTargetId()));
+                } else {
+                    open.setOnAction(event -> showListingDetails(notification.getTargetId()));
+                }
+                item.getChildren().add(open);
+            }
             notificationList.getChildren().add(item);
         }
     }
