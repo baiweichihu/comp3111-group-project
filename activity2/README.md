@@ -139,9 +139,9 @@ Three meetings during the sprint. Markdown drafts of the minutes are kept locall
 
 ### Status
 
-Documentation part: the three sets of minutes are in `minutes/`, laid out after the course template and compiled with `xelatex`. Before the submission they are merged with the backlog, its burn-down chart, the Gantt chart and the commit log into the single PDF; the two charts are still to be drawn from `plan/backlog.csv`.
+Documentation part: the three sets of minutes are in `minutes/`, laid out after the course template and compiled with `xelatex`. They are merged with the backlog, its burn-down chart, the Gantt chart and the commit log into the single PDF in `Activity2_Documentation.pdf`; both charts are drawn from `plan/backlog.csv`.
 
-Source code part: implemented on top of SQLite, behind repositories and services, as the reply of 4 November requires. The admin and buyer portals are complete; the seller portal is the remaining part. `.\mvnw.cmd -o test` runs 16 test classes and 204 cases, all passing. The branch coverage in [`evidence/`](evidence/) is the snapshot of 23 November — 76.0% over the packages that need no toolkit — and is regenerated before submission. The screenshots, the exported file and the three reports are in [`evidence/`](evidence/), described in section 2.
+Source code part: implemented on top of SQLite, behind repositories and services, as the reply of 4 November requires. All three portals are complete; the seller portal was merged on 26 November (PR #59). `.\mvnw.cmd -o clean test` runs 16 test classes and 225 cases, all passing. The branch coverage in [`evidence/`](evidence/) is the snapshot of 26 November at `c89b7c3` — 67.3% (1040 / 1545) over the packages that need no toolkit — and is regenerated before submission. The screenshots, the exported file and the three reports are in [`evidence/`](evidence/), described in section 2.
 
 ## Planned layout
 
@@ -304,9 +304,9 @@ evidence/
 
 ### 状态
 
-文档部分：三份会议纪要已齐，均在 `minutes/`，按课程模板排版、用 `xelatex` 编译。提交前与 backlog、燃尽图、甘特图和 commit log 合并为那一份 PDF；两张图仍要从 `plan/backlog.csv` 画出来。
+文档部分：三份会议纪要已齐，均在 `minutes/`，按课程模板排版、用 `xelatex` 编译。它们与 backlog、燃尽图、甘特图和 commit log 一并合入 `Activity2_Documentation.pdf`；两张图都由 `plan/backlog.csv` 生成。
 
-源码部分：已在 SQLite 之上、经 repository 与 service 分层实现，即 11 月 4 日答复的要求。管理员与买家门户均已完成，卖家门户是剩余部分。`.\mvnw.cmd -o test` 跑 16 个测试类、204 个用例，全绿。`evidence/` 里的分支覆盖是 11 月 23 日的快照 —— 不需要 JavaFX toolkit 的那些包为 76.0% —— 提交前重生成。截图、导出的文件与三份报告都在 [`evidence/`](evidence/)，构成见第二节。
+源码部分：已在 SQLite 之上、经 repository 与 service 分层实现，即 11 月 4 日答复的要求。三个门户均已完成，卖家门户于 11 月 26 日合并（PR #59）。`.\mvnw.cmd -o clean test` 跑 16 个测试类、225 个用例，全绿。`evidence/` 里的分支覆盖是 11 月 26 日、`c89b7c3` 的快照 —— 不需要 JavaFX toolkit 的那些包为 67.3%（1040 / 1545）—— 提交前重生成。截图、导出的文件与三份报告都在 [`evidence/`](evidence/)，构成见第二节。
 
 ## 计划结构
 
