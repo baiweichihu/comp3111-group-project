@@ -186,7 +186,7 @@ public final class AppContext {
         }
         if (type == SellerDashboardController.class) {
             return new SellerDashboardController(listingService, reviewService, notificationService,
-                    userService);
+                    userService, tradeService, chatService);
         }
         try {
             Constructor<?> constructor = type.getDeclaredConstructor();

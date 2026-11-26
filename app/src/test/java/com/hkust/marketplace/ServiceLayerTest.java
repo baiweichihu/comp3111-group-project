@@ -1,6 +1,7 @@
 package com.hkust.marketplace;
 
 import com.hkust.marketplace.db.Database;
+import com.hkust.marketplace.models.ChatThread;
 import com.hkust.marketplace.models.Deal;
 import com.hkust.marketplace.models.DealStatus;
 import com.hkust.marketplace.models.DealStatusChange;
@@ -660,6 +661,27 @@ class ServiceLayerTest {
         assertFalse(result.isSuccess());
         assertEquals("A listing can have up to 6 photos.", result.getMessage());
         assertNull(listing.getId());
+    }
+
+    @Test
+    @DisplayName("A seller can open the chat for a buyer's request but another seller cannot")
+    void openRequestChat_checksListingOwnership() {
+        Listing listing = pendingListing("Chat request listing");
+        User otherSeller = new User("dana", "Dana Lee", "password1", UserRole.SELLER);
+        users.insert(otherSeller);
+
+        ServiceResult opened = context.chatService().openForSeller(SELLER, listing.getId(), BUYER);
+
+        assertTrue(opened.isSuccess(), opened.getMessage());
+        ChatThread thread = context.chatService()
+                .threadForSeller(SELLER, listing.getId(), BUYER).orElseThrow();
+        assertEquals(listing.getId(), thread.getListingId());
+        assertEquals(buyer.getId(), thread.getBuyerId());
+        assertEquals(seller.getId(), thread.getSellerId());
+        assertFalse(context.chatService().openForSeller(
+                otherSeller.getUsername(), listing.getId(), BUYER).isSuccess());
+        assertTrue(context.chatService().threadForSeller(
+                otherSeller.getUsername(), listing.getId(), BUYER).isEmpty());
     }
 
     @Test

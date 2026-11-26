@@ -1,12 +1,15 @@
 package com.hkust.marketplace.controllers.seller;
 
 import com.hkust.marketplace.models.*;
+import com.hkust.marketplace.services.ChatService;
 import com.hkust.marketplace.services.ListingService;
 import com.hkust.marketplace.services.NotificationService;
 import com.hkust.marketplace.services.PhotoStore;
 import com.hkust.marketplace.services.ReviewService;
 import com.hkust.marketplace.services.ServiceResult;
+import com.hkust.marketplace.services.TradeService;
 import com.hkust.marketplace.services.UserService;
+import com.hkust.marketplace.ui.ChatPane;
 import com.hkust.marketplace.utils.SceneManager;
 import com.hkust.marketplace.utils.SessionManager;
 import javafx.collections.FXCollections;
@@ -23,6 +26,8 @@ import javafx.scene.layout.*;
 import javafx.stage.FileChooser;
 
 import java.io.File;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,17 +46,19 @@ public class SellerDashboardController {
     private final ReviewService reviewService;
     private final NotificationService notificationService;
     private final UserService userService;
+    private final TradeService tradeService;
+    private final ChatService chatService;
 
     @FXML private StackPane contentPane;
     @FXML private Label pageTitle;
     @FXML private Label welcomeLabel;
-    @FXML private Button btnListings, btnCreate, btnStats, btnReviews, btnNotifications, btnProfile;
+    @FXML private Button btnListings, btnCreate, btnRequests, btnStats, btnReviews, btnNotifications, btnProfile;
 
     private Button currentActiveBtn;
 
     /** Used by a loader without a controller factory; the screen then says it is not connected. */
     public SellerDashboardController() {
-        this(null, null, null, null);
+        this(null, null, null, null, null, null);
     }
 
     /**
@@ -61,7 +68,7 @@ public class SellerDashboardController {
      */
     public SellerDashboardController(ListingService listingService, ReviewService reviewService,
                                      NotificationService notificationService) {
-        this(listingService, reviewService, notificationService, null);
+        this(listingService, reviewService, notificationService, null, null, null);
     }
 
     /**
@@ -72,10 +79,18 @@ public class SellerDashboardController {
      */
     public SellerDashboardController(ListingService listingService, ReviewService reviewService,
                                      NotificationService notificationService, UserService userService) {
+        this(listingService, reviewService, notificationService, userService, null, null);
+    }
+
+    public SellerDashboardController(ListingService listingService, ReviewService reviewService,
+                                     NotificationService notificationService, UserService userService,
+                                     TradeService tradeService, ChatService chatService) {
         this.listingService = listingService;
         this.reviewService = reviewService;
         this.notificationService = notificationService;
         this.userService = userService;
+        this.tradeService = tradeService;
+        this.chatService = chatService;
     }
 
     @FXML
@@ -123,6 +138,218 @@ public class SellerDashboardController {
         ScrollPane scroll = new ScrollPane(root);
         scroll.setFitToWidth(true);
         contentPane.getChildren().add(scroll);
+    }
+
+    @FXML
+    private void showRequests() {
+        setActive(btnRequests, "Offers & Requests");
+        contentPane.getChildren().clear();
+
+        User user = SessionManager.getCurrentUser();
+        if (tradeService == null || user == null) {
+            contentPane.getChildren().add(new Label("Offer management is not connected."));
+            return;
+        }
+
+        List<Offer> requests = tradeService.openOffersForSeller(user.getId());
+        VBox root = new VBox(12);
+        root.setPadding(new Insets(4));
+        if (requests.isEmpty()) {
+            root.getChildren().add(new Label("No open offers or requests."));
+        } else {
+            for (Offer offer : requests) {
+                root.getChildren().add(requestCard(offer, user));
+            }
+        }
+        contentPane.getChildren().add(new ScrollPane(root));
+    }
+
+    private VBox requestCard(Offer offer, User seller) {
+        VBox card = new VBox(8);
+        card.getStyleClass().add("card");
+        card.setPadding(new Insets(14));
+
+        Label heading = new Label(offer.getListingTitle());
+        heading.getStyleClass().add("section-title");
+        Label summary = new Label(requestSummary(offer));
+        Label status = new Label("Status: " + offer.getStatus().getLabel());
+        HBox actions = new HBox(8);
+
+        Button details = new Button("Details");
+        details.getStyleClass().add("btn-outline");
+        details.setOnAction(event -> showRequestDetails(offer));
+        Button chat = new Button("Open Chat");
+        chat.getStyleClass().add("btn-outline");
+        chat.setOnAction(event -> openRequestChat(offer, seller));
+        actions.getChildren().addAll(details, chat);
+
+        Button decline = new Button("Decline");
+        decline.getStyleClass().add("btn-outline");
+        decline.setOnAction(event -> answerRequest(offer, seller, false));
+        actions.getChildren().add(decline);
+        if (offer.getStatus() == OfferStatus.PENDING) {
+            Button accept = new Button("Accept");
+            accept.getStyleClass().add("btn-primary");
+            accept.setOnAction(event -> answerRequest(offer, seller, true));
+            actions.getChildren().add(accept);
+        } else {
+            status.setText("Status: Countered · waiting for buyer");
+        }
+        if (offer.getStatus() == OfferStatus.PENDING && offer.getKind() != ListingType.GIVEAWAY) {
+            Button counter = new Button("Counter");
+            counter.getStyleClass().add("btn-outline");
+            counter.setOnAction(event -> counterRequest(offer, seller));
+            actions.getChildren().add(counter);
+        }
+
+        card.getChildren().addAll(heading, summary, status, actions);
+        return card;
+    }
+
+    private String requestSummary(Offer offer) {
+        String kind = offer.getKind() == null ? "Request" : offer.getKind().getLabel() + " request";
+        String value;
+        if (offer.getKind() == ListingType.SELL) {
+            value = offer.getPrice() == null ? "Price not provided" : String.format("HK$ %.2f", offer.getPrice());
+        } else if (offer.getKind() == ListingType.LEND) {
+            value = "Borrow: " + formatDateTime(offer.getBorrowStartAt())
+                    + " to " + formatDateTime(offer.getBorrowEndAt());
+        } else {
+            value = "Giveaway claim";
+        }
+        return kind + " from @" + offer.getBuyerUsername() + " · " + value;
+    }
+
+    private void showRequestDetails(Offer offer) {
+        String details = "Listing: " + offer.getListingTitle()
+                + "\nBuyer: @" + offer.getBuyerUsername()
+                + "\nRequest type: " + (offer.getKind() == null ? "Unknown" : offer.getKind().getLabel())
+                + "\nStatus: " + offer.getStatus().getLabel()
+                + "\nSubmitted: " + formatDateTime(offer.getCreatedAt());
+        if (offer.getKind() == ListingType.SELL) {
+            details += "\nOffered price: "
+                    + (offer.getPrice() == null ? "Not provided" : String.format("HK$ %.2f", offer.getPrice()));
+        } else if (offer.getKind() == ListingType.LEND) {
+            details += "\nBorrow starts: " + formatDateTime(offer.getBorrowStartAt())
+                    + "\nBorrow ends: " + formatDateTime(offer.getBorrowEndAt());
+        }
+        Alert dialog = new Alert(Alert.AlertType.INFORMATION, details, ButtonType.OK);
+        dialog.setTitle("Request Details");
+        dialog.setHeaderText(offer.getListingTitle());
+        dialog.showAndWait();
+    }
+
+    private void answerRequest(Offer offer, User seller, boolean accept) {
+        String action = accept ? "accept" : "decline";
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
+                "Are you sure you want to " + action + " this request?",
+                ButtonType.YES, ButtonType.NO);
+        confirmation.setTitle("Confirm Request");
+        confirmation.setHeaderText(offer.getListingTitle());
+        if (confirmation.showAndWait().orElse(ButtonType.NO) != ButtonType.YES) {
+            return;
+        }
+        ServiceResult result = accept
+                ? tradeService.accept(seller.getUsername(), offer.getId())
+                : tradeService.decline(seller.getUsername(), offer.getId());
+        if (!result.isSuccess()) {
+            showRequestFailure(result);
+            return;
+        }
+        new Alert(Alert.AlertType.INFORMATION,
+                accept ? "Request accepted." : "Request declined.").showAndWait();
+        showRequests();
+    }
+
+    private void counterRequest(Offer offer, User seller) {
+        Double counterPrice = null;
+        LocalDateTime counterEnd = null;
+        if (offer.getKind() == ListingType.SELL) {
+            TextInputDialog dialog = new TextInputDialog(
+                    offer.getPrice() == null ? "" : Double.toString(offer.getPrice()));
+            dialog.setTitle("Counter Offer");
+            dialog.setHeaderText(offer.getListingTitle());
+            dialog.setContentText("Counter price (HK$):");
+            Optional<String> value = dialog.showAndWait();
+            if (value.isEmpty()) {
+                return;
+            }
+            try {
+                counterPrice = Double.parseDouble(value.get().trim());
+                if (!Double.isFinite(counterPrice)) {
+                    throw new NumberFormatException();
+                }
+            } catch (NumberFormatException invalidPrice) {
+                new Alert(Alert.AlertType.WARNING, "Enter a valid counter price.").showAndWait();
+                return;
+            }
+        } else if (offer.getKind() == ListingType.LEND) {
+            DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+            TextInputDialog dialog = new TextInputDialog(
+                    offer.getBorrowEndAt() == null ? "" : offer.getBorrowEndAt().format(format));
+            dialog.setTitle("Counter Borrow Request");
+            dialog.setHeaderText(offer.getListingTitle());
+            dialog.setContentText("New end time (yyyy-MM-dd HH:mm):");
+            Optional<String> value = dialog.showAndWait();
+            if (value.isEmpty()) {
+                return;
+            }
+            try {
+                counterEnd = LocalDateTime.parse(value.get().trim(), format);
+            } catch (DateTimeParseException invalidDate) {
+                new Alert(Alert.AlertType.WARNING,
+                        "Enter the end time as yyyy-MM-dd HH:mm.").showAndWait();
+                return;
+            }
+        } else {
+            return;
+        }
+
+        ServiceResult result = tradeService.counter(
+                seller.getUsername(), offer.getId(), counterPrice, counterEnd);
+        if (!result.isSuccess()) {
+            showRequestFailure(result);
+            return;
+        }
+        new Alert(Alert.AlertType.INFORMATION, "Counter sent to the buyer.").showAndWait();
+        showRequests();
+    }
+
+    private void openRequestChat(Offer offer, User seller) {
+        if (chatService == null) {
+            new Alert(Alert.AlertType.WARNING, "Chat is not connected.").showAndWait();
+            return;
+        }
+        ServiceResult opened = chatService.openForSeller(
+                seller.getUsername(), offer.getListingId(), offer.getBuyerUsername());
+        if (!opened.isSuccess()) {
+            showRequestFailure(opened);
+            return;
+        }
+        Optional<ChatThread> thread = chatService.threadForSeller(
+                seller.getUsername(), offer.getListingId(), offer.getBuyerUsername());
+        if (thread.isEmpty()) {
+            new Alert(Alert.AlertType.WARNING, "The chat could not be opened.").showAndWait();
+            return;
+        }
+        Dialog<Void> dialog = new Dialog<>();
+        dialog.setTitle("Chat with @" + offer.getBuyerUsername());
+        dialog.setHeaderText(offer.getListingTitle());
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        ScrollPane chat = new ScrollPane(ChatPane.create(chatService, seller.getUsername(),
+                thread.get(), null));
+        chat.setFitToWidth(true);
+        chat.setPrefViewportHeight(420);
+        dialog.getDialogPane().setContent(chat);
+        dialog.showAndWait();
+    }
+
+    private void showRequestFailure(ServiceResult result) {
+        new Alert(Alert.AlertType.WARNING, String.join("\n", result.getMessages())).showAndWait();
+    }
+
+    private static String formatDateTime(LocalDateTime value) {
+        return value == null ? "Not provided" : value.format(DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm"));
     }
 
     private HBox createListingRow(Listing l) {
