@@ -338,6 +338,28 @@ public final class UserService {
                                              String newFullName, String newRawPassword,
                                              String confirmPassword, String bio,
                                              String preferredMeetup) {
+        return updateSellerProfileWithMeetups(username, currentRawPassword, newFullName,
+                newRawPassword, confirmPassword, bio,
+                preferredMeetup == null || preferredMeetup.isBlank()
+                        ? List.of() : List.of(preferredMeetup.trim()));
+    }
+
+    /**
+     * Saves the seller's own profile with zero or more preferred campus meet-up locations.
+     *
+     * @param username           the signed-in seller
+     * @param currentRawPassword the current password when changing it
+     * @param newFullName        the seller's display name
+     * @param newRawPassword     the new password, or null/empty to keep the current one
+     * @param confirmPassword    confirmation of the new password
+     * @param bio                the seller biography, empty or at most 500 characters
+     * @param preferredMeetups   the selected campus meet-up locations
+     * @return success once the profile is stored, otherwise the first validation failure
+     */
+    public ServiceResult updateSellerProfileWithMeetups(String username, String currentRawPassword,
+                                                        String newFullName, String newRawPassword,
+                                                        String confirmPassword, String bio,
+                                                        List<String> preferredMeetups) {
         User signedIn = SessionManager.getCurrentUser();
         if (signedIn == null || username == null
                 || !username.equalsIgnoreCase(signedIn.getUsername())) {
@@ -364,9 +386,18 @@ public final class UserService {
         if (typedBio.length() > 500) {
             return ServiceResult.refused("Bio must be at most 500 characters.");
         }
-        String typedMeetup = preferredMeetup == null ? "" : preferredMeetup.trim();
-        if (!typedMeetup.isEmpty() && !ReferenceData.HKUST_LOCATIONS.contains(typedMeetup)) {
-            return ServiceResult.refused("Choose a valid preferred meet-up location.");
+        if (preferredMeetups == null) {
+            return ServiceResult.refused("Choose valid preferred meet-up locations.");
+        }
+        List<String> typedMeetups = preferredMeetups.stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(location -> !location.isEmpty())
+                .distinct()
+                .toList();
+        if (typedMeetups.size() != preferredMeetups.size()
+                || !ReferenceData.HKUST_LOCATIONS.containsAll(typedMeetups)) {
+            return ServiceResult.refused("Choose valid preferred meet-up locations.");
         }
 
         boolean passwordTyped = newRawPassword != null && !newRawPassword.isEmpty();
@@ -389,8 +420,7 @@ public final class UserService {
         String typedName = newFullName.trim();
         if (typedName.equals(account.getFullName())
                 && typedBio.equals(account.getBio() == null ? "" : account.getBio())
-                && typedMeetup.equals(account.getPreferredMeetup() == null
-                        ? "" : account.getPreferredMeetup())
+                && typedMeetups.equals(account.getPreferredMeetupLocations())
                 && (!passwordTyped
                         || PasswordHasher.verify(newRawPassword, account.getPasswordHash()))) {
             return ServiceResult.refused("There is nothing to update.");
@@ -398,7 +428,7 @@ public final class UserService {
 
         account.setFullName(typedName);
         account.setBio(typedBio.isEmpty() ? null : typedBio);
-        account.setPreferredMeetup(typedMeetup.isEmpty() ? null : typedMeetup);
+        account.setPreferredMeetupLocations(typedMeetups);
         if (passwordTyped) {
             account.setRawPassword(newRawPassword);
         }

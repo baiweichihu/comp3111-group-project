@@ -831,16 +831,20 @@ public class SellerDashboardController {
         TextArea bio = new TextArea(user.getBio() == null ? "" : user.getBio());
         bio.setPromptText("Seller bio (up to 500 characters)");
         bio.setPrefRowCount(3);
-        ComboBox<String> meetup = new ComboBox<>(FXCollections.observableArrayList(ReferenceData.HKUST_LOCATIONS));
-        if (user.getPreferredMeetup() != null) meetup.setValue(user.getPreferredMeetup());
-        meetup.setMaxWidth(Double.MAX_VALUE);
+        ListView<String> meetups = new ListView<>(
+                FXCollections.observableArrayList(ReferenceData.HKUST_LOCATIONS));
+        meetups.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        meetups.setPrefHeight(170);
+        for (String location : user.getPreferredMeetupLocations()) {
+            meetups.getSelectionModel().select(location);
+        }
 
         Button save = new Button("Save Changes");
         save.getStyleClass().add("btn-gold");
         save.setOnAction(e -> {
-            ServiceResult result = userService.updateSellerProfile(user.getUsername(),
+            ServiceResult result = userService.updateSellerProfileWithMeetups(user.getUsername(),
                     currentPass.getText(), name.getText(), pass.getText(), confirmPass.getText(),
-                    bio.getText(), meetup.getValue());
+                    bio.getText(), List.copyOf(meetups.getSelectionModel().getSelectedItems()));
             if (!result.isSuccess()) {
                 new Alert(Alert.AlertType.WARNING,
                         String.join("\n", result.getMessages())).showAndWait();
@@ -860,7 +864,7 @@ public class SellerDashboardController {
                 new Label("New Password"), pass,
                 new Label("Confirm New Password"), confirmPass,
                 new Label("Bio"), bio,
-                new Label("Preferred Meet-up"), meetup,
+                new Label("Preferred Meet-up Locations (select multiple with Ctrl/Shift)"), meetups,
                 save);
         contentPane.getChildren().add(form);
     }

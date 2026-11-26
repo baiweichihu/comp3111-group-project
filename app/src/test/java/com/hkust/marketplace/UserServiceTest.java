@@ -194,6 +194,35 @@ class UserServiceTest {
     }
 
     @Test
+    @DisplayName("A seller can save multiple preferred meet-up locations")
+    void updateSellerProfile_savesMultipleMeetupLocations() {
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+
+        ServiceResult result = context.userService().updateSellerProfileWithMeetups(SELLER, null,
+                "Charlie Lee", null, null, "Available for pickup.",
+                List.of("Library", "Student Centre"));
+
+        assertTrue(result.isSuccess(), result.getMessage());
+        User updated = users.findByUsername(SELLER).orElseThrow();
+        assertEquals(List.of("Library", "Student Centre"), updated.getPreferredMeetupLocations());
+        assertEquals("Library|Student Centre", updated.getPreferredMeetup());
+    }
+
+    @Test
+    @DisplayName("A seller cannot save a preferred meet-up location outside the offered choices")
+    void updateSellerProfile_refusesInvalidMeetupInSelection() {
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+
+        ServiceResult result = context.userService().updateSellerProfileWithMeetups(SELLER, null,
+                "Changed Name", null, null, "Available for pickup.",
+                List.of("Library", "Not on campus"));
+
+        assertFalse(result.isSuccess());
+        assertTrue(result.getMessage().contains("valid preferred meet-up locations"));
+        assertEquals("Charlie Lee", users.findByUsername(SELLER).orElseThrow().getFullName());
+    }
+
+    @Test
     @DisplayName("An overlong seller bio is refused without changing stored fields")
     void updateSellerProfile_refusesOverlongBio() {
         SessionManager.login(users.findByUsername(SELLER).orElseThrow());
