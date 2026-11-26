@@ -397,16 +397,22 @@ public class SellerDashboardController {
             new Alert(Alert.AlertType.WARNING, "The chat could not be opened.").showAndWait();
             return;
         }
-        Dialog<Void> dialog = new Dialog<>();
-        dialog.setTitle("Chat with @" + offer.getBuyerUsername());
-        dialog.setHeaderText(offer.getListingTitle());
-        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
-        ScrollPane chat = new ScrollPane(ChatPane.create(chatService, seller.getUsername(),
-                thread.get(), null));
-        chat.setFitToWidth(true);
-        chat.setPrefViewportHeight(420);
-        dialog.getDialogPane().setContent(chat);
-        dialog.showAndWait();
+        setActive(btnRequests, "Offers & Requests");
+        VBox page = new VBox(12);
+        page.setPadding(new Insets(4));
+        Button back = new Button("Back to Offers & Requests");
+        back.getStyleClass().addAll("btn-outline", "btn-sm");
+        back.setOnAction(event -> showRequests());
+        Label heading = new Label(offer.getListingTitle());
+        heading.getStyleClass().add("section-title");
+        Label participant = new Label("Chat with @" + offer.getBuyerUsername());
+        participant.setStyle("-fx-text-fill: #5a5a7a;");
+        page.getChildren().addAll(back, heading, participant,
+                ChatPane.create(chatService, seller.getUsername(), thread.get(), null));
+        ScrollPane scroll = new ScrollPane(page);
+        scroll.setFitToWidth(true);
+        scroll.setStyle("-fx-background-color: transparent;");
+        contentPane.getChildren().setAll(scroll);
     }
 
     private void showRequestFailure(ServiceResult result) {
