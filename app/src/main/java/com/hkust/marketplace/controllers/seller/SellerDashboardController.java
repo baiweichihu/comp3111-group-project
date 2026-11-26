@@ -215,48 +215,60 @@ public class SellerDashboardController {
         contentPane.getChildren().add(new ScrollPane(root));
     }
 
-    private VBox requestCard(Offer offer, User seller) {
-        VBox card = new VBox(8);
+    private HBox requestCard(Offer offer, User seller) {
+        HBox card = new HBox(12);
         card.getStyleClass().add("card");
-        card.setPadding(new Insets(14));
+        card.setAlignment(Pos.CENTER_LEFT);
+        card.setPadding(new Insets(12));
 
         Label heading = new Label(offer.getListingTitle());
-        heading.getStyleClass().add("section-title");
-        Label summary = new Label(requestSummary(offer));
-        Label status = new Label("Status: " + offer.getStatus().getLabel());
+        heading.setStyle("-fx-font-weight: bold;");
+        Label summary = new Label(requestSummary(offer) + " · " + requestStatus(offer));
+        summary.setStyle("-fx-text-fill: #5a5a7a; -fx-font-size: 12px;");
+        VBox info = new VBox(2, heading, summary);
+        HBox.setHgrow(info, Priority.ALWAYS);
+
         HBox actions = new HBox(8);
 
         Button details = new Button("Details");
-        details.getStyleClass().add("btn-outline");
+        details.getStyleClass().addAll("btn-outline", "btn-sm");
         details.setOnAction(event -> showRequestDetails(offer));
         Button chat = new Button("Open Chat");
-        chat.getStyleClass().add("btn-outline");
+        chat.getStyleClass().addAll("btn-outline", "btn-sm");
         chat.setOnAction(event -> openRequestChat(offer, seller));
         actions.getChildren().addAll(details, chat);
 
         if (offer.getStatus().isOpen()) {
             Button decline = new Button("Decline");
-            decline.getStyleClass().add("btn-outline");
+            decline.getStyleClass().addAll("btn-outline", "btn-sm");
             decline.setOnAction(event -> answerRequest(offer, seller, false));
             actions.getChildren().add(decline);
         }
         if (offer.getStatus() == OfferStatus.PENDING) {
             Button accept = new Button("Accept");
-            accept.getStyleClass().add("btn-primary");
+            accept.getStyleClass().addAll("btn-outline", "btn-sm");
             accept.setOnAction(event -> answerRequest(offer, seller, true));
             actions.getChildren().add(accept);
-        } else if (offer.getStatus() == OfferStatus.COUNTERED) {
-            status.setText("Status: Countered · waiting for buyer");
         }
         if (offer.getStatus() == OfferStatus.PENDING && offer.getKind() != ListingType.GIVEAWAY) {
             Button counter = new Button("Counter");
-            counter.getStyleClass().add("btn-outline");
+            counter.getStyleClass().addAll("btn-outline", "btn-sm");
             counter.setOnAction(event -> counterRequest(offer, seller));
             actions.getChildren().add(counter);
         }
 
-        card.getChildren().addAll(heading, summary, status, actions);
+        card.getChildren().addAll(info, actions);
         return card;
+    }
+
+    private static String requestStatus(Offer offer) {
+        if (offer.getStatus() == OfferStatus.ACCEPTED) {
+            return "In Progress";
+        }
+        if (offer.getStatus() == OfferStatus.COUNTERED) {
+            return "Countered · waiting for buyer";
+        }
+        return offer.getStatus().getLabel();
     }
 
     private String requestSummary(Offer offer) {
