@@ -2728,6 +2728,10 @@ public class AdminDashboardController {
         addField(fields, row++, "Date", formatDateTime(review.getCreatedAt()));
         addField(fields, row++, "Comment", review.getComment());
         addField(fields, row++, "Seller's reply", review.getSellerReply());
+        /* 3.6.4 The seller's flag and its reason, so a notification that opens here explains itself. */
+        addField(fields, row++, "Reported", review.isFlagged()
+                ? "Yes · " + orDash(review.getFlagReason())
+                : "No");
         addField(fields, row, "Hidden", review.isHidden()
                 ? "Yes · by @" + orDash(review.getHiddenBy()) + " on "
                         + formatDateTime(review.getHiddenAt()) + " · " + orDash(review.getHiddenReason())
@@ -3089,10 +3093,10 @@ public class AdminDashboardController {
      * the type says which record to open while the category only says which board the notification
      * sits on, so a new notification that mixes the two keeps working here.
      *
-     * Only three types reach an administrator. "listing" comes from a submission, "report" from a
-     * moderation decision and "account" from an account change; "review" belongs to RATING, which
-     * never reaches this board, and a few notifications (the one sent to the other administrators
-     * when an account is deleted) carry no target at all.
+     * Four types reach an administrator. "listing" comes from a submission, "report" from a
+     * moderation decision, "account" from an account change and "review" from a seller flagging one
+     * of their ratings; a few notifications (the one sent to the other administrators when an
+     * account is deleted) carry no target at all.
      *
      * Every branch ends either in a mark-read or in an opened screen, never in silence. A jump marks
      * the notification read without rebuilding the board, so the target screen stays where it is
@@ -3114,6 +3118,8 @@ public class AdminDashboardController {
             openReport(targetId, notification);
         } else if ("account".equals(targetType)) {
             openAccount(targetId, notification);
+        } else if ("review".equals(targetType)) {
+            openFlaggedReview(targetId, notification);
         } else {
             /* An unrecognised target type degrades to "cannot open", never to an exception. */
             notificationNotOpenable("This notification does not point to a record.");
@@ -3169,6 +3175,22 @@ public class AdminDashboardController {
         }
         showUsers();
         showUserDetails(found.get());
+        storeNotificationRead(notification);
+        refreshNotificationBadge();
+    }
+
+    /* 3.6.4 The notification a seller's review flag produces carries the review id, so the ratings
+     * overview is where it opens. A review that is already hidden still opens, because the flag and
+     * its reason are what the seller objected to and are worth reading before any decision. */
+    private void openFlaggedReview(String reviewId, Notification notification) {
+        Optional<Review> found = reviewService.find(reviewId);
+        if (found.isEmpty()) {
+            notificationNotOpenable("The record is no longer in the system.");
+            markNotificationRead(notification);
+            return;
+        }
+        showRatings();
+        showRatingDetails(found.get());
         storeNotificationRead(notification);
         refreshNotificationBadge();
     }

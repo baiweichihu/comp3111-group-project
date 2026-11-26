@@ -5,6 +5,8 @@ import com.hkust.marketplace.db.SeedData;
 import com.hkust.marketplace.models.Listing;
 import com.hkust.marketplace.models.ListingStatus;
 import com.hkust.marketplace.models.ListingType;
+import com.hkust.marketplace.models.Notification;
+import com.hkust.marketplace.models.NotificationCategory;
 import com.hkust.marketplace.models.Review;
 import com.hkust.marketplace.models.User;
 import com.hkust.marketplace.models.UserRole;
@@ -284,6 +286,60 @@ class AdminPortalDataTest {
                 "the admin overview must still show hidden reviews");
         assertEquals(0, users.findByUsername(SELLER).orElseThrow().getRatingCount(),
                 "a hidden review no longer counts towards the average");
+    }
+
+    // =============================================================================================
+    // Notification board - a seller's review flag (3.6.4)
+    // =============================================================================================
+
+    // 3.6.4 The board dispatches a "review" target to ReviewService.find, so the target the notice
+    // stores has to be the review's own id; anything else would open nothing.
+    @Test
+    @DisplayName("A review flag gives the administrators a notification that reopens the review")
+    void flagReview_notificationOpensTheReview() {
+        // Input: charlie's visible review, and charlie signed in because flagging is guarded
+        User seller = users.findByUsername(SELLER).orElseThrow();
+        Review seeded = reviews.getReviewsReceivedBySellerId(seller.getId()).get(0);
+        SessionManager.login(seller);
+
+        // Action
+        ServiceResult flagged = context.reviewService().flag(SELLER, seeded.getId(), "Unfair rating.");
+        assertTrue(flagged.isSuccess(), flagged.getMessage());
+
+        // Expected: one Moderation notice on the administrator's board, naming that review
+        Notification notice = context.notificationService()
+                .forUser(ADMIN, NotificationCategory.MODERATION).stream()
+                .filter(candidate -> "Review flagged".equals(candidate.getTitle()))
+                .findFirst().orElseThrow();
+        assertEquals("review", notice.getTargetType());
+        Review opened = context.reviewService().find(notice.getTargetId()).orElseThrow();
+        assertEquals(seeded.getId(), opened.getId());
+        assertTrue(opened.isFlagged());
+        assertEquals("Unfair rating.", opened.getFlagReason());
+    }
+
+    // 3.6.4 / 3.8.6 Hiding is the decision taken on the flag, not a deletion: the notice keeps
+    // opening, and the reason the seller gave is still there to read.
+    @Test
+    @DisplayName("A flagged review still opens after the administrator hides it")
+    void flagReview_staysOpenableAfterHiding() {
+        // Input: the same visible review, flagged first because a hidden one cannot be flagged
+        User seller = users.findByUsername(SELLER).orElseThrow();
+        Review seeded = reviews.getReviewsReceivedBySellerId(seller.getId()).get(0);
+        SessionManager.login(seller);
+        assertTrue(context.reviewService().flag(SELLER, seeded.getId(), "Unfair rating.").isSuccess());
+
+        // Action
+        SessionManager.login(users.findByUsername(ADMIN).orElseThrow());
+        ServiceResult hidden = context.reviewService()
+                .hide(seeded.getId(), "Checked with both parties.", ADMIN);
+
+        // Expected: hidden, still flagged, and still reachable from the notification
+        assertTrue(hidden.isSuccess(), hidden.getMessage());
+        Review opened = context.reviewService().find(seeded.getId()).orElseThrow();
+        assertTrue(opened.isHidden());
+        assertTrue(opened.isFlagged(), "hiding must not erase the flag the notice points at");
+        assertEquals("Unfair rating.", opened.getFlagReason());
     }
 
     // =============================================================================================
