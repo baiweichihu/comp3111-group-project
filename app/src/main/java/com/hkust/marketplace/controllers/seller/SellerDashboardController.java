@@ -31,7 +31,9 @@ import java.time.format.DateTimeParseException;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 
 /**
  * Controller for the seller's dashboard.
@@ -674,41 +676,58 @@ public class SellerDashboardController {
         root.setPadding(new Insets(4));
 
         User user = SessionManager.getCurrentUser();
-        List<Listing> myListings = user == null
-                ? List.of()
-                : listingService.listingsOf(user.getId());
+        if (user == null || listingService == null || reviewService == null || tradeService == null) {
+            root.getChildren().add(new Label(
+                    "Seller statistics are unavailable while the database is disconnected."));
+            contentPane.getChildren().add(root);
+            return;
+        }
+        List<Listing> myListings = listingService.listingsOf(user.getId());
+        List<Offer> receivedOffers = tradeService.offersReceivedBySeller(user.getId());
+        List<Review> reviews = reviewService.visibleForSeller(user.getId());
+        long views = myListings.stream().mapToLong(Listing::getViewCount).sum();
+        long completedDeals = tradeService.completedDealsForSeller(user.getId());
+        double averageRating = reviews.stream().mapToInt(Review::getRating)
+                .average().orElse(0);
 
-        // Metric cards
-        HBox metrics = new HBox(16);
-        metrics.getChildren().addAll(
+        HBox firstMetrics = new HBox(16,
                 metricCard("Listings", String.valueOf(myListings.size()), "#003974"),
-                metricCard("Avg Rating", String.format("%.1f", user != null ? user.getAverageRating() : 0), "#A68137"),
-                metricCard("Reviews", String.valueOf(user != null ? user.getRatingCount() : 0), "#2e7d32"),
-                metricCard("Views (demo)", "128", "#1565c0")
-        );
-        root.getChildren().add(metrics);
+                metricCard("Views", String.valueOf(views), "#1565c0"),
+                metricCard("Offers Received", String.valueOf(receivedOffers.size()), "#2e7d32"));
+        HBox secondMetrics = new HBox(16,
+                metricCard("Completed Deals", String.valueOf(completedDeals), "#6a1b9a"),
+                metricCard("Avg Rating", String.format("%.1f", averageRating), "#A68137"),
+                metricCard("Reviews", String.valueOf(reviews.size()), "#455a64"));
+        root.getChildren().addAll(firstMetrics, secondMetrics);
 
         // Bar chart
         CategoryAxis xAxis = new CategoryAxis();
         NumberAxis yAxis = new NumberAxis();
         BarChart<String, Number> barChart = new BarChart<>(xAxis, yAxis);
-        barChart.setTitle("Listings by Category (demo data)");
+        barChart.setTitle("Your Listings by Category");
         barChart.setLegendVisible(false);
         barChart.setPrefHeight(280);
         XYChart.Series<String, Number> series = new XYChart.Series<>();
-        series.getData().add(new XYChart.Data<>("Textbooks", 3));
-        series.getData().add(new XYChart.Data<>("Electronics", 5));
-        series.getData().add(new XYChart.Data<>("Furniture", 2));
-        series.getData().add(new XYChart.Data<>("Others", 1));
+        Map<String, Long> listingsByCategory = new TreeMap<>();
+        for (Listing listing : myListings) {
+            String category = listing.getCategory() == null || listing.getCategory().isBlank()
+                    ? "Uncategorized" : listing.getCategory();
+            listingsByCategory.merge(category, 1L, Long::sum);
+        }
+        listingsByCategory.forEach((category, count) ->
+                series.getData().add(new XYChart.Data<>(category, count)));
         barChart.getData().add(series);
 
         // Pie chart
         PieChart pie = new PieChart();
-        pie.setTitle("Listing Status Distribution");
+        pie.setTitle("Your Listing Status Distribution");
         pie.setPrefHeight(280);
-        pie.getData().add(new PieChart.Data("Live", 4));
-        pie.getData().add(new PieChart.Data("Pending", 1));
-        pie.getData().add(new PieChart.Data("Sold", 2));
+        for (ListingStatus status : ListingStatus.values()) {
+            long count = myListings.stream().filter(listing -> listing.getStatus() == status).count();
+            if (count > 0) {
+                pie.getData().add(new PieChart.Data(status.getLabel(), count));
+            }
+        }
 
         HBox charts = new HBox(20, barChart, pie);
         root.getChildren().add(charts);

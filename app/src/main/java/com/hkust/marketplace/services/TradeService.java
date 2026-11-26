@@ -479,6 +479,31 @@ public final class TradeService {
         return waiting;
     }
 
+    /** Every offer or request received on one seller's listings, regardless of its status. */
+    public List<Offer> offersReceivedBySeller(String sellerId) {
+        List<Offer> received = new ArrayList<>();
+        if (sellerId == null) {
+            return received;
+        }
+        for (Offer offer : offers.getOffersForUserId(sellerId)) {
+            if (sellerId.equals(offer.getSellerId())) {
+                received.add(offer);
+            }
+        }
+        return received;
+    }
+
+    /** The number of completed deals where this account was the seller. */
+    public long completedDealsForSeller(String sellerId) {
+        if (sellerId == null) {
+            return 0;
+        }
+        return deals.getDealsForUserId(sellerId).stream()
+                .filter(deal -> sellerId.equals(deal.getSellerId())
+                        && deal.getStatus() == DealStatus.COMPLETED)
+                .count();
+    }
+
     /** Requests and deals that belong to one buyer. */
     public List<Offer> offersForBuyer(String buyerId) {
         List<Offer> mine = new ArrayList<>();

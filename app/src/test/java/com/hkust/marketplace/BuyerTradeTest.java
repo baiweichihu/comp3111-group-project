@@ -95,6 +95,28 @@ class BuyerTradeTest {
     }
 
     @Test
+    @DisplayName("Seller statistics count every received offer and only completed seller deals")
+    void sellerStatistics_countOffersAndCompletedDeals() {
+        Listing listing = live("Desk lamp", ListingType.SELL);
+        assertTrue(context.tradeService().submitOffer(buyer.getUsername(), listing.getId(), 40.0).isSuccess());
+        assertTrue(context.tradeService().submitOffer(otherBuyer.getUsername(), listing.getId(), 50.0).isSuccess());
+
+        assertEquals(2, context.tradeService().offersReceivedBySeller(seller.getId()).size());
+        assertEquals(0, context.tradeService().completedDealsForSeller(seller.getId()));
+
+        Offer accepted = context.tradeService().openOffersForSeller(seller.getId()).get(0);
+        assertTrue(context.tradeService().accept(seller.getUsername(), accepted.getId()).isSuccess());
+        Deal deal = context.dealService().forListing(listing.getId()).get(0);
+        ServiceResult completed = context.tradeService()
+                .markComplete(accepted.getBuyerUsername(), deal.getId());
+        assertTrue(completed.isSuccess(), completed.getMessage());
+
+        assertEquals(2, context.tradeService().offersReceivedBySeller(seller.getId()).size());
+        assertEquals(1, context.tradeService().completedDealsForSeller(seller.getId()));
+        assertEquals(0, context.tradeService().completedDealsForSeller(null));
+    }
+
+    @Test
     @DisplayName("A buyer cannot accept their own pending offer, and a seller account cannot place one")
     void submitOffer_checksTheRole() {
         Listing listing = live("Chair", ListingType.SELL);
