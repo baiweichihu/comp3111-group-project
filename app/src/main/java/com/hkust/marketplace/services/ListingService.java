@@ -23,6 +23,7 @@ import com.hkust.marketplace.utils.SessionManager;
 import com.hkust.marketplace.validation.ListingValidator;
 import com.hkust.marketplace.validation.ReasonValidator;
 
+import java.io.File;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -98,6 +99,22 @@ public final class ListingService {
      * @return {@link ServiceResult#ok()} once the listing is queued, otherwise every failed field
      */
     public ServiceResult submitForReview(Listing draft) {
+        return submitForReview(draft, List.of());
+    }
+
+    /**
+     * Stores a seller's submission, its photos and the administrator notifications together.
+     *
+     * @param draft the values the seller's form holds; its seller id and username must be set
+     * @param selectedPhotos image files selected by the seller, up to {@link PhotoStore#MAX_PHOTOS}
+     * @return {@link ServiceResult#ok()} once the listing is queued, otherwise the field or photo
+     *         failure
+     */
+    public ServiceResult submitForReview(Listing draft, List<File> selectedPhotos) {
+        List<File> photos = List.copyOf(Objects.requireNonNull(selectedPhotos, "selectedPhotos"));
+        if (photos.size() > PhotoStore.MAX_PHOTOS) {
+            return ServiceResult.refused("A listing can have up to " + PhotoStore.MAX_PHOTOS + " photos.");
+        }
         List<String> failures = ListingValidator.validate(draft);
         if (!failures.isEmpty()) {
             return ServiceResult.refused(failures);
@@ -117,11 +134,35 @@ public final class ListingService {
         }
         draft.setStatus(ListingStatus.PENDING_REVIEW);
         draft.setPostedAt(LocalDateTime.now());
-        listings.insert(draft);
-        for (User admin : users.getUsersByRole(UserRole.ADMIN)) {
-            notifications.send(admin.getUsername(), "New listing submitted",
-                    draft.getSellerUsername() + " submitted '" + draft.getTitle() + "' for review.",
-                    NotificationCategory.SUBMISSION, "listing", draft.getId());
+        try {
+            database.inTransaction(connection -> {
+                listings.insert(draft);
+                if (!photos.isEmpty()) {
+                    List<String> photoPaths = new ArrayList<>();
+                    for (int position = 0; position < photos.size(); position++) {
+                        photoPaths.add(PhotoStore.save(photos.get(position), draft.getId(), position));
+                    }
+                    draft.setPhotoPaths(photoPaths);
+                    listings.update(draft);
+                }
+                for (User admin : users.getUsersByRole(UserRole.ADMIN)) {
+                    notifications.send(admin.getUsername(), "New listing submitted",
+                            draft.getSellerUsername() + " submitted '" + draft.getTitle() + "' for review.",
+                            NotificationCategory.SUBMISSION, "listing", draft.getId());
+                }
+            });
+        } catch (PhotoStoreException rejectedPhoto) {
+            PhotoStore.deleteAll(draft.getId());
+            return ServiceResult.refused(rejectedPhoto.getMessage());
+        } catch (RuntimeException failedSubmission) {
+            if (!photos.isEmpty() && draft.getId() != null) {
+                try {
+                    PhotoStore.deleteAll(draft.getId());
+                } catch (PhotoStoreException cleanupFailure) {
+                    failedSubmission.addSuppressed(cleanupFailure);
+                }
+            }
+            throw failedSubmission;
         }
         return ServiceResult.ok();
     }

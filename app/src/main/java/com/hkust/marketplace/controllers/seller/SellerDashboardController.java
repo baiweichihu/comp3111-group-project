@@ -3,6 +3,7 @@ package com.hkust.marketplace.controllers.seller;
 import com.hkust.marketplace.models.*;
 import com.hkust.marketplace.services.ListingService;
 import com.hkust.marketplace.services.NotificationService;
+import com.hkust.marketplace.services.PhotoStore;
 import com.hkust.marketplace.services.ReviewService;
 import com.hkust.marketplace.services.ServiceResult;
 import com.hkust.marketplace.services.UserService;
@@ -19,8 +20,11 @@ import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+import javafx.stage.FileChooser;
 
+import java.io.File;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -319,8 +323,32 @@ public class SellerDashboardController {
         meetupCombo.setPromptText("Meet-up location *");
         meetupCombo.setMaxWidth(Double.MAX_VALUE);
 
-        Label photoNote = new Label("📷 Photos: up to 6 (UI placeholder – file chooser not wired in demo)");
+        List<File> selectedPhotos = new ArrayList<>();
+        Label photoCount = new Label();
+        VBox photoList = new VBox(4);
+        Button addPhotos = new Button("Choose Photos");
+        addPhotos.setOnAction(event -> {
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle("Choose listing photos");
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
+                    "Image files (*.jpg, *.jpeg, *.png, *.webp)",
+                    "*.jpg", "*.jpeg", "*.png", "*.webp"));
+            List<File> chosen = chooser.showOpenMultipleDialog(contentPane.getScene().getWindow());
+            if (chosen == null || chosen.isEmpty()) {
+                return;
+            }
+            if (chosen.size() > PhotoStore.MAX_PHOTOS - selectedPhotos.size()) {
+                new Alert(Alert.AlertType.WARNING,
+                        "A listing can have up to " + PhotoStore.MAX_PHOTOS + " photos.")
+                        .showAndWait();
+                return;
+            }
+            selectedPhotos.addAll(chosen);
+            refreshPhotoSelection(photoList, photoCount, selectedPhotos);
+        });
+        Label photoNote = new Label("Up to 6 photos; JPG, JPEG, PNG or WEBP, 5 MB maximum each.");
         photoNote.setStyle("-fx-text-fill: #9aa0b0; -fx-font-size: 12px;");
+        refreshPhotoSelection(photoList, photoCount, selectedPhotos);
 
         Button submitBtn = new Button("Submit for Review");
         submitBtn.getStyleClass().add("btn-gold");
@@ -363,7 +391,7 @@ public class SellerDashboardController {
             }
             /* 3.x The submission rules and the notification to the administrators are both
              * ListingService.submitForReview; the field-level failures come back as messages. */
-            ServiceResult result = listingService.submitForReview(listing);
+            ServiceResult result = listingService.submitForReview(listing, selectedPhotos);
             if (!result.isSuccess()) {
                 new Alert(Alert.AlertType.WARNING,
                         String.join("\n", result.getMessages())).showAndWait();
@@ -384,11 +412,30 @@ public class SellerDashboardController {
                 new Label("Price (Sell only)"), priceField,
                 new Label("Lending Days (Lend only)"), daysField,
                 new Label("Meet-up Location *"), meetupCombo,
-                photoNote, submitBtn);
+                new Label("Photos"), photoNote,
+                new HBox(8, addPhotos, photoCount), photoList,
+                submitBtn);
 
         ScrollPane scroll = new ScrollPane(form);
         scroll.setFitToWidth(true);
         contentPane.getChildren().add(scroll);
+    }
+
+    private void refreshPhotoSelection(VBox photoList, Label photoCount, List<File> selectedPhotos) {
+        photoCount.setText(selectedPhotos.size() + "/" + PhotoStore.MAX_PHOTOS + " selected");
+        photoList.getChildren().clear();
+        for (int i = 0; i < selectedPhotos.size(); i++) {
+            int photoIndex = i;
+            Button remove = new Button("Remove");
+            remove.setOnAction(event -> {
+                selectedPhotos.remove(photoIndex);
+                refreshPhotoSelection(photoList, photoCount, selectedPhotos);
+            });
+            HBox row = new HBox(8,
+                    new Label((i + 1) + ". " + selectedPhotos.get(i).getName()), remove);
+            row.setAlignment(Pos.CENTER_LEFT);
+            photoList.getChildren().add(row);
+        }
     }
 
     @FXML

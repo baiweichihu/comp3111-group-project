@@ -27,6 +27,7 @@ import com.hkust.marketplace.repository.jdbc.JdbcUserRepository;
 import com.hkust.marketplace.services.AuthService;
 import com.hkust.marketplace.services.DealService;
 import com.hkust.marketplace.services.ListingService;
+import com.hkust.marketplace.services.PhotoStore;
 import com.hkust.marketplace.services.ReportService;
 import com.hkust.marketplace.services.ReviewService;
 import com.hkust.marketplace.services.ServiceResult;
@@ -37,7 +38,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -71,6 +76,8 @@ class ServiceLayerTest {
 
     private Database database;
     private AppContext context;
+    @TempDir
+    private Path tempDirectory;
 
     private JdbcUserRepository users;
     private JdbcListingRepository listings;
@@ -604,6 +611,55 @@ class ServiceLayerTest {
         assertEquals(seller.getId(), stored.getSellerId());
         assertEquals(1, context.listingService().pendingListings().size(), "3.2 has one item to review");
         assertTrue(hasNotification(ADMIN, "New listing submitted"), "the administrators are told");
+    }
+
+    @Test
+    @DisplayName("A submission stores its selected photos with the listing")
+    void submitForReview_storesSelectedPhotos() throws IOException {
+        Path selectedPhoto = tempDirectory.resolve("cover.png");
+        Files.write(selectedPhoto, new byte[]{1, 2, 3});
+        Listing listing = draft("Textbook with a photo");
+
+        ServiceResult result = context.listingService()
+                .submitForReview(listing, List.of(selectedPhoto.toFile()));
+
+        assertTrue(result.isSuccess(), result.getMessage());
+        Listing stored = listings.findById(listing.getId()).orElseThrow();
+        assertEquals(List.of(listing.getId() + "/0.png"), stored.getPhotoPaths());
+        assertTrue(Files.exists(PhotoStore.resolve(PhotoStore.root(), stored.getPhotoPaths().get(0))));
+        assertTrue(hasNotification(ADMIN, "New listing submitted"));
+    }
+
+    @Test
+    @DisplayName("A rejected photo leaves no listing or photo files behind")
+    void submitForReview_rejectsUnsupportedPhotosWithoutSaving() throws IOException {
+        Path selectedPhoto = tempDirectory.resolve("animation.gif");
+        Files.write(selectedPhoto, new byte[]{1, 2, 3});
+        Listing listing = draft("Listing with unsupported photo");
+
+        ServiceResult result = context.listingService()
+                .submitForReview(listing, List.of(selectedPhoto.toFile()));
+
+        assertFalse(result.isSuccess());
+        assertEquals("A photo must be a jpg, jpeg, png or webp file.", result.getMessage());
+        assertTrue(listings.findById(listing.getId()).isEmpty());
+        assertFalse(Files.exists(PhotoStore.root().resolve(listing.getId())));
+        assertFalse(hasNotification(ADMIN, "New listing submitted"));
+    }
+
+    @Test
+    @DisplayName("A submission refuses more than six selected photos")
+    void submitForReview_refusesMoreThanSixPhotos() throws IOException {
+        Path selectedPhoto = tempDirectory.resolve("cover.png");
+        Files.write(selectedPhoto, new byte[]{1});
+        Listing listing = draft("Listing with too many photos");
+
+        ServiceResult result = context.listingService().submitForReview(
+                listing, java.util.Collections.nCopies(PhotoStore.MAX_PHOTOS + 1, selectedPhoto.toFile()));
+
+        assertFalse(result.isSuccess());
+        assertEquals("A listing can have up to 6 photos.", result.getMessage());
+        assertNull(listing.getId());
     }
 
     @Test
