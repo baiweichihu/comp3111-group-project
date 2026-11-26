@@ -30,6 +30,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -57,6 +58,7 @@ public class SellerDashboardController {
     @FXML private Button btnListings, btnCreate, btnRequests, btnStats, btnReviews, btnNotifications, btnProfile;
 
     private Button currentActiveBtn;
+    private String myListingsSort = "Newest";
 
     /** Used by a loader without a controller factory; the screen then says it is not connected. */
     public SellerDashboardController() {
@@ -126,20 +128,50 @@ public class SellerDashboardController {
         User user = SessionManager.getCurrentUser();
         List<Listing> myListings = user == null
                 ? List.of()
-                : listingService.listingsOf(user.getId());
-
-        if (myListings.isEmpty()) {
-            Label empty = new Label("You have not posted any listings yet.");
-            empty.setStyle("-fx-text-fill: #5a5a7a;");
-            root.getChildren().add(empty);
-        } else {
-            for (Listing l : myListings) {
-                root.getChildren().add(createListingRow(l));
+                : new ArrayList<>(listingService.listingsOf(user.getId()));
+        ComboBox<String> sort = new ComboBox<>(FXCollections.observableArrayList(
+                "Newest", "Price: low to high", "Price: high to low"));
+        sort.setValue(myListingsSort);
+        VBox listingRows = new VBox(14);
+        Runnable refreshListings = () -> {
+            List<Listing> sortedListings = new ArrayList<>(myListings);
+            if ("Price: low to high".equals(sort.getValue())) {
+                sortedListings.sort(Comparator.comparing(
+                        SellerDashboardController::listingSortPrice,
+                        Comparator.nullsLast(Comparator.naturalOrder())));
+            } else if ("Price: high to low".equals(sort.getValue())) {
+                sortedListings.sort(Comparator.comparing(
+                        SellerDashboardController::listingSortPrice,
+                        Comparator.nullsLast(Comparator.reverseOrder())));
+            } else {
+                sortedListings.sort(Comparator.comparing(
+                        Listing::getPostedAt,
+                        Comparator.nullsLast(Comparator.reverseOrder())));
             }
-        }
+            listingRows.getChildren().clear();
+            if (sortedListings.isEmpty()) {
+                Label empty = new Label("You have not posted any listings yet.");
+                empty.setStyle("-fx-text-fill: #5a5a7a;");
+                listingRows.getChildren().add(empty);
+            } else {
+                for (Listing listing : sortedListings) {
+                    listingRows.getChildren().add(createListingRow(listing));
+                }
+            }
+        };
+        sort.setOnAction(event -> {
+            myListingsSort = sort.getValue();
+            refreshListings.run();
+        });
+        root.getChildren().addAll(new HBox(10, new Label("Sort"), sort), listingRows);
+        refreshListings.run();
         ScrollPane scroll = new ScrollPane(root);
         scroll.setFitToWidth(true);
         contentPane.getChildren().add(scroll);
+    }
+
+    private static Double listingSortPrice(Listing listing) {
+        return listing.getType() == ListingType.SELL ? listing.getPrice() : null;
     }
 
     @FXML
