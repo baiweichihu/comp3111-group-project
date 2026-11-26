@@ -866,6 +866,82 @@ class ServiceLayerTest {
     }
 
     @Test
+    @DisplayName("A seller reply is saved once and notifies the buyer without changing the rating")
+    void replyToReview_savesReplyAndNotifiesBuyer() {
+        Review review = review(4, "Fine.");
+        double averageBefore = users.findByUsername(SELLER).orElseThrow().getAverageRating();
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+
+        ServiceResult result = context.reviewService().reply(SELLER, review.getId(),
+                "  Thank you for the feedback.  ");
+
+        assertTrue(result.isSuccess(), result.getMessage());
+        Review stored = reviews.findById(review.getId()).orElseThrow();
+        assertEquals("Thank you for the feedback.", stored.getSellerReply());
+        Notification notice = notification(BUYER, "Seller replied to your review");
+        assertEquals(NotificationCategory.RATING, notice.getCategory());
+        assertEquals("review", notice.getTargetType());
+        assertEquals(review.getId(), notice.getTargetId());
+        assertEquals(averageBefore, users.findByUsername(SELLER).orElseThrow().getAverageRating(), 0.001);
+        assertTrue(context.reviewService().reply(SELLER, review.getId(), "Another reply")
+                .getMessage().contains("already been saved"));
+    }
+
+    @Test
+    @DisplayName("A reply must contain 1 to 1000 characters")
+    void replyToReview_refusesInvalidLength() {
+        Review review = review(4, "Fine.");
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+
+        assertEquals("A reply is required.",
+                context.reviewService().reply(SELLER, review.getId(), "  ").getMessage());
+        assertTrue(context.reviewService()
+                .reply(SELLER, review.getId(), "x".repeat(1001)).getMessage().contains("1000"));
+        assertNull(reviews.findById(review.getId()).orElseThrow().getSellerReply());
+    }
+
+    @Test
+    @DisplayName("A seller flag is stored once with its reason and notifies administrators")
+    void flagReview_storesReasonAndNotifiesAdmins() {
+        Review review = review(2, "Unfair rating.");
+        double averageBefore = users.findByUsername(SELLER).orElseThrow().getAverageRating();
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+
+        ServiceResult result = context.reviewService().flag(SELLER, review.getId(),
+                "  This review is about another transaction.  ");
+
+        assertTrue(result.isSuccess(), result.getMessage());
+        Review stored = reviews.findById(review.getId()).orElseThrow();
+        assertTrue(stored.isFlagged());
+        assertEquals("This review is about another transaction.", stored.getFlagReason());
+        Notification notice = notification(ADMIN, "Review flagged");
+        assertEquals(NotificationCategory.MODERATION, notice.getCategory());
+        assertEquals("review", notice.getTargetType());
+        assertEquals(review.getId(), notice.getTargetId());
+        assertEquals(averageBefore, users.findByUsername(SELLER).orElseThrow().getAverageRating(), 0.001);
+        assertTrue(context.reviewService().flag(SELLER, review.getId(), "Another reason")
+                .getMessage().contains("already has an open flag"));
+    }
+
+    @Test
+    @DisplayName("A flag needs a reason and a hidden review cannot be flagged")
+    void flagReview_refusesMissingReasonAndHiddenReview() {
+        Review review = review(3, "Needs review.");
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+
+        assertEquals("A reason is required.",
+                context.reviewService().flag(SELLER, review.getId(), "  ").getMessage());
+        SessionManager.login(users.findByUsername(ADMIN).orElseThrow());
+        assertTrue(context.reviewService().hide(review.getId(), "Reviewed by admin.", ADMIN).isSuccess());
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+        assertEquals("A hidden review cannot be flagged.",
+                context.reviewService().flag(SELLER, review.getId(), "It is inappropriate.").getMessage());
+        Review stored = reviews.findById(review.getId()).orElseThrow();
+        assertFalse(stored.isFlagged());
+        assertNull(stored.getFlagReason());
+    }
+
+    @Test
     @DisplayName("Hiding every review leaves the seller unrated rather than at zero stars")
     void hideReview_allHiddenLeavesTheSellerUnrated() {
         // Input: two reviews, the whole history this seller has

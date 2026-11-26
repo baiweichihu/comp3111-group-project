@@ -4,9 +4,11 @@ import com.hkust.marketplace.db.Database;
 import com.hkust.marketplace.models.NotificationCategory;
 import com.hkust.marketplace.models.Review;
 import com.hkust.marketplace.models.User;
+import com.hkust.marketplace.models.UserRole;
 import com.hkust.marketplace.repository.ReviewRepository;
 import com.hkust.marketplace.repository.UserRepository;
 import com.hkust.marketplace.utils.AdminGuard;
+import com.hkust.marketplace.utils.SessionManager;
 import com.hkust.marketplace.validation.ReasonValidator;
 
 import java.time.LocalDate;
@@ -29,6 +31,8 @@ import java.util.Optional;
  * <p>No JavaFX type appears here (9.5.10).
  */
 public final class ReviewService {
+
+    public static final int MAX_SELLER_REPLY_LENGTH = 1000;
 
     private final Database database;
     private final ReviewRepository reviews;
@@ -141,6 +145,91 @@ public final class ReviewService {
     }
 
     /**
+     * Stores the seller's one reply to a review and notifies the buyer who wrote it (BR-39).
+     *
+     * @param sellerUsername the signed-in seller
+     * @param reviewId       the review to answer
+     * @param reply          text from 1 to 1000 characters after trimming
+     * @return success once the reply is stored, otherwise the first validation failure
+     */
+    public ServiceResult reply(String sellerUsername, String reviewId, String reply) {
+        Optional<User> seller = requireSeller(sellerUsername);
+        if (seller.isEmpty()) {
+            return ServiceResult.refused("This action is only available to the signed-in seller.");
+        }
+        Optional<Review> found = reviews.findById(reviewId);
+        if (found.isEmpty()) {
+            return ServiceResult.refused("There is no review with the id " + reviewId + ".");
+        }
+        Review review = found.get();
+        if (!seller.get().getId().equals(review.getSellerId())) {
+            return ServiceResult.refused("This review belongs to another seller.");
+        }
+        if (review.getSellerReply() != null && !review.getSellerReply().isBlank()) {
+            return ServiceResult.refused("A reply has already been saved for this review.");
+        }
+        String trimmedReply = reply == null ? "" : reply.trim();
+        if (trimmedReply.isEmpty()) {
+            return ServiceResult.refused("A reply is required.");
+        }
+        if (trimmedReply.length() > MAX_SELLER_REPLY_LENGTH) {
+            return ServiceResult.refused("A reply must be at most "
+                    + MAX_SELLER_REPLY_LENGTH + " characters.");
+        }
+        review.setSellerReply(trimmedReply);
+        reviews.update(review);
+        notifications.send(review.getBuyerUsername(), "Seller replied to your review",
+                "@" + seller.get().getUsername() + " replied to your review of '"
+                        + review.getListingTitle() + "'.",
+                NotificationCategory.RATING, "review", review.getId());
+        return ServiceResult.ok();
+    }
+
+    /**
+     * Stores one open seller flag for a visible review and notifies administrators (BR-39).
+     *
+     * @param sellerUsername the signed-in seller
+     * @param reviewId       the review to flag
+     * @param reason         why the review is inappropriate
+     * @return success once the flag is stored, otherwise the first validation failure
+     */
+    public ServiceResult flag(String sellerUsername, String reviewId, String reason) {
+        Optional<User> seller = requireSeller(sellerUsername);
+        if (seller.isEmpty()) {
+            return ServiceResult.refused("This action is only available to the signed-in seller.");
+        }
+        Optional<Review> found = reviews.findById(reviewId);
+        if (found.isEmpty()) {
+            return ServiceResult.refused("There is no review with the id " + reviewId + ".");
+        }
+        Review review = found.get();
+        if (!seller.get().getId().equals(review.getSellerId())) {
+            return ServiceResult.refused("This review belongs to another seller.");
+        }
+        if (review.isHidden()) {
+            return ServiceResult.refused("A hidden review cannot be flagged.");
+        }
+        if (review.isFlagged()) {
+            return ServiceResult.refused("This review already has an open flag.");
+        }
+        Optional<String> reasonFailure = ReasonValidator.validate(reason);
+        if (reasonFailure.isPresent()) {
+            return ServiceResult.refused(reasonFailure.get());
+        }
+        review.setFlagged(true);
+        review.setFlagReason(reason.trim());
+        reviews.update(review);
+        for (User admin : users.getUsersByRole(UserRole.ADMIN)) {
+            notifications.send(admin.getUsername(), "Review flagged",
+                    "@" + seller.get().getUsername() + " flagged @" + review.getBuyerUsername()
+                            + "'s review of '" + review.getListingTitle() + "': "
+                            + review.getFlagReason(),
+                    NotificationCategory.MODERATION, "review", review.getId());
+        }
+        return ServiceResult.ok();
+    }
+
+    /**
      * Recalculates a seller's average from the reviews that are not hidden (1.2.13, BR-12, BR-28).
      *
      * <p>The average and the count live on the account rather than being computed on every read,
@@ -239,5 +328,19 @@ public final class ReviewService {
             return Optional.empty();
         }
         return reviews.findById(reviewId);
+    }
+
+    private Optional<User> requireSeller(String username) {
+        User session = SessionManager.getCurrentUser();
+        if (username == null || session == null
+                || !username.equalsIgnoreCase(session.getUsername())) {
+            return Optional.empty();
+        }
+        Optional<User> found = users.findByUsername(username);
+        if (found.isEmpty() || !found.get().isActive()
+                || found.get().getRole() != UserRole.SELLER) {
+            return Optional.empty();
+        }
+        return found;
     }
 }

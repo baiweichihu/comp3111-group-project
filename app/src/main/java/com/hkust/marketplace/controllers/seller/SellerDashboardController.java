@@ -760,11 +760,12 @@ public class SellerDashboardController {
         root.setPadding(new Insets(4));
 
         User user = SessionManager.getCurrentUser();
-        /* BR-28: the seller sees the reviews that are visible; a hidden one is kept for the
-         * administrator and no longer counts towards the average. */
-        List<Review> reviews = user == null
-                ? List.of()
-                : reviewService.visibleForSeller(user.getId());
+        if (user == null || reviewService == null) {
+            root.getChildren().add(new Label("Reviews are unavailable while the database is disconnected."));
+            contentPane.getChildren().add(root);
+            return;
+        }
+        List<Review> reviews = reviewService.receivedBySeller(user.getId());
 
         if (reviews.isEmpty()) {
             root.getChildren().add(new Label("No reviews yet."));
@@ -776,17 +777,76 @@ public class SellerDashboardController {
                 stars.setStyle("-fx-text-fill: #A68137; -fx-font-size: 16px;");
                 Label comment = new Label(r.getComment());
                 comment.setWrapText(true);
-                Label meta = new Label("by @" + r.getBuyerUsername() + " · " + r.getListingTitle());
+                Label meta = new Label("by @" + r.getBuyerUsername() + " · " + r.getListingTitle()
+                        + " · " + r.getCreatedAt().format(DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm")));
                 meta.setStyle("-fx-text-fill: #9aa0b0; -fx-font-size: 12px;");
+                item.getChildren().addAll(stars, comment, meta);
+                if (r.getDealId() != null && !r.getDealId().isBlank()) {
+                    item.getChildren().add(new Label("Deal " + r.getDealId()));
+                }
+                if (r.isHidden()) {
+                    Label hidden = new Label("Hidden by administrator"
+                            + (r.getHiddenReason() == null ? "" : ": " + r.getHiddenReason()));
+                    hidden.setWrapText(true);
+                    item.getChildren().add(hidden);
+                }
+                if (r.getSellerReply() != null && !r.getSellerReply().isBlank()) {
+                    Label replyText = new Label("Your reply: " + r.getSellerReply());
+                    replyText.setWrapText(true);
+                    item.getChildren().add(replyText);
+                }
+                if (r.isFlagged()) {
+                    Label flagStatus = new Label("Flag sent to administrators: " + r.getFlagReason());
+                    flagStatus.setWrapText(true);
+                    item.getChildren().add(flagStatus);
+                }
                 HBox actions = new HBox(8);
-                Button reply = new Button("Reply");
-                reply.getStyleClass().addAll("btn-outline", "btn-sm");
-                reply.setOnAction(e -> new Alert(Alert.AlertType.INFORMATION, "Reply sent to buyer (demo).").showAndWait());
-                Button flag = new Button("Flag");
-                flag.getStyleClass().addAll("btn-danger", "btn-sm");
-                flag.setOnAction(e -> new Alert(Alert.AlertType.INFORMATION, "Review flagged for admin (demo).").showAndWait());
-                actions.getChildren().addAll(reply, flag);
-                item.getChildren().addAll(stars, comment, meta, actions);
+                if (r.getSellerReply() == null || r.getSellerReply().isBlank()) {
+                    Button reply = new Button("Reply");
+                    reply.getStyleClass().addAll("btn-outline", "btn-sm");
+                    reply.setOnAction(e -> {
+                        TextInputDialog dialog = new TextInputDialog();
+                        dialog.setTitle("Reply to Review");
+                        dialog.setHeaderText("Write a reply (1-" + ReviewService.MAX_SELLER_REPLY_LENGTH
+                                + " characters).");
+                        dialog.setContentText("Reply:");
+                        dialog.showAndWait().ifPresent(text -> {
+                            ServiceResult result = reviewService.reply(user.getUsername(), r.getId(), text);
+                            if (!result.isSuccess()) {
+                                new Alert(Alert.AlertType.WARNING, result.getMessage()).showAndWait();
+                            } else {
+                                new Alert(Alert.AlertType.INFORMATION, "Reply saved and buyer notified.")
+                                        .showAndWait();
+                                showReviews();
+                            }
+                        });
+                    });
+                    actions.getChildren().add(reply);
+                }
+                if (!r.isHidden() && !r.isFlagged()) {
+                    Button flag = new Button("Flag");
+                    flag.getStyleClass().addAll("btn-danger", "btn-sm");
+                    flag.setOnAction(e -> {
+                        TextInputDialog dialog = new TextInputDialog();
+                        dialog.setTitle("Flag Review");
+                        dialog.setHeaderText("Explain why this review is inappropriate (1-500 characters).");
+                        dialog.setContentText("Reason:");
+                        dialog.showAndWait().ifPresent(reason -> {
+                            ServiceResult result = reviewService.flag(user.getUsername(), r.getId(), reason);
+                            if (!result.isSuccess()) {
+                                new Alert(Alert.AlertType.WARNING, result.getMessage()).showAndWait();
+                            } else {
+                                new Alert(Alert.AlertType.INFORMATION,
+                                        "Flag sent to administrators for review.").showAndWait();
+                                showReviews();
+                            }
+                        });
+                    });
+                    actions.getChildren().add(flag);
+                }
+                if (!actions.getChildren().isEmpty()) {
+                    item.getChildren().add(actions);
+                }
                 root.getChildren().add(item);
             }
         }
