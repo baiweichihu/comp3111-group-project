@@ -36,7 +36,12 @@ BUILD = os.path.join(HERE, "_build")
 BACKLOG = os.path.join(ACT2, "plan", "backlog.csv")
 MINUTES = os.path.join(ACT2, "minutes")
 OUTPUT = os.path.join(ACT2, "Activity2_Documentation.pdf")
-COMMIT_LOG = os.path.join(ACT2, "evidence", "screenshots", "commits", "feat-buyer-portal-merged.png")
+COMMITS_DIR = os.path.join(ACT2, "evidence", "screenshots", "commits")
+COMMIT_LOGS = [
+    ("feat-buyer-portal-merged.png", "ZHANG Jingren"),
+    ("main-commits-seller-portal.png", "TSUI Wai Kin"),
+    ("main-commits-admin-and-docs.png", "LI Linfeng"),
+]
 JOB = "Activity2_Documentation"
 
 SPRINT_START = date(2026, 10, 28)
@@ -336,7 +341,8 @@ def main():
     burndown = os.path.join(BUILD, "burndown.pdf")
     render_gantt(rows, gantt)
     render_burndown(rows, burndown)
-    shutil.copyfile(COMMIT_LOG, os.path.join(BUILD, "commit-log.png"))
+    for name, _ in COMMIT_LOGS:
+        shutil.copyfile(os.path.join(COMMITS_DIR, name), os.path.join(BUILD, name))
 
     pages = minutes_pages()
 
@@ -375,12 +381,15 @@ def main():
 
 \section{Representative Git commit log}
 
-\begin{center}
-\includegraphics[width=\textwidth]{commit-log.png}\par
-\vspace{4pt}
-{\sffamily\small ZHANG Jingren}
-\end{center}
 """)
+    for name, caption in COMMIT_LOGS:
+        body.append(r"""\begin{center}
+\includegraphics[width=\textwidth]{%s}\par
+\vspace{4pt}
+{\sffamily\small %s}
+\end{center}
+
+""" % (name, caption))
     body.append("\n\\end{document}\n")
 
     source = os.path.join(BUILD, JOB + ".tex")
