@@ -530,6 +530,8 @@ public class SellerDashboardController {
         ComboBox<String> typeCombo = new ComboBox<>(FXCollections.observableArrayList("Sell", "Lend", "Give Away"));
         typeCombo.setPromptText("Listing type *");
         typeCombo.setMaxWidth(Double.MAX_VALUE);
+        Label priceLabel = new Label("Price (Sell only)");
+        Label daysLabel = new Label("Lending Days (Lend only)");
 
         TextField nameField = new TextField();
         nameField.setPromptText("Item name *");
@@ -547,6 +549,31 @@ public class SellerDashboardController {
         priceField.setPromptText("Price (HK$) – required for Sell");
         TextField daysField = new TextField();
         daysField.setPromptText("Lending duration (days) – required for Lend");
+        VBox listingDetails = new VBox(12);
+        listingDetails.getChildren().addAll(
+                new Label("Item Name *"), nameField,
+                new Label("Category *"), catCombo,
+                new Label("Condition *"), condCombo,
+                new Label("Description"), descArea,
+                priceLabel, priceField,
+                daysLabel, daysField);
+        listingDetails.setVisible(false);
+        listingDetails.setManaged(false);
+        typeCombo.setOnAction(event -> {
+            String selectedType = typeCombo.getValue();
+            listingDetails.setVisible(selectedType != null);
+            listingDetails.setManaged(selectedType != null);
+            boolean isSell = "Sell".equals(selectedType);
+            boolean isLend = "Lend".equals(selectedType);
+            priceLabel.setVisible(isSell);
+            priceLabel.setManaged(isSell);
+            priceField.setVisible(isSell);
+            priceField.setManaged(isSell);
+            daysLabel.setVisible(isLend);
+            daysLabel.setManaged(isLend);
+            daysField.setVisible(isLend);
+            daysField.setManaged(isLend);
+        });
 
         ComboBox<String> meetupCombo = new ComboBox<>(FXCollections.observableArrayList(ReferenceData.HKUST_LOCATIONS));
         meetupCombo.setPromptText("Meet-up location *");
@@ -632,18 +659,15 @@ public class SellerDashboardController {
             showMyListings();
         });
 
-        form.getChildren().addAll(title,
-                new Label("Listing Type *"), typeCombo,
-                new Label("Item Name *"), nameField,
-                new Label("Category *"), catCombo,
-                new Label("Condition *"), condCombo,
-                new Label("Description"), descArea,
-                new Label("Price (Sell only)"), priceField,
-                new Label("Lending Days (Lend only)"), daysField,
+        listingDetails.getChildren().addAll(
                 new Label("Meet-up Location *"), meetupCombo,
                 new Label("Photos"), photoNote,
                 new HBox(8, addPhotos, photoCount), photoList,
                 submitBtn);
+        form.getChildren().addAll(title,
+                new Label("First, choose what you want to do with this item."),
+                new Label("Listing Type *"), typeCombo,
+                listingDetails);
 
         ScrollPane scroll = new ScrollPane(form);
         scroll.setFitToWidth(true);
