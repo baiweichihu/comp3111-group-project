@@ -1134,7 +1134,10 @@ public class SellerDashboardController {
                 new Label("Bio"), bio,
                 new Label("Preferred Meet-up Locations (select multiple with Ctrl/Shift)"), meetups,
                 save);
-        contentPane.getChildren().add(form);
+        ScrollPane scroll = new ScrollPane(form);
+        scroll.setFitToWidth(true);
+        scroll.setStyle("-fx-background-color: transparent;");
+        contentPane.getChildren().add(scroll);
     }
 
     @FXML
