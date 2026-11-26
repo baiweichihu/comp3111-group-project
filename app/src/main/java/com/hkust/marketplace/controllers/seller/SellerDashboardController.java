@@ -5,6 +5,7 @@ import com.hkust.marketplace.services.ListingService;
 import com.hkust.marketplace.services.NotificationService;
 import com.hkust.marketplace.services.ReviewService;
 import com.hkust.marketplace.services.ServiceResult;
+import com.hkust.marketplace.services.UserService;
 import com.hkust.marketplace.utils.SceneManager;
 import com.hkust.marketplace.utils.SessionManager;
 import javafx.collections.FXCollections;
@@ -34,6 +35,7 @@ public class SellerDashboardController {
     private final ListingService listingService;
     private final ReviewService reviewService;
     private final NotificationService notificationService;
+    private final UserService userService;
 
     @FXML private StackPane contentPane;
     @FXML private Label pageTitle;
@@ -44,7 +46,7 @@ public class SellerDashboardController {
 
     /** Used by a loader without a controller factory; the screen then says it is not connected. */
     public SellerDashboardController() {
-        this(null, null, null);
+        this(null, null, null, null);
     }
 
     /**
@@ -54,9 +56,21 @@ public class SellerDashboardController {
      */
     public SellerDashboardController(ListingService listingService, ReviewService reviewService,
                                      NotificationService notificationService) {
+        this(listingService, reviewService, notificationService, null);
+    }
+
+    /**
+     * @param listingService      the seller's own listings and their submission rules
+     * @param reviewService       the ratings this seller received
+     * @param notificationService the seller's own board
+     * @param userService         the seller's own account and profile rules
+     */
+    public SellerDashboardController(ListingService listingService, ReviewService reviewService,
+                                     NotificationService notificationService, UserService userService) {
         this.listingService = listingService;
         this.reviewService = reviewService;
         this.notificationService = notificationService;
+        this.userService = userService;
     }
 
     @FXML
@@ -412,28 +426,56 @@ public class SellerDashboardController {
         setActive(btnProfile, "My Profile");
         contentPane.getChildren().clear();
         User user = SessionManager.getCurrentUser();
+        if (userService == null || user == null) {
+            contentPane.getChildren().add(new Label("The database is not connected."));
+            return;
+        }
         VBox form = new VBox(12);
         form.setMaxWidth(420);
         form.getStyleClass().add("card");
         form.setPadding(new Insets(20));
         form.getChildren().add(new Label("Edit Seller Profile") {{ getStyleClass().add("section-title"); }});
 
-        TextField name = new TextField(user != null ? user.getFullName() : "");
+        TextField name = new TextField(user.getFullName());
+        TextField username = new TextField(user.getUsername());
+        username.setEditable(false);
+        PasswordField currentPass = new PasswordField();
+        currentPass.setPromptText("Current password (required to change password)");
         PasswordField pass = new PasswordField();
         pass.setPromptText("New password (optional)");
-        TextArea bio = new TextArea(user != null && user.getBio() != null ? user.getBio() : "");
+        PasswordField confirmPass = new PasswordField();
+        confirmPass.setPromptText("Confirm new password");
+        TextArea bio = new TextArea(user.getBio() == null ? "" : user.getBio());
+        bio.setPromptText("Seller bio (up to 500 characters)");
         bio.setPrefRowCount(3);
         ComboBox<String> meetup = new ComboBox<>(FXCollections.observableArrayList(ReferenceData.HKUST_LOCATIONS));
-        if (user != null && user.getPreferredMeetup() != null) meetup.setValue(user.getPreferredMeetup());
+        if (user.getPreferredMeetup() != null) meetup.setValue(user.getPreferredMeetup());
         meetup.setMaxWidth(Double.MAX_VALUE);
 
         Button save = new Button("Save Changes");
         save.getStyleClass().add("btn-gold");
-        save.setOnAction(e -> new Alert(Alert.AlertType.INFORMATION, "Profile saved (demo).").showAndWait());
+        save.setOnAction(e -> {
+            ServiceResult result = userService.updateSellerProfile(user.getUsername(),
+                    currentPass.getText(), name.getText(), pass.getText(), confirmPass.getText(),
+                    bio.getText(), meetup.getValue());
+            if (!result.isSuccess()) {
+                new Alert(Alert.AlertType.WARNING,
+                        String.join("\n", result.getMessages())).showAndWait();
+                return;
+            }
+            currentPass.clear();
+            pass.clear();
+            confirmPass.clear();
+            new Alert(Alert.AlertType.INFORMATION, "Profile updated.").showAndWait();
+            showProfile();
+        });
 
         form.getChildren().addAll(
+                new Label("Username"), username,
                 new Label("Full Name"), name,
+                new Label("Current Password"), currentPass,
                 new Label("New Password"), pass,
+                new Label("Confirm New Password"), confirmPass,
                 new Label("Bio"), bio,
                 new Label("Preferred Meet-up"), meetup,
                 save);

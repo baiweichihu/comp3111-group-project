@@ -174,6 +174,69 @@ class UserServiceTest {
         assertTrue(hasNotification(ADMIN, "Account updated"));
     }
 
+    @Test
+    @DisplayName("A seller updates their profile and changes password with the current one")
+    void updateSellerProfile_savesSellerFieldsAndHashesTheNewPassword() {
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+
+        ServiceResult result = context.userService().updateSellerProfile(SELLER, "password1",
+                "Charlie C. Lee", "NewPassw0rd", "NewPassw0rd", "Available for pickup.",
+                "Library");
+
+        assertTrue(result.isSuccess(), result.getMessage());
+        User updated = users.findByUsername(SELLER).orElseThrow();
+        assertEquals("Charlie C. Lee", updated.getFullName());
+        assertEquals("Available for pickup.", updated.getBio());
+        assertEquals("Library", updated.getPreferredMeetup());
+        assertTrue(context.authService().authenticate(SELLER, "NewPassw0rd", UserRole.SELLER).isSuccess());
+        assertFalse(context.authService().authenticate(SELLER, "password1", UserRole.SELLER).isSuccess());
+        assertEquals("Charlie C. Lee", SessionManager.getCurrentUser().getFullName());
+    }
+
+    @Test
+    @DisplayName("An overlong seller bio is refused without changing stored fields")
+    void updateSellerProfile_refusesOverlongBio() {
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+        String originalBio = seller.getBio();
+        String originalMeetup = seller.getPreferredMeetup();
+
+        ServiceResult result = context.userService().updateSellerProfile(SELLER, null,
+                "Charlie Lee", null, null, "x".repeat(501), "Library");
+
+        assertFalse(result.isSuccess());
+        assertTrue(result.getMessages().get(0).contains("500 characters"));
+        User unchanged = users.findByUsername(SELLER).orElseThrow();
+        assertEquals("Charlie Lee", unchanged.getFullName());
+        assertEquals(originalBio, unchanged.getBio());
+        assertEquals(originalMeetup, unchanged.getPreferredMeetup());
+    }
+
+    @Test
+    @DisplayName("A seller cannot save a meet-up location outside the offered choices")
+    void updateSellerProfile_refusesInvalidMeetup() {
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+
+        ServiceResult result = context.userService().updateSellerProfile(SELLER, null,
+                "Charlie Lee", null, null, "Available for pickup.", "Not on campus");
+
+        assertFalse(result.isSuccess());
+        assertTrue(result.getMessages().get(0).contains("valid preferred meet-up"));
+        assertEquals("Charlie Lee", users.findByUsername(SELLER).orElseThrow().getFullName());
+    }
+
+    @Test
+    @DisplayName("A seller's password change is refused when the current password is wrong")
+    void updateSellerProfile_refusesWrongCurrentPassword() {
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+
+        ServiceResult result = context.userService().updateSellerProfile(SELLER, "wrong",
+                "Charlie Lee", "NewPassw0rd", "NewPassw0rd", null, null);
+
+        assertFalse(result.isSuccess());
+        assertTrue(result.getMessages().get(0).contains("current password is not correct"));
+        assertTrue(context.authService().authenticate(SELLER, "password1", UserRole.SELLER).isSuccess());
+    }
+
     /* 3.4.3 BR-16: an administrator's own password change is confirmed with the current password,
      * the one place BR-16 applies to an administrator. */
     @Test
