@@ -249,6 +249,99 @@ class ServiceLayerTest {
         assertTrue(notice.contains("Mini Fridge"), notice);
     }
 
+    @Test
+    @DisplayName("A seller can edit a live listing without changing its status or history")
+    void saveSellerEdits_keepsTheLiveStatusAndListingHistory() {
+        Listing listing = liveListing("Desk Lamp");
+        listing.setViewCount(7);
+        listings.update(listing);
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+        Listing edited = listings.findById(listing.getId()).orElseThrow();
+        edited.setTitle("Adjustable Desk Lamp");
+
+        ServiceResult result = context.listingService()
+                .saveSellerEdits(edited, SELLER, false);
+
+        assertTrue(result.isSuccess(), result.getMessage());
+        Listing stored = listings.findById(listing.getId()).orElseThrow();
+        assertEquals("Adjustable Desk Lamp", stored.getTitle());
+        assertEquals(ListingStatus.LIVE, stored.getStatus());
+        assertEquals(7, stored.getViewCount());
+        assertEquals(ADMIN, stored.getReviewedBy());
+    }
+
+    @Test
+    @DisplayName("Editing with open offers requires confirmation and notifies the buyer")
+    void saveSellerEdits_requiresConfirmationForOpenOffers() {
+        Listing listing = liveListing("Desk Lamp");
+        openOffer(listing);
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+        Listing edited = listings.findById(listing.getId()).orElseThrow();
+        edited.setDescription("The shade is adjustable.");
+
+        ServiceResult refused = context.listingService()
+                .saveSellerEdits(edited, SELLER, false);
+
+        assertFalse(refused.isSuccess());
+        assertTrue(refused.getMessage().contains("Confirm"));
+        assertEquals("Used for one semester, no damage.",
+                listings.findById(listing.getId()).orElseThrow().getDescription());
+        assertFalse(hasNotification(BUYER, "Listing updated"));
+
+        ServiceResult accepted = context.listingService()
+                .saveSellerEdits(edited, SELLER, true);
+
+        assertTrue(accepted.isSuccess(), accepted.getMessage());
+        assertEquals("The shade is adjustable.",
+                listings.findById(listing.getId()).orElseThrow().getDescription());
+        assertTrue(hasNotification(BUYER, "Listing updated"));
+        assertTrue(notification(BUYER, "Listing updated").getMessage().contains("description"));
+    }
+
+    @Test
+    @DisplayName("Editing a rejected listing resubmits it and keeps the rejection reason")
+    void saveSellerEdits_resubmitsRejectedListings() {
+        Listing listing = pendingListing("Desk Lamp");
+        assertTrue(context.listingService()
+                .reject(listing.getId(), ADMIN, "Show the power cable.").isSuccess());
+        long priorSubmissions = context.notificationService()
+                .forUser(ADMIN, NotificationCategory.SUBMISSION).stream()
+                .filter(n -> "New listing submitted".equals(n.getTitle()))
+                .count();
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+        Listing edited = listings.findById(listing.getId()).orElseThrow();
+        edited.setDescription("Includes the power cable.");
+
+        ServiceResult result = context.listingService()
+                .saveSellerEdits(edited, SELLER, false);
+
+        assertTrue(result.isSuccess(), result.getMessage());
+        Listing stored = listings.findById(listing.getId()).orElseThrow();
+        assertEquals(ListingStatus.PENDING_REVIEW, stored.getStatus());
+        assertEquals("Show the power cable.", stored.getRejectionReason());
+        long newSubmissions = context.notificationService()
+                .forUser(ADMIN, NotificationCategory.SUBMISSION).stream()
+                .filter(n -> "New listing submitted".equals(n.getTitle()))
+                .count();
+        assertEquals(priorSubmissions + 1, newSubmissions);
+    }
+
+    @Test
+    @DisplayName("A seller cannot edit a reserved, sold, lent or given listing")
+    void saveSellerEdits_refusesTerminalTradingStatuses() {
+        Listing listing = listingWithStatus(ListingStatus.SOLD, "Desk Lamp");
+        SessionManager.login(users.findByUsername(SELLER).orElseThrow());
+        Listing edited = listings.findById(listing.getId()).orElseThrow();
+        edited.setTitle("Changed Title");
+
+        ServiceResult result = context.listingService()
+                .saveSellerEdits(edited, SELLER, false);
+
+        assertFalse(result.isSuccess());
+        assertTrue(result.getMessage().contains("Sold"));
+        assertEquals("Desk Lamp", listings.findById(listing.getId()).orElseThrow().getTitle());
+    }
+
     // --- editing a listing (3.7, BR-21) ---------------------------------------------------------
 
     @Test

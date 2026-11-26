@@ -19,6 +19,7 @@ import com.hkust.marketplace.repository.OfferRepository;
 import com.hkust.marketplace.repository.ReportRepository;
 import com.hkust.marketplace.repository.UserRepository;
 import com.hkust.marketplace.utils.AdminGuard;
+import com.hkust.marketplace.utils.SessionManager;
 import com.hkust.marketplace.validation.ListingValidator;
 import com.hkust.marketplace.validation.ReasonValidator;
 
@@ -317,6 +318,111 @@ public final class ListingService {
                 adminUsername + " updated '" + edited.getTitle() + "': "
                         + (changed.isEmpty() ? "no field changed" : String.join(", ", changed)) + ".",
                 NotificationCategory.LISTING, "listing", edited.getId());
+        return ServiceResult.ok();
+    }
+
+    /**
+     * Saves changes made by the seller who owns a listing (BR-31, BR-34, BR-35).
+     *
+     * <p>Listings in Reserved, Sold, Lent or Given status cannot be edited. A rejected listing is
+     * returned to Pending Review and sent to the administrators again; other statuses stay as they
+     * were. Pending or countered offers require explicit confirmation before their buyers are told
+     * which fields changed.
+     *
+     * @param edited the proposed listing fields, including its identifier
+     * @param sellerUsername the signed-in seller
+     * @param confirmedOpenOffers whether the seller confirmed notifying buyers with open offers
+     * @return success once the listing is saved, otherwise the first refusal or validation failure
+     */
+    public ServiceResult saveSellerEdits(Listing edited, String sellerUsername,
+                                         boolean confirmedOpenOffers) {
+        User signedIn = SessionManager.getCurrentUser();
+        if (signedIn == null) {
+            return ServiceResult.refused("Sign in as a seller to edit a listing.");
+        }
+        if (!SessionManager.refresh(users::findByUsername)) {
+            return ServiceResult.refused(AdminGuard.SESSION_ENDED);
+        }
+        signedIn = SessionManager.getCurrentUser();
+        if (signedIn.getRole() != UserRole.SELLER
+                || sellerUsername == null
+                || !sellerUsername.equalsIgnoreCase(signedIn.getUsername())) {
+            return ServiceResult.refused("Sign in as the seller who owns this listing.");
+        }
+        if (edited == null || edited.getId() == null) {
+            return ServiceResult.refused("Choose a listing to edit.");
+        }
+        Optional<Listing> stored = listings.findById(edited.getId());
+        if (stored.isEmpty()) {
+            return ServiceResult.refused(noSuchListing(edited.getId()));
+        }
+        Listing current = stored.get();
+        if (!signedIn.getUsername().equalsIgnoreCase(current.getSellerUsername())) {
+            return ServiceResult.refused("This listing belongs to another account.");
+        }
+        if (current.getStatus() == ListingStatus.RESERVED
+                || current.getStatus() == ListingStatus.SOLD
+                || current.getStatus() == ListingStatus.LENT
+                || current.getStatus() == ListingStatus.GIVEN) {
+            return ServiceResult.refused(refusalOfState(current, "edited"));
+        }
+
+        edited.setPhotoPaths(current.getPhotoPaths());
+        List<String> failures = ListingValidator.validate(edited);
+        if (!failures.isEmpty()) {
+            return ServiceResult.refused(failures);
+        }
+        List<String> changed = changedFields(current, edited);
+        if (changed.isEmpty()) {
+            return ServiceResult.refused("There are no listing changes to save.");
+        }
+
+        List<Offer> openOffers = offers.getOpenOffersForListing(current.getId());
+        if (!openOffers.isEmpty() && !confirmedOpenOffers) {
+            return ServiceResult.refused(
+                    "This listing has open offers. Confirm that the affected buyers will be notified.");
+        }
+
+        ListingStatus previousStatus = current.getStatus();
+        edited.setStatus(previousStatus == ListingStatus.REJECTED
+                ? ListingStatus.PENDING_REVIEW : previousStatus);
+        edited.setSellerId(current.getSellerId());
+        edited.setSellerUsername(current.getSellerUsername());
+        edited.setSellerFullName(current.getSellerFullName());
+        edited.setPostedAt(current.getPostedAt());
+        edited.setReviewedAt(current.getReviewedAt());
+        edited.setReviewedBy(current.getReviewedBy());
+        edited.setRejectionReason(current.getRejectionReason());
+        edited.setRemovedReason(current.getRemovedReason());
+        edited.setRemovedAt(current.getRemovedAt());
+        edited.setRemovedBy(current.getRemovedBy());
+        edited.setCreatedByAdmin(current.isCreatedByAdmin());
+        edited.setCreatedBy(current.getCreatedBy());
+        edited.setViewCount(current.getViewCount());
+        listings.update(edited);
+
+        if (previousStatus == ListingStatus.REJECTED) {
+            for (User admin : users.getUsersByRole(UserRole.ADMIN)) {
+                notifications.send(admin.getUsername(), "New listing submitted",
+                        edited.getSellerUsername() + " resubmitted '" + edited.getTitle()
+                                + "' for review.",
+                        NotificationCategory.SUBMISSION, "listing", edited.getId());
+            }
+        }
+        if (!openOffers.isEmpty()) {
+            Set<String> buyersToNotify = new LinkedHashSet<>();
+            for (Offer offer : openOffers) {
+                if (offer.getBuyerUsername() != null) {
+                    buyersToNotify.add(offer.getBuyerUsername());
+                }
+            }
+            String message = "The seller updated '" + edited.getTitle() + "': "
+                    + String.join(", ", changed) + ".";
+            for (String buyer : buyersToNotify) {
+                notifications.send(buyer, "Listing updated", message,
+                        NotificationCategory.OFFER, "listing", edited.getId());
+            }
+        }
         return ServiceResult.ok();
     }
 

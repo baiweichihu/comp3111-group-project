@@ -22,6 +22,7 @@ import javafx.scene.layout.*;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Controller for the seller's dashboard.
@@ -145,8 +146,7 @@ public class SellerDashboardController {
 
         Button editBtn = new Button("Edit");
         editBtn.getStyleClass().addAll("btn-outline", "btn-sm");
-        editBtn.setOnAction(e -> new Alert(Alert.AlertType.INFORMATION,
-                "Edit form would open here.\n(Demo placeholder)").showAndWait());
+        editBtn.setOnAction(e -> editListing(l));
 
         Button delBtn = new Button("Delete");
         delBtn.getStyleClass().addAll("btn-danger", "btn-sm");
@@ -170,6 +170,115 @@ public class SellerDashboardController {
 
         row.getChildren().addAll(info, status, editBtn, delBtn);
         return row;
+    }
+
+    private void editListing(Listing listing) {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Edit Listing");
+        dialog.setHeaderText("Update " + listing.getTitle());
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+
+        ComboBox<String> type = new ComboBox<>(
+                FXCollections.observableArrayList("Sell", "Lend", "Give Away"));
+        type.setValue(switch (listing.getType()) {
+            case SELL -> "Sell";
+            case LEND -> "Lend";
+            case GIVEAWAY -> "Give Away";
+        });
+        ComboBox<String> category = new ComboBox<>(
+                FXCollections.observableArrayList(ReferenceData.CATEGORIES));
+        category.setValue(listing.getCategory());
+        ComboBox<String> condition = new ComboBox<>(
+                FXCollections.observableArrayList(ReferenceData.CONDITIONS));
+        condition.setValue(listing.getCondition());
+        ComboBox<String> meetup = new ComboBox<>(
+                FXCollections.observableArrayList(ReferenceData.HKUST_LOCATIONS));
+        meetup.setValue(listing.getMeetupLocation());
+
+        TextField name = new TextField(listing.getTitle());
+        TextArea description = new TextArea(listing.getDescription());
+        description.setPrefRowCount(4);
+        TextField price = new TextField(listing.getPrice() == null
+                ? "" : String.valueOf(listing.getPrice()));
+        TextField lendingDays = new TextField(listing.getLendingDays() == null
+                ? "" : String.valueOf(listing.getLendingDays()));
+        price.setDisable(listing.getType() != ListingType.SELL);
+        lendingDays.setDisable(listing.getType() != ListingType.LEND);
+        type.setOnAction(event -> {
+            boolean sale = "Sell".equals(type.getValue());
+            boolean lend = "Lend".equals(type.getValue());
+            price.setDisable(!sale);
+            lendingDays.setDisable(!lend);
+            if (!sale) price.clear();
+            if (!lend) lendingDays.clear();
+        });
+
+        VBox form = new VBox(8,
+                new Label("Listing Type"), type,
+                new Label("Item Name"), name,
+                new Label("Category"), category,
+                new Label("Condition"), condition,
+                new Label("Description"), description,
+                new Label("Price (Sell only)"), price,
+                new Label("Lending Duration (Lend only)"), lendingDays,
+                new Label("Meet-up Location"), meetup);
+        form.setPadding(new Insets(8));
+        dialog.getDialogPane().setContent(new ScrollPane(form));
+
+        Optional<ButtonType> response = dialog.showAndWait();
+        if (response.isEmpty() || response.get() != ButtonType.OK) {
+            return;
+        }
+
+        Listing edited = new Listing();
+        edited.setId(listing.getId());
+        edited.setTitle(name.getText().trim());
+        edited.setDescription(description.getText());
+        edited.setCategory(category.getValue());
+        edited.setCondition(condition.getValue());
+        edited.setMeetupLocation(meetup.getValue());
+        edited.setPhotoPaths(listing.getPhotoPaths());
+        try {
+            switch (type.getValue()) {
+                case "Sell" -> {
+                    edited.setType(ListingType.SELL);
+                    edited.setPrice(Double.parseDouble(price.getText()));
+                }
+                case "Lend" -> {
+                    edited.setType(ListingType.LEND);
+                    edited.setLendingDays(Integer.parseInt(lendingDays.getText()));
+                }
+                case "Give Away" -> edited.setType(ListingType.GIVEAWAY);
+                default -> throw new IllegalArgumentException("Choose a listing type.");
+            }
+        } catch (NumberFormatException invalidNumber) {
+            new Alert(Alert.AlertType.WARNING,
+                    "Enter a valid price or lending duration for the selected type.").showAndWait();
+            return;
+        }
+
+        User user = SessionManager.getCurrentUser();
+        boolean hasOpenOffers = listingService.offersFor(listing.getId()).stream()
+                .anyMatch(offer -> offer.getStatus().isOpen());
+        boolean confirmed = false;
+        if (hasOpenOffers) {
+            Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
+                    "Buyers with pending or countered offers will be notified of the changed fields.",
+                    ButtonType.OK, ButtonType.CANCEL);
+            confirmation.setHeaderText("Confirm listing changes");
+            if (confirmation.showAndWait().filter(ButtonType.OK::equals).isEmpty()) {
+                return;
+            }
+            confirmed = true;
+        }
+
+        ServiceResult result = listingService.saveSellerEdits(
+                edited, user == null ? null : user.getUsername(), confirmed);
+        if (!result.isSuccess()) {
+            new Alert(Alert.AlertType.WARNING,
+                    String.join("\n", result.getMessages())).showAndWait();
+        }
+        showMyListings();
     }
 
     @FXML
